@@ -1,0 +1,29 @@
+{
+  "nav": {
+    "logout": "Logout"
+  },
+  "tree": {
+    "title": "Registry Tree",
+    "name": "Name",
+    "repositories": "Repositories",
+    "tags": "Tags",
+    "size": "Size"
+  },
+  "artifact": {
+    "title": "Artifact Details",
+    "filesystem": "Filesystem",
+    "layers": "Layers",
+    "configuration": "Configuration",
+    "digest": "Digest",
+    "noLayers": "No layers",
+    "noFiles": "No files"
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": "Error"
+  },
+  "language": {
+    "ru": "Русский",
+    "en": "English"
+  }
+}

@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback, type ReactElement } from 'react';
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { api } from '../../../shared/api/client';
 import type { TreeNode, TreeResponse } from '../../../shared/api/types';
 import './TreePage.css';
@@ -7,11 +9,17 @@ interface ExpandedPaths {
   [path: string]: boolean;
 }
 
+type SortField = 'name' | 'repo_count' | 'size';
+type SortDirection = 'asc' | 'desc';
+
 export function TreePage() {
+  const { t } = useTranslation();
   const [treeData, setTreeData] = useState<TreeNode[]>([]);
   const [expandedPaths, setExpandedPaths] = useState<ExpandedPaths>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [sortField, setSortField] = useState<SortField>('name');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
 
   const loadRoot = useCallback(async () => {
     setLoading(true);
@@ -40,7 +48,7 @@ export function TreePage() {
     loadRoot();
   }, [loadRoot]);
 
-  const toggleExpand = async (node: TreeNode) => {
+  const toggleExpand = (node: TreeNode) => {
     if (node.type !== 'directory') return;
 
     const newExpanded = { ...expandedPaths };
@@ -54,7 +62,39 @@ export function TreePage() {
     }
   };
 
-  const renderTags = (tags?: { name: string }[]) => {
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
+
+  const sortedData = [...treeData].sort((a, b) => {
+    let comparison = 0;
+    
+    if (sortField === 'name') {
+      comparison = a.name.localeCompare(b.name);
+    } else if (sortField === 'repo_count') {
+      const aCount = a.repo_count ?? 0;
+      const bCount = b.repo_count ?? 0;
+      comparison = aCount - bCount;
+    } else if (sortField === 'size') {
+      comparison = a.size - b.size;
+    }
+    
+    return sortDirection === 'asc' ? comparison : -comparison;
+  });
+
+  const renderSortIcon = (field: SortField) => {
+    if (sortField !== field) {
+      return <span className="sort-icon">↕</span>;
+    }
+    return <span className="sort-icon active">{sortDirection === 'asc' ? '▲' : '▼'}</span>;
+  };
+
+  const renderTags = (tags?: { name: string }[], repoPath?: string) => {
     if (!tags || tags.length === 0) return <span className="no-tags">-</span>;
     
     const MAX_VISIBLE = 3;
@@ -64,12 +104,17 @@ export function TreePage() {
     return (
       <div className="tags-container">
         {visibleTags.map((tag) => (
-          <span key={tag.name} className="tag">
+          <Link 
+            key={tag.name} 
+            to={`/artifact/${encodeURIComponent(repoPath || '')}:${encodeURIComponent(tag.name)}`}
+            className="tag"
+            onClick={(e) => e.stopPropagation()}
+          >
             {tag.name}
-          </span>
+          </Link>
         ))}
         {hiddenCount > 0 && (
-          <TagsPopup tags={tags} />
+          <TagsPopup tags={tags} repoPath={repoPath} />
         )}
       </div>
     );
@@ -103,14 +148,26 @@ export function TreePage() {
             )}
           </div>
 
-          <div className="node-name">{node.name}</div>
+          <div className="node-name">
+            {isDirectory ? (
+              node.name
+            ) : (
+              <Link 
+                to={`/artifact/${encodeURIComponent(node.path)}:${encodeURIComponent(node.tags?.[node.tags.length - 1]?.name || 'latest')}`}
+                className="repo-link"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {node.name}
+              </Link>
+            )}
+          </div>
           
           <div className="node-repo-count">
             {isDirectory ? node.repo_count ?? '-' : '-'}
           </div>
           
           <div className="node-tags">
-            {renderTags(node.tags)}
+            {renderTags(node.tags, node.path)}
           </div>
           
           <div className="node-size">{node.size_human}</div>
@@ -130,7 +187,7 @@ export function TreePage() {
   };
 
   if (loading && treeData.length === 0) {
-    return <div className="loading">Loading...</div>;
+    return <div className="loading">{t('common.loading')}</div>;
   }
 
   if (error) {
@@ -140,19 +197,29 @@ export function TreePage() {
   return (
     <div className="tree-page">
       <div className="tree-header">
-        <h1>Registry Tree</h1>
+        <h1>{t('tree.title')}</h1>
       </div>
       
       <div className="tree-table">
         <div className="tree-row header">
-          <div className="tree-cell name-cell">Name</div>
-          <div className="tree-cell">Repositories</div>
-          <div className="tree-cell">Tags</div>
-          <div className="tree-cell">Size</div>
+          <div className="tree-cell name-cell">
+            {t('tree.name')}
+          </div>
+          <div className="tree-cell sortable" onClick={() => handleSort('repo_count')}>
+            {t('tree.repositories')}
+            {renderSortIcon('repo_count')}
+          </div>
+          <div className="tree-cell">
+            {t('tree.tags')}
+          </div>
+          <div className="tree-cell sortable" onClick={() => handleSort('size')}>
+            {t('tree.size')}
+            {renderSortIcon('size')}
+          </div>
         </div>
         
         <div className="tree-body">
-          {treeData.map((node, index) => renderNode(node, index))}
+          {sortedData.map((node, index) => renderNode(node, index))}
         </div>
       </div>
     </div>
@@ -170,7 +237,7 @@ function ChildrenLoader({
   loadChildren: (path: string) => Promise<TreeNode[]>;
   expandedPaths: ExpandedPaths;
   setExpandedPaths: (paths: ExpandedPaths) => void;
-  renderTags: (tags?: { name: string }[]) => ReactElement;
+  renderTags: (tags?: { name: string }[], repoPath?: string) => ReactElement;
 }) {
   const [children, setChildren] = useState<TreeNode[]>([]);
   const [loading, setLoading] = useState(true);
@@ -240,14 +307,26 @@ function ChildrenLoader({
                 )}
               </div>
 
-              <div className="node-name">{node.name}</div>
+              <div className="node-name">
+                {isDirectory ? (
+                  node.name
+                ) : (
+                  <Link 
+                    to={`/artifact/${encodeURIComponent(node.path)}:${encodeURIComponent(node.tags?.[node.tags.length - 1]?.name || 'latest')}`}
+                    className="repo-link"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {node.name}
+                  </Link>
+                )}
+              </div>
               
               <div className="node-repo-count">
                 {isDirectory ? node.repo_count ?? '-' : '-'}
               </div>
               
               <div className="node-tags">
-                {renderTags(node.tags)}
+                {renderTags(node.tags, node.path)}
               </div>
               
               <div className="node-size">{node.size_human}</div>
@@ -269,7 +348,7 @@ function ChildrenLoader({
   );
 }
 
-function TagsPopup({ tags }: { tags: { name: string }[] }) {
+function TagsPopup({ tags, repoPath }: { tags: { name: string }[]; repoPath?: string }) {
   const [showPopup, setShowPopup] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
 
@@ -312,9 +391,14 @@ function TagsPopup({ tags }: { tags: { name: string }[] }) {
           <div className="tags-popup-header">All tags ({tags.length})</div>
           <div className="tags-popup-list">
             {tags.map((tag) => (
-              <div key={tag.name} className="tags-popup-item">
+              <Link 
+                key={tag.name} 
+                to={`/artifact/${encodeURIComponent(repoPath || '')}:${encodeURIComponent(tag.name)}`}
+                className="tags-popup-item"
+                onClick={(e) => e.stopPropagation()}
+              >
                 {tag.name}
-              </div>
+              </Link>
             ))}
           </div>
         </div>

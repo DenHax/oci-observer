@@ -71,3 +71,18 @@ export interface ManifestResponse {
   os_version?: string;
   layer_count: number;
 }
+
+export interface FilesystemNode {
+  name: string;
+  type: 'directory' | 'file';
+  path: string;
+  size: number;
+  size_human: string;
+  permissions?: string;
+  uid?: number;
+  gid?: number;
+}
+
+export interface FilesystemResponse {
+  nodes: FilesystemNode[];
+}

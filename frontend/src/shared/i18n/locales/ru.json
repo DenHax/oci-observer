@@ -1,0 +1,29 @@
+{
+  "nav": {
+    "logout": "Выйти"
+  },
+  "tree": {
+    "title": "Дерево реестра",
+    "name": "Название",
+    "repositories": "Репозитории",
+    "tags": "Теги",
+    "size": "Размер"
+  },
+  "artifact": {
+    "title": "Детали артефакта",
+    "filesystem": "Файловая система",
+    "layers": "Слои",
+    "configuration": "Конфигурация",
+    "digest": "Digest",
+    "noLayers": "Нет слоёв",
+    "noFiles": "Нет файлов"
+  },
+  "common": {
+    "loading": "Загрузка...",
+    "error": "Ошибка"
+  },
+  "language": {
+    "ru": "Русский",
+    "en": "English"
+  }
+}

@@ -44,15 +44,47 @@
   align-items: center;
 }
 
+.tree-cell.sortable {
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.1s;
+}
+
+.tree-cell.sortable:hover {
+  background: #f1f5f9;
+}
+
+.sort-icon {
+  margin-left: 0.375rem;
+  font-size: 0.625rem;
+  color: #cbd5e1;
+}
+
+.sort-icon.active {
+  color: #3b82f6;
+}
+
 .name-cell {
   flex: 1;
   min-width: 200px;
 }
 
-.tree-row.header .tree-cell:nth-child(1) { flex: 1; min-width: 200px; }
-.tree-row.header .tree-cell:nth-child(2) { width: 120px; }
-.tree-row.header .tree-cell:nth-child(3) { width: 200px; }
-.tree-row.header .tree-cell:nth-child(4) { width: 100px; justify-content: flex-end; }
+.tree-row.header .tree-cell:nth-child(1) { 
+  flex: 1; 
+  min-width: 200px; 
+}
+.tree-row.header .tree-cell:nth-child(2) { 
+  width: 140px; 
+  justify-content: space-between;
+}
+.tree-row.header .tree-cell:nth-child(3) { 
+  width: 220px; 
+  flex-grow: 1;
+}
+.tree-row.header .tree-cell:nth-child(4) { 
+  width: 120px; 
+  justify-content: flex-end;
+}
 
 .tree-node {
   display: flex;
@@ -104,18 +136,30 @@
   color: #1e293b;
 }
 
+.repo-link {
+  color: #1e293b;
+  text-decoration: none;
+  transition: color 0.1s;
+}
+
+.repo-link:hover {
+  color: #3b82f6;
+  text-decoration: underline;
+}
+
 .node-repo-count {
-  width: 120px;
+  width: 140px;
   color: #64748b;
   font-size: 0.875rem;
 }
 
 .node-tags {
-  width: 200px;
+  width: 220px;
+  flex-grow: 1;
 }
 
 .node-size {
-  width: 100px;
+  width: 120px;
   text-align: right;
   color: #64748b;
   font-size: 0.875rem;
@@ -135,6 +179,12 @@
   border-radius: 9999px;
   font-size: 0.75rem;
   font-weight: 500;
+  text-decoration: none;
+  transition: background 0.1s;
+}
+
+.tag:hover {
+  background: #dbeafe;
 }
 
 .no-tags {
@@ -180,10 +230,11 @@
 }
 
 .tags-popup-item {
+  display: block;
   padding: 0.375rem 0.75rem;
   font-size: 0.875rem;
   color: #1e293b;
-  cursor: pointer;
+  text-decoration: none;
 }
 
 .tags-popup-item:hover {

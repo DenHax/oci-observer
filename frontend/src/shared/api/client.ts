@@ -6,6 +6,7 @@ import type {
   TreeResponse,
   LayersResponse,
   ManifestResponse,
+  FilesystemResponse,
 } from "./types";
 import { authStorage } from "../lib/authStorage";
 
@@ -14,6 +15,7 @@ async function request<T>(
   options: RequestInit = {},
 ): Promise<T> {
   const sessionId = authStorage.getSessionId();
+  const url = `${API_BASE_URL}${endpoint}`;
 
   const headers: HeadersInit = {
     "Content-Type": "application/json",
@@ -24,7 +26,7 @@ async function request<T>(
     (headers as Record<string, string>)["X-Session-ID"] = sessionId;
   }
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+  const response = await fetch(url, {
     ...options,
     headers,
   });
@@ -46,7 +48,7 @@ async function request<T>(
 export const api = {
   auth: {
     login: (data: LoginRequest) =>
-      request<LoginResponse>("v1/auth/login", {
+      request<LoginResponse>("/v1/auth/login", {
         method: "POST",
         body: JSON.stringify(data),
       }),
@@ -82,6 +84,13 @@ export const api = {
     get: (repo: string, tag: string) =>
       request<ManifestResponse>(
         `/v1/manifest/${encodeURIComponent(repo)}/${encodeURIComponent(tag)}`,
+      ),
+  },
+
+  filesystem: {
+    get: (repo: string, tag: string) =>
+      request<FilesystemResponse>(
+        `/v1/filesystem/${encodeURIComponent(repo)}/${encodeURIComponent(tag)}`,
       ),
   },
 };

@@ -1,9 +1,12 @@
+import { Outlet } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from './AuthContext';
 import { LoginPage } from '../features/auth/ui/Login';
-import { TreePage } from '../features/tree/ui/TreePage';
+import { LanguageSwitcher } from '../features/ui/LanguageSwitcher';
 import './Layout.css';
 
 export function Layout() {
+  const { t } = useTranslation();
   const { isAuthenticated, isLoading, username, registry, logout } = useAuth();
 
   if (isLoading) {
@@ -26,15 +29,16 @@ export function Layout() {
           {registry && <span className="navbar-registry">{registry}</span>}
         </div>
         <div className="navbar-right">
+          <LanguageSwitcher />
           <span className="navbar-user">{username}</span>
           <button onClick={logout} className="logout-button">
-            Logout
+            {t('nav.logout')}
           </button>
         </div>
       </header>
       
       <main className="main-content">
-        <TreePage />
+        <Outlet />
       </main>
     </div>
   );
