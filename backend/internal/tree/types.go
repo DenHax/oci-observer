@@ -1,0 +1,78 @@
+package tree
+
+import (
+	"context"
+)
+
+type NodeType string
+
+const (
+	NodeTypeDirectory  NodeType = "directory"
+	NodeTypeRepository NodeType = "repository"
+)
+
+type Node struct {
+	Name      string   `json:"name"`
+	Type      NodeType `json:"type"`
+	Path      string   `json:"path"`
+	Level     int      `json:"level"`
+	RepoCount int64    `json:"repo_count,omitempty"`
+	Tags      []string `json:"tags,omitempty"`
+	Size      int64    `json:"size"`
+	SizeHuman string   `json:"size_human"`
+}
+
+type TreeParams struct {
+	Page     int
+	PageSize int
+}
+
+type TreeResult struct {
+	Nodes      []Node `json:"nodes"`
+	TotalCount int    `json:"total_count"`
+	Page       int    `json:"page"`
+	PageSize   int    `json:"page_size"`
+	HasNext    bool   `json:"has_next"`
+}
+
+type TreeTraverser interface {
+	GetTree(ctx context.Context, path string, params TreeParams) (*TreeResult, error)
+}
+
+type Layer struct {
+	Index     int    `json:"index"`
+	Digest    string `json:"digest"`
+	Size      int64  `json:"size"`
+	SizeHuman string `json:"size_human"`
+	Command   string `json:"command,omitempty"`
+}
+
+type LayersResult struct {
+	Repository     string  `json:"repository"`
+	Tag            string  `json:"tag"`
+	ManifestDigest string  `json:"manifest_digest,omitempty"`
+	Architecture   string  `json:"architecture,omitempty"`
+	OS             string  `json:"os,omitempty"`
+	OSVersion      string  `json:"os_version,omitempty"`
+	Layers         []Layer `json:"layers"`
+	TotalSize      int64   `json:"total_size"`
+	TotalSizeHuman string  `json:"total_size_human"`
+}
+
+type ManifestResult struct {
+	Repository   string `json:"repository"`
+	Tag          string `json:"tag"`
+	Digest       string `json:"digest"`
+	Size         int64  `json:"size"`
+	SizeHuman    string `json:"size_human"`
+	Architecture string `json:"architecture,omitempty"`
+	OS           string `json:"os,omitempty"`
+	OSVersion    string `json:"os_version,omitempty"`
+	LayerCount   int    `json:"layer_count"`
+}
+
+type LayersParams struct {
+	Repo     string
+	Tag      string
+	Platform string
+}

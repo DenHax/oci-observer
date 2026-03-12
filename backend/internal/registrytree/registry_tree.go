@@ -1,0 +1,195 @@
+package registrytree
+
+import (
+	"context"
+	"fmt"
+	"path"
+	"sort"
+	"strings"
+
+	"oci-backend/internal/logger"
+	"oci-backend/internal/registry"
+	"oci-backend/internal/tree"
+)
+
+type RegistryTree struct {
+	client registry.RegistryClient
+	logger *logger.Logger
+}
+
+func New(client registry.RegistryClient, logger *logger.Logger) tree.TreeTraverser {
+	return &RegistryTree{
+		client: client,
+		logger: logger,
+	}
+}
+
+func (rt *RegistryTree) GetTree(ctx context.Context, treePath string, params tree.TreeParams) (*tree.TreeResult, error) {
+	rt.logger.WithContext(ctx).Infof("Getting tree for path: %s", treePath)
+
+	if params.PageSize == 0 {
+		params.PageSize = 20
+	}
+	if params.Page < 1 {
+		params.Page = 1
+	}
+
+	repos, err := rt.client.ListRepositories(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	filteredRepos := filterReposByPath(repos, treePath)
+
+	directories := extractDirectories(filteredRepos, treePath)
+	repositoryNodes := extractRepositories(filteredRepos, treePath, rt.client, ctx)
+
+	allNodes := make([]tree.Node, 0, len(directories)+len(repositoryNodes))
+	allNodes = append(allNodes, directories...)
+	allNodes = append(allNodes, repositoryNodes...)
+
+	sort.Slice(allNodes, func(i, j int) bool {
+		if allNodes[i].Type != allNodes[j].Type {
+			return allNodes[i].Type == tree.NodeTypeDirectory
+		}
+		return allNodes[i].Name < allNodes[j].Name
+	})
+
+	level := strings.Count(treePath, "/")
+	for i := range allNodes {
+		allNodes[i].Level = level
+	}
+
+	totalCount := len(allNodes)
+	start := (params.Page - 1) * params.PageSize
+	end := start + params.PageSize
+	if start > totalCount {
+		start = totalCount
+	}
+	if end > totalCount {
+		end = totalCount
+	}
+
+	pagedNodes := allNodes[start:end]
+
+	return &tree.TreeResult{
+		Nodes:      pagedNodes,
+		TotalCount: totalCount,
+		Page:       params.Page,
+		PageSize:   params.PageSize,
+		HasNext:    end < totalCount,
+	}, nil
+}
+
+func filterReposByPath(repos []string, treePath string) []string {
+	if treePath == "" {
+		return repos
+	}
+
+	var filtered []string
+	prefix := treePath + "/"
+
+	for _, repo := range repos {
+		if strings.HasPrefix(repo, prefix) {
+			filtered = append(filtered, repo)
+		}
+	}
+
+	return filtered
+}
+
+func extractDirectories(repos []string, treePath string) []tree.Node {
+	dirMap := make(map[string]bool)
+
+	for _, repo := range repos {
+		relPath := strings.TrimPrefix(repo, treePath)
+		if relPath == "" {
+			continue
+		}
+		relPath = strings.TrimPrefix(relPath, "/")
+		parts := strings.Split(relPath, "/")
+		if len(parts) > 1 {
+			dirMap[parts[0]] = true
+		}
+	}
+
+	dirs := make([]tree.Node, 0, len(dirMap))
+	for name := range dirMap {
+		fullPath := path.Join(treePath, name)
+		dirs = append(dirs, tree.Node{
+			Name:      name,
+			Type:      tree.NodeTypeDirectory,
+			Path:      fullPath,
+			RepoCount: countReposInDir(repos, fullPath),
+		})
+	}
+
+	return dirs
+}
+
+func countReposInDir(repos []string, dirPath string) int64 {
+	prefix := dirPath + "/"
+	count := 0
+	for _, repo := range repos {
+		if strings.HasPrefix(repo, prefix) {
+			relPath := strings.TrimPrefix(repo, prefix)
+			if !strings.Contains(relPath, "/") {
+				count++
+			}
+		}
+	}
+	return int64(count)
+}
+
+func extractRepositories(repos []string, treePath string, client registry.RegistryClient, ctx context.Context) []tree.Node {
+	var result []tree.Node
+	prefix := treePath + "/"
+
+	for _, repo := range repos {
+		relPath := strings.TrimPrefix(repo, treePath)
+		relPath = strings.TrimPrefix(relPath, "/")
+
+		if strings.Contains(relPath, "/") {
+			continue
+		}
+
+		if treePath != "" && !strings.HasPrefix(repo, prefix) {
+			continue
+		}
+
+		tags, err := client.GetTags(ctx, repo)
+		if err != nil || len(tags) == 0 {
+			continue
+		}
+
+		sort.Strings(tags)
+		if len(tags) > 5 {
+			tags = tags[:5]
+		}
+
+		result = append(result, tree.Node{
+			Name:      path.Base(repo),
+			Type:      tree.NodeTypeRepository,
+			Path:      repo,
+			Tags:      tags,
+			Size:      0,
+			SizeHuman: formatSize(0),
+		})
+	}
+
+	return result
+}
+
+func formatSize(size int64) string {
+	const unit = 1024
+	if size < unit {
+		return "< 1 KB"
+	}
+	if size < unit*unit {
+		return fmt.Sprintf("%.1f KB", float64(size)/float64(unit))
+	}
+	if size < unit*unit*unit {
+		return fmt.Sprintf("%.1f MB", float64(size)/float64(unit*unit))
+	}
+	return fmt.Sprintf("%.1f GB", float64(size)/float64(unit*unit*unit))
+}

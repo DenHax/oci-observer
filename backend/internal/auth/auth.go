@@ -1,0 +1,202 @@
+package auth
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"time"
+
+	"oci-backend/internal/logger"
+	"oci-backend/internal/registry"
+	"oci-backend/internal/session"
+)
+
+var DefaultSessionTTL = 24 * time.Hour
+
+type LoginRequest struct {
+	Registry string `json:"registry"`
+	Username string `json:"username"`
+	Password string `json:"password"`
+}
+
+type LoginResponse struct {
+	SessionID string `json:"session_id"`
+	Username  string `json:"username"`
+	Registry  string `json:"registry"`
+	ExpiresAt int64  `json:"expires_at"`
+}
+
+type StatusResponse struct {
+	Authenticated bool   `json:"authenticated"`
+	Username      string `json:"username,omitempty"`
+	Registry      string `json:"registry,omitempty"`
+	ExpiresAt     int64  `json:"expires_at,omitempty"`
+}
+
+type AuthHandler struct {
+	sessionStore session.SessionStore
+	registryURL  string
+	defaultUser  string
+	defaultPass  string
+	logger       *logger.Logger
+}
+
+func NewAuthHandler(sessionStore session.SessionStore, registryURL, defaultUser, defaultPass string, logger *logger.Logger) *AuthHandler {
+	return &AuthHandler{
+		sessionStore: sessionStore,
+		registryURL:  registryURL,
+		defaultUser:  defaultUser,
+		defaultPass:  defaultPass,
+		logger:       logger,
+	}
+}
+
+func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	var req LoginRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		h.logger.WithContext(ctx).Errorf("Failed to decode login request: %v", err)
+		http.Error(w, "invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	if req.Username == "" {
+		req.Username = h.defaultUser
+	}
+	if req.Password == "" {
+		req.Password = h.defaultPass
+	}
+	if req.Registry == "" {
+		req.Registry = h.registryURL
+	}
+
+	if err := h.validateCredentials(ctx, req.Registry, req.Username, req.Password); err != nil {
+		h.logger.WithContext(ctx).Errorf("Invalid credentials for user %s: %v", req.Username, err)
+		http.Error(w, "invalid credentials", http.StatusUnauthorized)
+		return
+	}
+
+	sess, err := h.sessionStore.Create(ctx, req.Username, req.Username, req.Registry, DefaultSessionTTL)
+	if err != nil {
+		h.logger.WithContext(ctx).Errorf("Failed to create session: %v", err)
+		http.Error(w, "failed to create session", http.StatusInternalServerError)
+		return
+	}
+
+	h.logger.WithContext(ctx).Infof("User %s logged in successfully", req.Username)
+
+	resp := LoginResponse{
+		SessionID: sess.ID,
+		Username:  sess.Username,
+		Registry:  sess.Registry,
+		ExpiresAt: sess.ExpiresAt.Unix(),
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(resp)
+}
+
+func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	sessionID := r.Header.Get("X-Session-ID")
+	if sessionID == "" {
+		http.Error(w, "session ID required", http.StatusBadRequest)
+		return
+	}
+
+	if err := h.sessionStore.Delete(ctx, sessionID); err != nil {
+		h.logger.WithContext(ctx).Errorf("Failed to delete session: %v", err)
+		http.Error(w, "failed to logout", http.StatusInternalServerError)
+		return
+	}
+
+	h.logger.WithContext(ctx).Infof("Session %s logged out", sessionID)
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]string{"message": "logged out"})
+}
+
+func (h *AuthHandler) Status(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	sessionID := r.Header.Get("X-Session-ID")
+	if sessionID == "" {
+		resp := StatusResponse{Authenticated: false}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(resp)
+		return
+	}
+
+	sess, err := h.sessionStore.Validate(ctx, sessionID)
+	if err != nil {
+		resp := StatusResponse{Authenticated: false}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(resp)
+		return
+	}
+
+	resp := StatusResponse{
+		Authenticated: true,
+		Username:      sess.Username,
+		Registry:      sess.Registry,
+		ExpiresAt:     sess.ExpiresAt.Unix(),
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(resp)
+}
+
+func (h *AuthHandler) validateCredentials(ctx context.Context, registryURL, username, password string) error {
+	creds := registry.Credentials{
+		Username: username,
+		Password: password,
+	}
+
+	_, err := registry.NewRegistryClient(registryURL, creds, h.logger.Logger)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func AuthMiddleware(sessionStore session.SessionStore, logger *logger.Logger) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			ctx := r.Context()
+
+			sessionID := r.Header.Get("X-Session-ID")
+			if sessionID == "" {
+				http.Error(w, "authorization required", http.StatusUnauthorized)
+				return
+			}
+
+			sess, err := sessionStore.Validate(ctx, sessionID)
+			if err != nil {
+				logger.WithContext(ctx).Debugf("Invalid session: %v", err)
+				http.Error(w, "invalid or expired session", http.StatusUnauthorized)
+				return
+			}
+
+			ctx = context.WithValue(ctx, "session", sess)
+			ctx = context.WithValue(ctx, "session_id", sessionID)
+
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
+}
+
+func GetSessionFromContext(ctx context.Context) (*session.Session, bool) {
+	sess, ok := ctx.Value("session").(*session.Session)
+	return sess, ok
+}
+
+func GetSessionIDFromContext(ctx context.Context) (string, bool) {
+	sessionID, ok := ctx.Value("session_id").(string)
+	return sessionID, ok
+}
+
+var ErrNotAuthenticated = errors.New("not authenticated")

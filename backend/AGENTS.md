@@ -1,259 +1,371 @@
-# AGENTS.md - Agent Coding Guidelines for OCI Backend
+### Backend AGENT Guide (Golang, Gorilla Mux, go-containerregistry)
 
-This file provides guidelines and instructions for autonomous coding agents working on this OCI Registry Viewer backend.
-
----
-
-## 1. Build, Lint, and Test Commands
-
-### Running Tests
-
-```bash
-# Run all unit tests (short mode - skips integration tests)
-go test ./... -v -short
-
-# Run all tests including integration tests
-go test ./... -v
-
-# Run tests for a specific package
-go test ./internal/oci/registry -v
-
-# Run a single test
-go test -v -run TestGetTree ./api/handlers/
-
-# Run integration tests only
-go test ./integration/... -v
-
-# Run with coverage
-go test -cover ./...
-```
-
-### Building
-
-```bash
-# Build the application
-go build -o oci-backend ./cmd/
-
-# Build for different platforms
-GOOS=linux GOARCH=amd64 go build -o oci-backend-linux ./cmd/
-```
-
-### Code Quality
-
-```bash
-# Format code (gofmt)
-go fmt ./...
-
-# Run go vet
-go vet ./...
-
-# Full check
-go vet ./... && go build ./...
-```
+Этот документ описывает правила работы backend-агента: стек технологий, структуру кода, API-черновик, требования к пагинации, фильтрации, сессиям и тестам.
 
 ---
 
-## 2. Project Structure
+### 1. Технологический стек и общие принципы
 
-```
-backend/
-├── cmd/                    # Application entry point
-├── api/handlers/          # HTTP handlers
-├── internal/
-│   ├── config/            # Configuration
-│   └── oci/
-│       ├── auth/          # Authentication (SSO support)
-│       └── registry/      # OCI Registry client
-└── integration/           # Integration tests
-```
+- **Язык**: Go (Golang).
+  - Следовать идиоматичным практикам Go:
+    - небольшие, чёткие пакеты;
+    - явная обработка ошибок;
+    - использование `context.Context` для запросов к внешним системам и долгих операций;
+    - детерминированное логирование ошибок с контекстом (использовать модуль log/slog).
+- **Web-router**: `github.com/gorilla/mux`.
+  - Чёткое разделение:
+    - настройка роутера;
+    - регистрация хендлеров;
+    - сами хендлеры и бизнес-логика.
+- **OCI Registry клиент**: `github.com/google/go-containerregistry` (go-containerregistry).
+  - Использовать для:
+    - обхода реестра и чтения списка репозиториев/артефактов;
+    - получения манифестов и конфигураций;
+    - анализа слоёв.
+- **Кэш и сессии**: **Valkey** (совместимо с Redis).
+  - Использовать как хранилище:
+    - пользовательских сессий;
+    - кэша для тяжёлых запросов к реестру (списки репозиториев, дерево, манифесты).
 
----
-
-## 3. Code Style Guidelines
-
-### Imports
-
-- Use `go fmt` or configure IDE to organize imports automatically
-- Group imports: standard library, external packages, internal packages
-- Example:
-  ```go
-  import (
-      "context"
-      "fmt"
-      "net/http"
-
-      "github.com/gorilla/mux"
-      
-      "oci-backend/internal/oci/auth"
-      "oci-backend/internal/oci/registry"
-  )
-  ```
-
-### Formatting
-
-- Use `gofmt` for all code
-- Indent with tabs, not spaces
-- Maximum line length: 120 characters
-- Leave one blank line between functions
-
-### Naming Conventions
-
-- **Packages**: lowercase, short, descriptive (e.g., `registry`, `auth`)
-- **Types**: PascalCase (e.g., `RepositoryNode`, `LayersResponse`)
-- **Variables**: camelCase (e.g., `repoPath`, `pageSize`)
-- **Constants**: PascalCase for exported, camelCase for private
-- **Interfaces**: end with `er` (e.g., `RegistryInterface`, `Authenticator`)
-- **Files**: lowercase with underscores for tests: `handlers_test.go`
-
-### Error Handling
-
-- Return errors with context using `fmt.Errorf("failed to ...: %w", err)`
-- Never silently ignore errors with `_`
-- Handle errors at the appropriate level
-- Example:
-  ```go
-  if err != nil {
-      return nil, fmt.Errorf("failed to list repositories: %w", err)
-  }
-  ```
-
-### Context Usage
-
-- Always pass `context.Context` as first parameter for operations that may timeout
-- Use `r.Context()` in HTTP handlers
-- Example:
-  ```go
-  func (h *Handler) GetTree(w http.ResponseWriter, r *http.Request) {
-      tree, err := h.registry.ListRepositories(r.Context(), page, pageSize)
-      // ...
-  }
-  ```
-
-### JSON Serialization
-
-- Use explicit JSON tags for all exported fields
-- Use `omitempty` for optional fields
-- Example:
-  ```go
-  type RepositoryNode struct {
-      Name      string   `json:"name"`
-      Type      string   `json:"type"`
-      RepoCount int      `json:"repo_count,omitempty"`
-  }
-  ```
-
-### Testing
-
-- Write tests in `*_test.go` files alongside source code
-- Use table-driven tests for multiple test cases
-- Test both success and error paths
-- Example:
-  ```go
-  func TestFormatBytes(t *testing.T) {
-      tests := []struct {
-          name     string
-          bytes    int64
-          expected string
-      }{
-          {"bytes", 500, "500 B"},
-          {"kilobytes", 1024, "1.0 KB"},
-      }
-      for _, tt := range tests {
-          t.Run(tt.name, func(t *testing.T) {
-              result := formatBytes(tt.bytes)
-              if result != tt.expected {
-                  t.Errorf("expected %s, got %s", tt.expected, result)
-              }
-          })
-      }
-  }
-  ```
-
-### HTTP Handlers
-
-- Return proper HTTP status codes (200, 400, 404, 500)
-- Set `Content-Type: application/json` for JSON responses
-- Validate required query/path parameters
-- Example:
-  ```go
-  func (h *Handler) GetLayers(w http.ResponseWriter, r *http.Request) {
-      tag := r.URL.Query().Get("tag")
-      if tag == "" {
-          http.Error(w, "tag is required", http.StatusBadRequest)
-          return
-      }
-      // ...
-  }
-  ```
-
-### Configuration
-
-- Use environment variables with sensible defaults
-- Use the `config` package for centralized configuration
-- Never hardcode credentials or secrets
-
-### Logging
-
-- Use standard `log` package for simple logging
-- Include context in error messages
-- Avoid unnecessary logging in hot paths
+Код должен быть **простым и понятным**, без избыточных абстракций. Комментарии — только там, где логика не очевидна.
 
 ---
 
-## 4. Working with OCI Registry
+### 2. Архитектура backend
 
-### Authentication
+Рекомендуемый слойный подход:
 
-The project supports multiple auth types via the `auth` package:
-- `auth.NewBasicAuth(username, password)` - Basic Auth
-- `auth.NewBearerAuth(token)` - Bearer Token
-- `auth.NewSSOAuth2(config)` - OAuth2/SSO (for Authelia, Keycloak)
+- **Transport (HTTP)**:
+  - инициализация `gorilla/mux` роутера;
+  - хендлеры, которые:
+    - парсят входные параметры (query/path/body);
+    - вызывают сервисные методы;
+    - формируют HTTP-ответы (JSON).
+- **Services (use-cases)**:
+  - бизнес-логика:
+    - построение дерева реестра;
+    - обход файловой системы артефакта;
+    - расчёт аналитики слоёв × теги;
+    - управление сессиями и пользовательскими настройками.
+- **Repositories / Adapters**:
+  - работа с:
+    - OCI Registry (через `go-containerregistry`);
+    - Valkey (сессии, кэш);
+    - другими внешними сервисами при необходимости.
 
-### Registry Client
+Сущности группировать по доменам:
 
-Always use the `RegistryInterface` for dependency injection:
-```go
-type RegistryInterface interface {
-    ListRepositories(ctx context.Context, page, pageSize int) (*TreeResponse, error)
-    GetChildren(ctx context.Context, parentPath string, page, pageSize int) (*TreeResponse, error)
-    ListTags(ctx context.Context, repoPath string) ([]string, error)
-    GetLayers(ctx context.Context, repoPath, tag, architecture string) (*LayersResponse, error)
-    GetRepositorySize(ctx context.Context, repoPath string) (int64, error)
+- `registry` — работа с реестром и деревом репозиториев;
+- `artifact` — детали артефакта, манифесты, конфигурация;
+- `fsview` — представление файловой системы артефакта;
+- `layers` — аналитика слоёв и их переиспользования;
+- `session` — сессии пользователей и настройки (фильтры, сортировки);
+- `http` / `api` — HTTP-слой (роуты, DTO, сериализация).
+
+---
+
+### 3. Реализованные API эндпоинты
+
+#### 3.1. Получение дерева репозиториев (корневой уровень)
+
+**Эндпоинт**: `GET /api/v1/tree`
+
+**Query параметры**:
+| Параметр | Тип | Обязательный | Значение по умолчанию | Описание |
+|----------|-----|--------------|----------------------|----------|
+| page | int | Нет | 1 | Номер страницы |
+| page_size | int | Нет | 20 (max: 100) | Количество элементов на странице |
+
+**Пример запроса**:
+
+```
+GET /api/v1/tree?page=1&page_size=20
+```
+
+**Ответ**:
+
+```json
+{
+  "nodes": [
+    {
+      "name": "nixos",
+      "type": "directory",
+      "path": "nixos",
+      "level": 0,
+      "repo_count": 1,
+      "size": 143374000,
+      "size_human": "143.4 MB"
+    },
+    {
+      "name": "whoami",
+      "type": "repository",
+      "path": "whoami",
+      "level": 0,
+      "tags": ["latest"],
+      "size": 3145728,
+      "size_human": "3.0 MB"
+    }
+  ],
+  "total_count": 2,
+  "page": 1,
+  "page_size": 20,
+  "has_next": false
 }
 ```
 
-This allows for easy testing with mocks.
+**Описание полей**:
+
+- `name` - название директории или репозитория
+- `type` - тип: "directory" или "repository"
+- `path` - полный путь для запроса потомков
+- `level` - уровень вложенности (0 = корень)
+- `repo_count` - количество репозиториев (только для директорий)
+- `tags` - список тегов (только для репозиториев)
+- `size` - размер в байтах
+- `size_human` - размер в читаемом формате
 
 ---
 
-## 5. Adding New Features
+#### 3.2. Получение потомков по родителю
 
-1. **Create a TODO** - List tasks in a structured way
-2. **Write tests first** - Define expected behavior
-3. **Implement functionality** - Keep it simple and idiomatic
-4. **Run tests** - Ensure all tests pass before committing
-5. **Update documentation** - Add API specs to AGENT.md if needed
+**Эндпоинт**: `GET /api/v1/tree/{path}`
 
----
+**Path параметры**:
+| Параметр | Тип | Обязательный | Описание |
+|----------|-----|--------------|----------|
+| path | string | Да | Путь к родительской директории |
 
-## 6. Common Patterns
+**Query параметры**:
+| Параметр | Тип | Обязательный | Значение по умолчанию | Описание |
+|----------|-----|--------------|----------------------|----------|
+| page | int | Нет | 1 | Номер страницы |
+| page_size | int | Нет | 20 (max: 100) | Количество элементов на странице |
 
-### Pagination
+**Пример запроса**:
 
-All list endpoints support pagination with `page` and `page_size` parameters:
-- `page`: page number (default: 1)
-- `page_size`: items per page (default: 20, max: 100)
+```
+GET /api/v1/tree/library?page=1&page_size=10
+```
 
-Response includes: `total_count`, `page`, `page_size`, `has_next`
+**Ответ**:
 
-### Response Envelope
-
-```go
-type TreeResponse struct {
-    Nodes      []RepositoryNode `json:"nodes"`
-    TotalCount int             `json:"total_count"`
-    Page       int             `json:"page"`
-    PageSize   int             `json:"page_size"`
-    HasNext    bool            `json:"has_next"`
+```json
+{
+  "nodes": [
+    {
+      "name": "alpine",
+      "type": "repository",
+      "path": "library/alpine",
+      "level": 1,
+      "tags": ["latest", "3.18"],
+      "size": 1024000,
+      "size_human": "1.0 MB"
+    },
+    {
+      "name": "ubuntu",
+      "type": "repository",
+      "path": "library/ubuntu",
+      "level": 1,
+      "tags": ["20.04", "22.04"],
+      "size": 2048000,
+      "size_human": "2.0 MB"
+    }
+  ],
+  "total_count": 2,
+  "page": 1,
+  "page_size": 10,
+  "has_next": false
 }
 ```
+
+---
+
+#### 3.3. Получение слоёв артефакта
+
+**Эндпоинт**: `GET /api/v1/layers/{repo}`
+
+**Path параметры**:
+| Параметр | Тип | Обязательный | Описание |
+|----------|-----|--------------|----------|
+| repo | string | Да | Путь к репозиторию |
+
+**Query параметры**:
+| Параметр | Тип | Обязательный | Описание |
+|----------|-----|--------------|----------|
+| tag | string | Да | Тег образа |
+| platform | string | Нет | Платформа (например, linux/amd64, linux/arm64) |
+
+**Пример запроса**:
+
+```
+GET /api/v1/layers/whoami?tag=latest&platform=linux/amd64
+```
+
+**Ответ**:
+
+```json
+{
+  "repository": "whoami",
+  "tag": "latest",
+  "architecture": "amd64",
+  "os": "linux",
+  "layers": [
+    {
+      "index": 1,
+      "digest": "sha256:2ca093bde14115b85c65c56202a1d0df29b9d2c24b7acb6a13be0d9bfb94384f",
+      "size": 154112,
+      "size_human": "150.5 KB",
+      "command": "/bin/sh -c #(nop) ADD file:abc123 in / "
+    },
+    {
+      "index": 2,
+      "digest": "sha256:d42b10b95210b16ec8e400f7bd5b127e128a00591ba0fbe2c91ab9f0052075c1",
+      "size": 129766,
+      "size_human": "126.7 KB",
+      "command": "/bin/sh -c echo 'Hello World' > / greeting.txt"
+    }
+  ],
+  "total_size": 3115033,
+  "total_size_human": "3.0 MB"
+}
+```
+
+**Описание полей**:
+
+- `repository` - путь к репозиторию
+- `tag` - тег образа
+- `architecture` - архитектура (amd64, arm64, etc.)
+- `os` - операционная система (linux, windows, etc.)
+- `os_version` - версия ОС (если доступно)
+- `layers` - массив слоёв
+  - `index` - номер слоя (начиная с 1)
+  - `digest` - дайджест слоя (sha256:...)
+  - `size` - размер в байтах
+  - `size_human` - размер в читаемом формате
+  - `command` - команда, которая была выполнена при создании слоя
+- `total_size` - общий размер всех слоёв
+- `total_size_human` - общий размер в читаемом формате
+
+---
+
+#### 3.4. Получение манифеста артефакта
+
+**Эндпоинт**: `GET /api/v1/manifest/{repo}`
+
+**Path параметры**:
+| Параметр | Тип | Обязательный | Описание |
+|----------|-----|--------------|----------|
+| repo | string | Да | Путь к репозиторию |
+
+**Query параметры**:
+| Параметр | Тип | Обязательный | Описание |
+|----------|-----|--------------|----------|
+| tag | string | Да | Тег образа |
+| platform | string | Нет | Платформа (например, linux/amd64, linux/arm64) |
+
+**Пример запроса**:
+
+```
+GET /api/v1/manifest/whoami?tag=latest&platform=linux/amd64
+```
+
+**Ответ**:
+
+```json
+{
+  "repository": "whoami",
+  "tag": "latest",
+  "digest": "sha256:abc123def456...",
+  "size": 3115033,
+  "size_human": "3.0 MB",
+  "architecture": "amd64",
+  "os": "linux",
+  "layer_count": 3
+}
+```
+
+**Описание полей**:
+
+- `repository` - путь к репозиторию
+- `tag` - тег образа
+- `digest` - дайджест манифеста (sha256:...)
+- `size` - размер в байтах
+- `size_human` - размер в читаемом формате
+- `architecture` - архитектура (amd64, arm64, etc.)
+- `os` - операционная система
+- `os_version` - версия ОС (если доступно)
+- `layer_count` - количество слоёв
+
+---
+
+#### 3.5. Аутентификация
+
+**Эндпоинт**: `POST /api/v1/auth/login`
+
+**Request Body**:
+
+```json
+{
+  "registry": "zot.dhlaptop.duckdns.org",
+  "username": "admin",
+  "password": "admin"
+}
+```
+
+**Ответ**:
+
+```json
+{
+  "session_id": "abc123...",
+  "username": "admin",
+  "registry": "zot.dhlaptop.duckdns.org",
+  "expires_at": 1234567890
+}
+```
+
+**Эндпоинт**: `GET /api/v1/auth/status`
+
+**Headers**:
+| Header | Описание |
+|--------|----------|
+| X-Session-ID | ID сессии |
+
+**Ответ**:
+
+```json
+{
+  "authenticated": true,
+  "username": "admin",
+  "registry": "zot.dhlaptop.duckdns.org",
+  "expires_at": 1234567890
+}
+```
+
+**Эндпоинт**: `POST /api/v1/auth/logout`
+
+**Headers**:
+| Header | Описание |
+|--------|----------|
+| X-Session-ID | ID сессии |
+
+---
+
+### 4. Тестирование
+
+- **Unit-тесты**: расположены в `*_test.go` файлах рядом с исходным кодом
+- **Интеграционные тесты**: в директории `integration/`, требуют подключения к реальному registry
+- **Запуск unit-тестов**: `go test ./... -v -short`
+- **Запуск интеграционных тестов**: `go test ./integration/... -v`
+
+---
+
+### 5. Окружение разработки
+
+Для тестирования использовать тестовую OCI registry: Zot
+Подключение:
+URL: zot.dhlaptop.duckdns.org
+Login: admin
+Password: admin
+
+Для кэша можно использовать Valkey (Redis fork)
+Адрес: localhost:30379
