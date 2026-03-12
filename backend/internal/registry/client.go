@@ -46,6 +46,7 @@ type RegistryClient interface {
 	GetImageLayers(ctx context.Context, repo, tag, platform string) (*ImageInfo, error)
 	GetManifestDigest(ctx context.Context, repo, tag, platform string) (*ManifestInfo, error)
 	GetLayersByManifestDigest(ctx context.Context, repo, tag, platform string) (*ImageInfo, *ManifestInfo, error)
+	GetLayersByDigest(ctx context.Context, registry, repo, digest string) (*ImageInfo, *ManifestInfo, error)
 }
 
 type registryClient struct {
@@ -86,9 +87,9 @@ func (c *registryClient) ListRepositories(ctx context.Context) ([]string, error)
 }
 
 func (c *registryClient) GetTags(ctx context.Context, repo string) ([]string, error) {
-	c.logger.WithContext(ctx).Infof("Getting tags for repository: %s", repo)
+	c.logger.WithContext(ctx).Infof("Getting tags for repository: %s (registry: %s)", repo, c.registry)
 
-	ref, err := name.NewRepository(repo)
+	ref, err := name.NewRepository(c.registry + "/" + repo)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create repository reference: %w", err)
 	}
@@ -103,9 +104,9 @@ func (c *registryClient) GetTags(ctx context.Context, repo string) ([]string, er
 }
 
 func (c *registryClient) GetManifestSize(ctx context.Context, repo, tag string) (int64, error) {
-	c.logger.WithContext(ctx).Debugf("Getting manifest size for %s:%s", repo, tag)
+	c.logger.WithContext(ctx).Debugf("Getting manifest size for %s:%s (registry: %s)", repo, tag, c.registry)
 
-	ref, err := name.NewTag(repo + ":" + tag)
+	ref, err := name.NewTag(c.registry + "/" + repo + ":" + tag)
 	if err != nil {
 		return 0, fmt.Errorf("failed to create tag reference: %w", err)
 	}
@@ -155,9 +156,9 @@ func parsePlatform(platform string) v1.Platform {
 }
 
 func (c *registryClient) GetManifestDigest(ctx context.Context, repo, tag, platform string) (*ManifestInfo, error) {
-	c.logger.WithContext(ctx).Infof("Getting manifest digest for %s:%s (platform: %s)", repo, tag, platform)
+	c.logger.WithContext(ctx).Infof("Getting manifest digest for %s:%s (platform: %s, registry: %s)", repo, tag, platform, c.registry)
 
-	ref, err := name.NewTag(repo + ":" + tag)
+	ref, err := name.NewTag(c.registry + "/" + repo + ":" + tag)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create tag reference: %w", err)
 	}
@@ -177,11 +178,6 @@ func (c *registryClient) GetManifestDigest(ctx context.Context, repo, tag, platf
 		return nil, fmt.Errorf("failed to get digest: %w", err)
 	}
 
-	size, err := img.Size()
-	if err != nil {
-		return nil, fmt.Errorf("failed to get size: %w", err)
-	}
-
 	layers, err := img.Layers()
 	if err != nil {
 		return nil, fmt.Errorf("failed to get layers: %w", err)
@@ -192,9 +188,15 @@ func (c *registryClient) GetManifestDigest(ctx context.Context, repo, tag, platf
 		return nil, fmt.Errorf("failed to get config: %w", err)
 	}
 
+	totalSize := int64(0)
+	for _, layer := range layers {
+		layerSize, _ := layer.Size()
+		totalSize += layerSize
+	}
+
 	manifest := &ManifestInfo{
 		Digest:       digest.String(),
-		Size:         size,
+		Size:         totalSize,
 		Architecture: configFile.Architecture,
 		OS:           configFile.OS,
 		OSVersion:    configFile.OSVersion,
@@ -206,9 +208,9 @@ func (c *registryClient) GetManifestDigest(ctx context.Context, repo, tag, platf
 }
 
 func (c *registryClient) GetImageLayers(ctx context.Context, repo, tag, platform string) (*ImageInfo, error) {
-	c.logger.WithContext(ctx).Infof("Getting layers for %s:%s (platform: %s)", repo, tag, platform)
+	c.logger.WithContext(ctx).Infof("Getting layers for %s:%s (platform: %s, registry: %s)", repo, tag, platform, c.registry)
 
-	ref, err := name.NewTag(repo + ":" + tag)
+	ref, err := name.NewTag(c.registry + "/" + repo + ":" + tag)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create tag reference: %w", err)
 	}
@@ -265,9 +267,9 @@ func (c *registryClient) GetImageLayers(ctx context.Context, repo, tag, platform
 }
 
 func (c *registryClient) GetLayersByManifestDigest(ctx context.Context, repo, tag, platform string) (*ImageInfo, *ManifestInfo, error) {
-	c.logger.WithContext(ctx).Infof("Getting layers by manifest digest for %s:%s (platform: %s)", repo, tag, platform)
+	c.logger.WithContext(ctx).Infof("Getting layers by manifest digest for %s:%s (platform: %s, registry: %s)", repo, tag, platform, c.registry)
 
-	ref, err := name.NewTag(repo + ":" + tag)
+	ref, err := name.NewTag(c.registry + "/" + repo + ":" + tag)
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to create tag reference: %w", err)
 	}
@@ -339,5 +341,78 @@ func (c *registryClient) GetLayersByManifestDigest(ctx context.Context, repo, ta
 	}
 
 	c.logger.WithContext(ctx).Infof("Found manifest %s with %d layers for %s:%s", manifestInfo.Digest, len(imageInfo.Layers), repo, tag)
+	return imageInfo, manifestInfo, nil
+}
+
+func (c *registryClient) GetLayersByDigest(ctx context.Context, registry, repo, digest string) (*ImageInfo, *ManifestInfo, error) {
+	c.logger.WithContext(ctx).Infof("Getting layers by digest: %s (registry: %s, repo: %s)", digest, registry, repo)
+
+	ref, err := name.NewDigest(registry + "/" + repo + "@" + digest)
+	if err != nil {
+		return nil, nil, fmt.Errorf("failed to create digest reference: %w", err)
+	}
+
+	img, err := remote.Image(ref, remote.WithAuth(c.auth))
+	if err != nil {
+		return nil, nil, fmt.Errorf("failed to get image by digest: %w", err)
+	}
+
+	manifestDigest, err := img.Digest()
+	if err != nil {
+		return nil, nil, fmt.Errorf("failed to get digest: %w", err)
+	}
+
+	size, err := img.Size()
+	if err != nil {
+		return nil, nil, fmt.Errorf("failed to get size: %w", err)
+	}
+
+	layers, err := img.Layers()
+	if err != nil {
+		return nil, nil, fmt.Errorf("failed to get layers: %w", err)
+	}
+
+	configFile, err := img.ConfigFile()
+	if err != nil {
+		return nil, nil, fmt.Errorf("failed to get config: %w", err)
+	}
+
+	manifestInfo := &ManifestInfo{
+		Digest:       manifestDigest.String(),
+		Size:         size,
+		Architecture: configFile.Architecture,
+		OS:           configFile.OS,
+		OSVersion:    configFile.OSVersion,
+		LayerCount:   len(layers),
+	}
+
+	imageInfo := &ImageInfo{
+		Architecture: configFile.Architecture,
+		OS:           configFile.OS,
+		OSVersion:    configFile.OSVersion,
+		Layers:       make([]LayerInfo, 0, len(layers)),
+		TotalSize:    0,
+	}
+
+	for i, layer := range layers {
+		layerDigest, _ := layer.Digest()
+		layerSize, _ := layer.Size()
+
+		command := ""
+		if configFile.History != nil && i < len(configFile.History) {
+			command = configFile.History[i].CreatedBy
+		}
+
+		layerInfo := LayerInfo{
+			Digest:  layerDigest.String(),
+			Size:    layerSize,
+			Command: command,
+		}
+
+		imageInfo.Layers = append(imageInfo.Layers, layerInfo)
+		imageInfo.TotalSize += layerSize
+	}
+
+	c.logger.WithContext(ctx).Infof("Found manifest %s with %d layers", manifestInfo.Digest, len(imageInfo.Layers))
 	return imageInfo, manifestInfo, nil
 }

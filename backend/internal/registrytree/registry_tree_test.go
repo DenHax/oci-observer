@@ -37,10 +37,17 @@ func (m *mockRegistryClient) GetImageLayers(ctx context.Context, repo, tag, plat
 }
 
 func (m *mockRegistryClient) GetManifestDigest(ctx context.Context, repo, tag, platform string) (*registry.ManifestInfo, error) {
-	return nil, nil
+	return &registry.ManifestInfo{
+		Digest: "sha256:" + tag,
+		Size:   1024 * 1024, // 1 MB mock size
+	}, nil
 }
 
 func (m *mockRegistryClient) GetLayersByManifestDigest(ctx context.Context, repo, tag, platform string) (*registry.ImageInfo, *registry.ManifestInfo, error) {
+	return nil, nil, nil
+}
+
+func (m *mockRegistryClient) GetLayersByDigest(ctx context.Context, registry, repo, digest string) (*registry.ImageInfo, *registry.ManifestInfo, error) {
 	return nil, nil, nil
 }
 
@@ -224,6 +231,50 @@ func TestExtractRepositories(t *testing.T) {
 		if len(node.Tags) == 0 {
 			t.Errorf("expected tags for %s", node.Name)
 		}
+		if node.Size == 0 {
+			t.Errorf("expected size > 0 for %s, got %d", node.Name, node.Size)
+		}
+		if node.SizeHuman == "" {
+			t.Errorf("expected size_human for %s", node.Name)
+		}
+	}
+}
+
+func TestExtractRepositoriesTagsHaveDigest(t *testing.T) {
+	repos := []string{
+		"alpine",
+	}
+
+	mockClient := &mockRegistryClient{
+		tags: map[string][]string{
+			"alpine": {"latest"},
+		},
+	}
+
+	ctx := context.Background()
+	result := extractRepositories(repos, "", mockClient, ctx)
+
+	if len(result) != 1 {
+		t.Fatalf("expected 1 repository, got %d", len(result))
+	}
+
+	node := result[0]
+	if len(node.Tags) != 1 {
+		t.Fatalf("expected 1 tag, got %d", len(node.Tags))
+	}
+
+	if node.Tags[0].Name != "latest" {
+		t.Errorf("expected tag name 'latest', got '%s'", node.Tags[0].Name)
+	}
+
+	if node.Tags[0].Digest == "" {
+		t.Error("expected digest to be set for tag")
+	}
+
+	expectedSize := int64(1024 * 1024) // mock returns 1MB per tag
+	expectedTotalSize := expectedSize
+	if node.Size != expectedTotalSize {
+		t.Errorf("expected size %d, got %d", expectedTotalSize, node.Size)
 	}
 }
 

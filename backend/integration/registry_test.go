@@ -274,6 +274,180 @@ func TestGetTreeWithAuth(t *testing.T) {
 	if _, ok := treeResp["nodes"]; !ok {
 		t.Error("Expected 'nodes' in response")
 	}
+
+	nodes := treeResp["nodes"].([]interface{})
+	if len(nodes) == 0 {
+		t.Error("Expected at least one node in tree")
+	}
+
+	for _, n := range nodes {
+		node := n.(map[string]interface{})
+		nodeType := node["type"].(string)
+
+		if nodeType == "repository" {
+			tags := node["tags"].([]interface{})
+			if len(tags) == 0 {
+				t.Error("Expected tags for repository node")
+			}
+
+			tag := tags[0].(map[string]interface{})
+			if tag["digest"] == nil || tag["digest"] == "" {
+				t.Error("Expected digest in tag")
+			}
+
+			size := int64(node["size"].(float64))
+			if size == 0 {
+				t.Errorf("Expected size > 0 for repository, got %d", size)
+			}
+
+			level := int(node["level"].(float64))
+			if level != 0 {
+				t.Errorf("Expected level 0 for root, got %d", level)
+			}
+		}
+	}
+}
+
+func TestGetTreeChildren(t *testing.T) {
+	server := setupTestServer(t)
+	defer server.Close()
+
+	sessionID := login(t, server)
+
+	req, _ := http.NewRequest(http.MethodGet, server.URL+"/api/v1/tree/nixos?page=1&page_size=10", nil)
+	req.Header.Set("X-Session-ID", sessionID)
+
+	httpClient := &http.Client{Timeout: 30 * time.Second}
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		t.Fatalf("Failed to call tree endpoint: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Skipf("Registry may be empty or inaccessible, status: %d", resp.StatusCode)
+	}
+
+	var treeResp map[string]interface{}
+	if err := json.NewDecoder(resp.Body).Decode(&treeResp); err != nil {
+		t.Fatalf("Failed to decode tree response: %v", err)
+	}
+
+	nodes := treeResp["nodes"].([]interface{})
+	if len(nodes) == 0 {
+		t.Skip("No children in nixos directory")
+	}
+
+	node := nodes[0].(map[string]interface{})
+	level := int(node["level"].(float64))
+	if level != 1 {
+		t.Errorf("Expected level 1 for nixos children, got %d", level)
+	}
+
+	if node["type"].(string) == "repository" {
+		size := int64(node["size"].(float64))
+		if size == 0 {
+			t.Errorf("Expected size > 0 for repository, got %d", size)
+		}
+	}
+}
+
+func TestManifestEndpoint(t *testing.T) {
+	server := setupTestServer(t)
+	defer server.Close()
+
+	sessionID := login(t, server)
+
+	req, _ := http.NewRequest(http.MethodGet, server.URL+"/api/v1/manifest/whoami/latest", nil)
+	req.Header.Set("X-Session-ID", sessionID)
+
+	httpClient := &http.Client{Timeout: 30 * time.Second}
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		t.Fatalf("Failed to call manifest endpoint: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Skipf("Registry may be unavailable, status: %d", resp.StatusCode)
+	}
+
+	var manifestResp map[string]interface{}
+	if err := json.NewDecoder(resp.Body).Decode(&manifestResp); err != nil {
+		t.Fatalf("Failed to decode manifest response: %v", err)
+	}
+
+	if manifestResp["digest"] == nil || manifestResp["digest"] == "" {
+		t.Error("Expected digest in manifest response")
+	}
+
+	if manifestResp["size"] == nil {
+		t.Error("Expected size in manifest response")
+	}
+
+	size := int64(manifestResp["size"].(float64))
+	if size == 0 {
+		t.Errorf("Expected size > 0, got %d", size)
+	}
+}
+
+func TestLayersByDigestEndpoint(t *testing.T) {
+	server := setupTestServer(t)
+	defer server.Close()
+
+	sessionID := login(t, server)
+
+	req, _ := http.NewRequest(http.MethodGet, server.URL+"/api/v1/manifest/whoami/latest", nil)
+	req.Header.Set("X-Session-ID", sessionID)
+
+	httpClient := &http.Client{Timeout: 30 * time.Second}
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		t.Fatalf("Failed to call manifest endpoint: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Skipf("Registry may be unavailable, status: %d", resp.StatusCode)
+	}
+
+	var manifestResp map[string]interface{}
+	json.NewDecoder(resp.Body).Decode(&manifestResp)
+
+	digest := manifestResp["digest"].(string)
+	repo := manifestResp["repository"].(string)
+
+	layersReq, _ := http.NewRequest(http.MethodGet, server.URL+"/api/v1/layers/"+repo+"/"+digest, nil)
+	layersReq.Header.Set("X-Session-ID", sessionID)
+
+	layersResp, err := httpClient.Do(layersReq)
+	if err != nil {
+		t.Fatalf("Failed to call layers endpoint: %v", err)
+	}
+	defer layersResp.Body.Close()
+
+	if layersResp.StatusCode != http.StatusOK {
+		t.Fatalf("Layers endpoint failed: %d", layersResp.StatusCode)
+	}
+
+	var layersRespData map[string]interface{}
+	if err := json.NewDecoder(layersResp.Body).Decode(&layersRespData); err != nil {
+		t.Fatalf("Failed to decode layers response: %v", err)
+	}
+
+	layers := layersRespData["layers"].([]interface{})
+	if len(layers) == 0 {
+		t.Error("Expected at least one layer")
+	}
+
+	layer := layers[0].(map[string]interface{})
+	if layer["digest"] == nil || layer["digest"] == "" {
+		t.Error("Expected digest in layer")
+	}
+
+	if layer["size"] == nil {
+		t.Error("Expected size in layer")
+	}
 }
 
 func TestRegistryClientList(t *testing.T) {

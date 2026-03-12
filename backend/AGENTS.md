@@ -101,7 +101,12 @@ GET /api/v1/tree?page=1&page_size=20
       "type": "repository",
       "path": "whoami",
       "level": 0,
-      "tags": ["latest"],
+      "tags": [
+        {
+          "name": "latest",
+          "digest": "sha256:abc123def456..."
+        }
+      ],
       "size": 3145728,
       "size_human": "3.0 MB"
     }
@@ -120,7 +125,9 @@ GET /api/v1/tree?page=1&page_size=20
 - `path` - полный путь для запроса потомков
 - `level` - уровень вложенности (0 = корень)
 - `repo_count` - количество репозиториев (только для директорий)
-- `tags` - список тегов (только для репозиториев)
+- `tags` - список тегов с digest (только для репозиториев)
+  - `name` - название тега
+  - `digest` - digest манифеста (sha256:...)
 - `size` - размер в байтах
 - `size_human` - размер в читаемом формате
 
@@ -157,7 +164,16 @@ GET /api/v1/tree/library?page=1&page_size=10
       "type": "repository",
       "path": "library/alpine",
       "level": 1,
-      "tags": ["latest", "3.18"],
+      "tags": [
+        {
+          "name": "latest",
+          "digest": "sha256:abc123..."
+        },
+        {
+          "name": "3.18",
+          "digest": "sha256:def456..."
+        }
+      ],
       "size": 1024000,
       "size_human": "1.0 MB"
     },
@@ -166,7 +182,16 @@ GET /api/v1/tree/library?page=1&page_size=10
       "type": "repository",
       "path": "library/ubuntu",
       "level": 1,
-      "tags": ["20.04", "22.04"],
+      "tags": [
+        {
+          "name": "20.04",
+          "digest": "sha256:ghi789..."
+        },
+        {
+          "name": "22.04",
+          "digest": "sha256:jkl012..."
+        }
+      ],
       "size": 2048000,
       "size_human": "2.0 MB"
     }
@@ -180,33 +205,31 @@ GET /api/v1/tree/library?page=1&page_size=10
 
 ---
 
-#### 3.3. Получение слоёв артефакта
+#### 3.3. Получение слоёв артефакта по digest
 
-**Эндпоинт**: `GET /api/v1/layers/{repo}`
+**Эндпоинт**: `GET /api/v1/layers/{digest}`
 
 **Path параметры**:
 | Параметр | Тип | Обязательный | Описание |
 |----------|-----|--------------|----------|
-| repo | string | Да | Путь к репозиторию |
+| digest | string | Да | Digest манифеста (sha256:...) |
 
 **Query параметры**:
 | Параметр | Тип | Обязательный | Описание |
 |----------|-----|--------------|----------|
-| tag | string | Да | Тег образа |
 | platform | string | Нет | Платформа (например, linux/amd64, linux/arm64) |
 
 **Пример запроса**:
 
 ```
-GET /api/v1/layers/whoami?tag=latest&platform=linux/amd64
+GET /api/v1/layers/sha256:abc123def456?platform=linux/amd64
 ```
 
 **Ответ**:
 
 ```json
 {
-  "repository": "whoami",
-  "tag": "latest",
+  "manifest_digest": "sha256:abc123def456...",
   "architecture": "amd64",
   "os": "linux",
   "layers": [
@@ -232,8 +255,7 @@ GET /api/v1/layers/whoami?tag=latest&platform=linux/amd64
 
 **Описание полей**:
 
-- `repository` - путь к репозиторию
-- `tag` - тег образа
+- `manifest_digest` - digest манифеста (sha256:...)
 - `architecture` - архитектура (amd64, arm64, etc.)
 - `os` - операционная система (linux, windows, etc.)
 - `os_version` - версия ОС (если доступно)
@@ -250,23 +272,18 @@ GET /api/v1/layers/whoami?tag=latest&platform=linux/amd64
 
 #### 3.4. Получение манифеста артефакта
 
-**Эндпоинт**: `GET /api/v1/manifest/{repo}`
+**Эндпоинт**: `GET /api/v1/manifest/{repo}/{tag}`
 
 **Path параметры**:
 | Параметр | Тип | Обязательный | Описание |
 |----------|-----|--------------|----------|
 | repo | string | Да | Путь к репозиторию |
-
-**Query параметры**:
-| Параметр | Тип | Обязательный | Описание |
-|----------|-----|--------------|----------|
 | tag | string | Да | Тег образа |
-| platform | string | Нет | Платформа (например, linux/amd64, linux/arm64) |
 
 **Пример запроса**:
 
 ```
-GET /api/v1/manifest/whoami?tag=latest&platform=linux/amd64
+GET /api/v1/manifest/whoami/latest
 ```
 
 **Ответ**:

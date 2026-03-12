@@ -48,6 +48,13 @@ func (m *mockClient) GetLayersByManifestDigest(ctx context.Context, repo, tag, p
 	return m.imageInfo, m.manifestInfo, nil
 }
 
+func (m *mockClient) GetLayersByDigest(ctx context.Context, registry, repo, digest string) (*registry.ImageInfo, *registry.ManifestInfo, error) {
+	if m.err != nil {
+		return nil, nil, m.err
+	}
+	return m.imageInfo, m.manifestInfo, nil
+}
+
 func TestGetLayers(t *testing.T) {
 	log := logger.New("debug", "text")
 
@@ -82,23 +89,14 @@ func TestGetLayers(t *testing.T) {
 		logger: log,
 	}
 
-	params := tree.LayersParams{
-		Repo:     "test/repo",
-		Tag:      "latest",
+	params := tree.LayersByDigestParams{
+		Digest:   "sha256:manifest123",
 		Platform: "linux/amd64",
 	}
 
 	result, err := svc.GetLayers(context.Background(), "registry.example.com", params)
 	if err != nil {
 		t.Fatalf("Expected no error, got %v", err)
-	}
-
-	if result.Repository != "test/repo" {
-		t.Errorf("Expected repository 'test/repo', got '%s'", result.Repository)
-	}
-
-	if result.Tag != "latest" {
-		t.Errorf("Expected tag 'latest', got '%s'", result.Tag)
 	}
 
 	if result.ManifestDigest != "sha256:manifest123" {
@@ -144,13 +142,7 @@ func TestGetManifest(t *testing.T) {
 		logger: log,
 	}
 
-	params := tree.LayersParams{
-		Repo:     "test/repo",
-		Tag:      "v1.0",
-		Platform: "linux/arm64",
-	}
-
-	result, err := svc.GetManifest(context.Background(), "registry.example.com", params)
+	result, err := svc.GetManifest(context.Background(), "registry.example.com", "test/repo", "v1.0")
 	if err != nil {
 		t.Fatalf("Expected no error, got %v", err)
 	}
@@ -188,9 +180,8 @@ func TestGetLayersError(t *testing.T) {
 		logger: log,
 	}
 
-	params := tree.LayersParams{
-		Repo: "test/repo",
-		Tag:  "latest",
+	params := tree.LayersByDigestParams{
+		Digest: "sha256:manifest123",
 	}
 
 	_, err := svc.GetLayers(context.Background(), "registry.example.com", params)

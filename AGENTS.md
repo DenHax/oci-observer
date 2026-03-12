@@ -1,190 +1,377 @@
 ### OCI Registry Viewer — Global AGENT Guide
 
-Этот документ описывает назначения проекта, ключевые юзкейсы и универсальные рекомендации для всех разработчиков (backend, frontend, инфраструктура, тестирование).
+This document describes the project purpose, key use cases, and universal recommendations for all developers (backend, frontend, infrastructure, testing).
 
 ---
 
-### 1. Назначение проекта
+## 1. Project Purpose
 
-- **Цель**: предоставить удобный веб-интерфейс для просмотра и анализа содержимого OCI-реестров (Docker/OCI registry).
-- **Основная идея**: представить реестр в виде **дерева**:
-  - директории и логические группы — ветви;
-  - репозитории и их артефакты (образы для разных архитектур) — листья.
-- Приложение разворачивается в контейнере и может запускаться в **Docker/Podman/Kubernetes**.
-- Кэш и сессии хранятся в **Valkey** (Redis-fork).
-
----
-
-### 2. Ключевые сценарии использования
-
-- **Изучение занимаемого места**:
-  - оценка размера директории реестра;
-  - оценка размера репозитория;
-  - оценка размера конкретного артефакта (образа).
-- **Анализ переиспользуемых слоёв**:
-  - таблица *слои × теги* внутри репозитория;
-  - поиск слоёв, используемых несколькими тегами;
-  - оценка потенциала оптимизации хранения.
-- **Навигация по дереву реестра**:
-  - древовидное представление реестра с возможностью раскрытия/сворачивания ветвей;
-  - просмотр тегов, размеров, количества репозиториев в узле;
-  - навигация к деталям конкретного артефакта.
-- **Навигация по файловой системе артефакта**:
-  - отображение файлов и директорий артефакта в виде дерева;
-  - анализ прав, владельцев и размеров.
+- **Goal**: Provide a convenient web interface for viewing and analyzing OCI registries (Docker/OCI registry).
+- **Core Idea**: Represent the registry as a **tree**:
+  - Directories and logical groups — branches;
+  - Repositories and their artifacts (images for different architectures) — leaves.
+- Application deploys in a container and can run in **Docker/Podman/Kubernetes**.
+- Cache and sessions stored in **Valkey** (Redis-fork).
 
 ---
 
-### 3. Главная фича: древовидное представление с навигацией
+## 2. Key Use Cases
 
-Интерфейс базируется на **деревьях**, которые выглядят как таблицы:
-
-- **Страница 1 — Дерево реестра**:
-  - `название | количество репозиториев (для директории) | теги | размер`;
-  - директории — ветви;
-  - репозитории и артефакты — листья;
-  - ветви можно сворачивать и разворачивать.
-- **Страница 2 — Детали артефакта**:
-  - панель переключения между артефактами (например, разными архитектурами: x86, aarch64);
-  - три представления:
-    - **файловая система** (дерево файлов и директорий артефакта);
-    - **слои** (список слоёв и их размер);
-    - **конфигурация** (информация из манифестов, кроме слоёв/файлов).
-  - аналитический дешборд в виде таблицы *слои × теги*.
-
-Все деревья должны поддерживать:
-
-- поэтапную подгрузку (lazy loading);
-- пагинацию и фильтрацию;
-- сортировку (по умолчанию — **по имени**, алфавитно).
+- **Space Usage Analysis**:
+  - Estimate directory size in registry;
+  - Estimate repository size;
+  - Estimate specific artifact (image) size.
+- **Reusable Layers Analysis**:
+  - Table *layers × tags* inside repository;
+  - Find layers used by multiple tags;
+  - Estimate storage optimization potential.
+- **Registry Tree Navigation**:
+  - Tree view of registry with expand/collapse capability;
+  - View tags, sizes, repository counts in nodes;
+  - Navigate to specific artifact details.
+- **Artifact Filesystem Navigation**:
+  - Display artifact files and directories as a tree;
+  - Analyze permissions, owners, and sizes.
 
 ---
 
-### 4. Верхнеуровневое представление API и интерфейса
+## 3. Main Feature: Tree Navigation
 
-#### 4.1. API (высокоуровнево)
+Interface is based on **trees** that look like tables:
 
-Backend предоставляет набор HTTP-эндпоинтов (JSON):
+- **Page 1 — Registry Tree**:
+  - `name | repository count (for directory) | tags | size`;
+  - Directories — branches;
+  - Repositories and artifacts — leaves;
+  - Branches can be collapsed and expanded.
+- **Page 2 — Artifact Details**:
+  - Artifact switcher panel (e.g., different architectures: x86, aarch64);
+  - Three views:
+    - **Filesystem** (file and directory tree of artifact);
+    - **Layers** (list of layers and their sizes);
+    - **Configuration** (information from manifests, except layers/files).
+  - Analytics dashboard as *layers × tags* table.
 
-- **Работа с деревом реестра** (реализовано):
-  - `GET /api/v1/tree` — получение **первого уровня дерева** (корневые директории и репозитории);
-  - `GET /api/v1/tree/{path}` — получение **потомков по роди** (для раскрытия ветоктельскому пути);
-  - поддержка пагинации (`page`, `page_size`);
-  - сортировка по названию (алфавитный порядок).
-- **Слои артефакта** (реализовано):
-  - `GET /api/v1/layers/{repo}?tag={tag}&architecture={arch}` — получение информации о слоях;
-  - ответ включает: номер слоя, дайджест (sha256), размер, архитектуру.
-- **Детали артефакта** (в разработке):
-  - получение информации о файловой системе артефакта;
-  - получение конфигурации из манифестов (кроме слоёв и файлов).
-- **Аналитика слоёв** (в разработке):
-  - эндпоинт, возвращающий таблицу *слои × теги*:
-    - для каждого слоя — список тегов, в которых он используется;
-    - основа для анализа переиспользуемых слоёв.
-
-Фактический список маршрутов и форматов данных описывается и поддерживается в:
-
-- `backend/AGENT.md` — для backend-разработчиков;
-- глобальном `AGENT.md` (этот файл) — для межкомандной синхронизации.
-
-#### 4.2. Интерфейс (высокоуровнево)
-
-- Web UI на **React + TypeScript**, архитектура Feature-Sliced Design.
-- Основные страницы:
-  - **Страница дерева реестра**:
-    - древовидная таблица с колонками: `название | количество репозиториев | теги | размер`;
-    - отображение иерархии с иконками директории/репозитория/артефакта;
-    - фильтрация и сортировка — через параметры, передаваемые на backend.
-  - **Страница деталей артефакта**:
-    - переключение между артефактами (архитектурами) сверху;
-    - три вкладки: файловая система, слои, конфигурация;
-    - снизу — таблица *слои × теги*.
-- UI должен быть:
-  - без кричащих цветов;
-  - с акцентами в палитре: **белый и синий** (для тёмной темы — синий на тёмном фоне);
-  - с плавными анимациями и читаемыми шрифтами.
-
-Детали интерфейса и компоненты описываются в `frontend/AGENT.md`.
+All trees must support:
+- Lazy loading;
+- Pagination and filtering;
+- Sorting (default — **by name**, alphabetically).
 
 ---
 
-### 5. Универсальные инженерные практики
+## 4. API and Interface Overview
 
-- **Понятный код**:
-  - Код должен быть самодокументируемым.
-  - Не писать комментарии, объясняющие очевидное («инкремент счётчика», «создаём слайс» и т.п.).
-  - Оставлять комментарии только для:
-    - неочевидной логики;
-    - нетривиальных инвариантов и ограничений;
-    - причин архитектурных решений.
-- **Простота и читаемость**:
-  - предпочитать простые и ясные решения сложным абстракциям;
-  - не оптимизировать преждевременно;
-  - придерживаться стиля и идиом языка (Go — по Go-way, TS — по TS-way).
-- **Явные контракты между backend и frontend**:
-  - любые изменения форматов данных/эндпоинтов должны сопровождаться обновлением:
-    - `backend/AGENT.md` (техническая сторона);
-    - `frontend/AGENT.md`, если меняется способ использования на фронтенде;
-    - при необходимости — этого файла (общий обзор).
+### 4.1. API (High-Level)
 
----
+Backend provides HTTP endpoints (JSON):
 
-### 6. TODO, тесты и рабочий цикл агента
+- **Registry Tree** (implemented):
+  - `GET /api/v1/tree` — get **first level tree** (root directories and repositories);
+  - `GET /api/v1/tree/{path}` — get **children by path** (for expanding branches);
+  - Pagination support (`page`, `page_size`);
+  - Sort by name (alphabetical).
+- **Artifact Layers** (implemented):
+  - `GET /api/v1/layers/{repo}?tag={tag}&architecture={arch}` — get layer information;
+  - Response includes: layer number, digest (sha256), size, architecture.
+- **Artifact Details** (in development):
+  - Get filesystem information of artifact;
+  - Get configuration from manifests (except layers/files).
+- **Layers Analytics** (in development):
+  - Endpoint returning *layers × tags* table:
+    - For each layer — list of tags where it's used;
+    - Foundation for reusable layers analysis.
 
-Каждый разработчик (агент) при работе над функциональностью следует общему циклу:
+Actual route list and data formats are maintained in:
+- `backend/AGENT.md` — for backend developers;
+- This global `AGENT.md` — for cross-team synchronization.
 
-1. **Сформулировать TODO**:
-   - перед началом работы описать задачи по конкретной фиче:
-     - какие сущности будут затронуты;
-     - какие эндпоинты/компоненты/хранилища нужно добавить или изменить;
-     - какие тесты нужно написать.
-   - TODO фиксируется в локальном контексте:
-     - для backend — см. `backend/AGENT.md` или профильный TODO-файл;
-     - для frontend — см. `frontend/AGENT.md` или профильный TODO-файл.
-2. **Реализовывать функциональность итеративно**:
-   - маленькие, хорошо очерченные изменения;
-   - по возможности — отдельные коммиты для логики, тестов и рефакторинга.
-3. **Писать тесты в процессе, а не после**:
-   - для новой логики сразу добавлять unit/компонентные тесты;
-   - использовать тесты и для фиксации регрессий.
-4. **Запускать тесты**:
-   - при каждом изменении логики;
-   - перед мерджем в основную ветку.
-5. **Обновлять TODO**:
-   - отмечать выполненные пункты;
-   - добавлять новые, если по ходу разработки выявились дополнительные задачи.
-6. **Обновлять документацию**:
-   - по завершении работы над фичей:
-     - обновить локальный профильный `AGENT.md` (backend или frontend);
-     - при необходимости — глобальный `AGENT.md`:
-       - добавить/уточнить описание API-маршрута;
-       - описать новый формат ответа, фильтрации или визуального компонента.
+### 4.2. Interface (High-Level)
+
+- Web UI on **React + TypeScript**, Feature-Sliced Design architecture.
+- Main pages:
+  - **Registry Tree Page**:
+    - Tree table with columns: `name | repository count | tags | size`;
+    - Hierarchy display with directory/repository/artifact icons;
+    - Filtering and sorting — via parameters passed to backend.
+  - **Artifact Details Page**:
+    - Artifact switcher (architectures) at top;
+    - Three tabs: filesystem, layers, configuration;
+    - At bottom — *layers × tags* table.
+- UI should be:
+  - No loud colors;
+  - Palette accents: **white and blue** (for dark theme — blue on dark background);
+  - Smooth animations and readable fonts.
+
+Interface details and components are described in `frontend/AGENT.md`.
 
 ---
 
-### 7. Роли и ответственность AGENT-документов
+## 5. Build, Lint, and Test Commands
 
-- **`AGENT.md` (глобальный, этот файл)**:
-  - источник правды по:
-    - целям проекта;
-    - ключевым юзкейсам;
-    - общим инженерным практикам;
-    - высокоуровневому представлению API и интерфейса.
+### 5.1. Backend (Go)
+
+**Development Environment**: Uses Nix with flake.nix (includes Go 1.25, golangci-lint, air).
+
+```bash
+# Run all unit tests
+go test ./... -v -short
+
+# Run a single test (specify package and test name)
+go test -v -run TestFunctionName ./package/path
+
+# Run tests with coverage
+go test -cover ./...
+
+# Run integration tests (requires real registry)
+go test ./integration/... -v
+
+# Run linter (golangci-lint)
+golangci-lint run
+
+# Build the application
+go build -o bin/server ./cmd/server
+
+# Run the server
+go run ./cmd/server
+
+# Format code
+go fmt ./...
+
+# Run go vet
+go vet ./...
+```
+
+### 5.2. Frontend (React + TypeScript)
+
+```bash
+# Install dependencies (when package.json exists)
+npm install
+
+# Run development server
+npm run dev
+
+# Build for production
+npm run build
+
+# Run tests
+npm test
+
+# Run linter
+npm run lint
+
+# Format code
+npm run format
+```
+
+---
+
+## 6. Code Style Guidelines
+
+### 6.1. General Principles
+
+- **Self-documenting code**: Code should explain itself.
+- **No obvious comments**: Don't write comments like "increment counter" or "create slice".
+- **Comments only for**:
+  - Non-obvious logic;
+  - Non-trivial invariants and constraints;
+  - Reasons for architectural decisions.
+- **Simplicity and readability**:
+  - Prefer simple and clear solutions over complex abstractions;
+  - Don't optimize prematurely;
+  - Follow language idioms (Go — Go-way, TypeScript — TS-way).
+- **Explicit contracts**:
+  - Any changes to data formats/endpoints must update:
+    - `backend/AGENT.md` (technical side);
+    - `frontend/AGENT.md` if frontend usage changes;
+    - This global `AGENT.md` if needed.
+
+### 6.2. Go Code Style
+
+**Imports**:
+- Group imports: standard library, third-party, project packages;
+- Use blank line between groups;
+- Example:
+  ```go
+  import (
+      "context"
+      "encoding/json"
+      "time"
+
+      "github.com/gorilla/mux"
+      "github.com/google/go-containerregistry/pkg/v1/remote"
+
+      "oci-backend/internal/registry"
+      "oci-backend/internal/service"
+  )
+  ```
+
+**Formatting**:
+- Use `gofmt` (integrated in most editors);
+- Indent with tabs, not spaces;
+- Maximum line length: 100 characters (soft limit).
+
+**Naming Conventions**:
+- **Variables**: camelCase (`userName`, `repoPath`);
+- **Constants**: PascalCase for exported, snake\_case for unexported (`MaxPageSize`, `default_timeout`);
+- **Functions**: PascalCase for exported (`GetTree`), camelCase for unexported (`getUser`);
+- **Packages**: short, lowercase, no underscores (`registry`, `fsview`);
+- **Interfaces**: PascalCase, often with "-er" suffix (`Reader`, `Writer`).
+
+**Types**:
+- Use concrete types unless polymorphism needed;
+- Prefer struct pointers (`*Struct`) for large structs;
+- Use interfaces to define contracts.
+
+**Error Handling**:
+- Always handle errors explicitly (no `_` ignore);
+- Return errors with context: `return fmt.Errorf("failed to fetch %s: %w", url, err)`;
+- Use sentinel errors for known conditions: `var ErrNotFound = errors.New("not found")`;
+- Wrap errors with `fmt.Errorf` and `%w` for context;
+- Log errors with appropriate level and context.
+
+**Context Usage**:
+- Pass `context.Context` as first argument to functions doing I/O or long operations;
+- Use `context.WithTimeout` for operations with deadlines;
+- Check `ctx.Err()` in loops.
+
+**Logging**:
+- Use structured logging (e.g., `sirupsen/logrus`);
+- Log at appropriate level: Debug, Info, Warn, Error;
+- Include relevant context in log messages.
+
+### 6.3. TypeScript/React Code Style
+
+**Imports**:
+- Use absolute imports with path aliases (`@/components/Button`);
+- Group: React/framework, external libraries, project modules;
+- Example:
+  ```typescript
+  import { useState, useEffect } from 'react';
+  import { useQuery } from '@tanstack/react-query';
+  import { Button } from '@/shared/ui';
+  import { ArtifactEntity } from '@/entities/artifact';
+  ```
+
+**Formatting**:
+- Use Prettier for code formatting;
+- Use ESLint for linting;
+- Follow 100-character line limit.
+
+**Naming**:
+- **Variables/functions**: camelCase;
+- **Components/classes**: PascalCase;
+- **Files**: kebab-case for components (Button.tsx), PascalCase for component files;
+- **Constants**: UPPER\_SNAKE_CASE.
+
+**Types**:
+- Use TypeScript strict mode;
+- Prefer interfaces for object shapes, types for unions/intersections;
+- Avoid `any`, use `unknown` if type is truly unknown;
+- Export types that are used across modules.
+
+**React Patterns**:
+- Use functional components with hooks;
+- Keep components small and focused;
+- Extract custom hooks for reusable logic;
+- Use proper TypeScript types for props.
+
+---
+
+## 7. Testing
+
+### 7.1. Unit Tests
+
+- **Location**: `*_test.go` files next to source code (Go), alongside components (React).
+- **Naming**: `Test<FunctionName>`, `Test<ComponentName>`.
+- **Structure**: AAA pattern — Arrange, Act, Assert.
+
+### 7.2. Integration Tests
+
+- **Go**: Located in `integration/` directory, require real registry connection.
+- **React**: Use testing-library/react for component tests, mock API calls.
+
+### 7.3. Test Commands
+
+```bash
+# Go: Run single test
+go test -v -run TestFunctionName ./path/to/package
+
+# Go: Run tests in specific file
+go test -v ./path/to/package -run TestFunctionName
+
+# Go: Run with coverage for specific package
+go test -cover ./path/to/package
+
+# React: Run tests in watch mode
+npm test -- --watch
+
+# React: Run tests with coverage
+npm test -- --coverage
+```
+
+---
+
+## 8. Agent Workflow and TODO
+
+Each developer (agent) follows this cycle when working on a feature:
+
+1. **Formulate TODO**:
+   - Before starting, describe tasks for the specific feature:
+     - Which entities will be affected;
+     - Which endpoints/components/stores need to be added or changed;
+     - Which tests need to be written.
+   - TODO is recorded in:
+     - For backend — see `backend/AGENT.md` or dedicated TODO file;
+     - For frontend — see `frontend/AGENT.md` or dedicated TODO file.
+
+2. **Implement iteratively**:
+   - Small, well-defined changes;
+   - Separate commits for logic, tests, and refactoring when possible.
+
+3. **Write tests during development, not after**:
+   - Add unit/component tests for new logic immediately;
+   - Use tests to fix regressions.
+
+4. **Run tests**:
+   - After every logic change;
+   - Before merging to main branch.
+
+5. **Update TODO**:
+   - Mark completed items;
+   - Add new items if additional tasks emerge.
+
+6. **Update documentation**:
+   - After completing a feature:
+     - Update local `AGENT.md` (backend or frontend);
+     - Update this global `AGENT.md` if needed:
+       - Add/clarify API route descriptions;
+       - Describe new response formats, filtering, or visual components.
+
+---
+
+## 9. AGENT Document Roles and Responsibilities
+
+- **`AGENT.md` (global, this file)**:
+  - Source of truth for:
+    - Project goals;
+    - Key use cases;
+    - General engineering practices;
+    - High-level API and interface overview.
 - **`backend/AGENT.md`**:
-  - детальное руководство для Go-разработчиков;
-  - содержит:
-    - структуру модулей;
-    - список API-эндпоинтов и форматы данных;
-    - требования к пагинации, фильтрации, сессиям, кэшу;
-    - практики тестирования и примеры.
+  - Detailed guide for Go developers;
+  - Contains:
+    - Module structure;
+    - API endpoint list and data formats;
+    - Pagination, filtering, session, cache requirements;
+    - Testing practices and examples.
 - **`frontend/AGENT.md`**:
-  - детальное руководство для frontend-разработчиков;
-  - содержит:
-    - структуру проекта по Feature-Sliced Design;
-    - схему страниц и основных компонентов;
-    - требования к UX/UI, поведению сессии и взаимодействию с API;
-    - ожидания по тестированию и расширяемости кода.
+  - Detailed guide for frontend developers;
+  - Contains:
+    - Project structure by Feature-Sliced Design;
+    - Page and main component schemas;
+    - UX/UI requirements, session behavior, API interaction;
+    - Testing and extensibility expectations.
 
-Любые новые значимые возможности/ограничения должны быть отражены как минимум в одном из этих файлов, а при изменении общих принципов — в этом глобальном `AGENT.md`.
+Any new significant capabilities/limitations must be reflected in at least one of these files, and when general principles change — in this global `AGENT.md`.
 
 

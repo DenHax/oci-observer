@@ -16,8 +16,8 @@ import (
 type Handler struct {
 	service interface {
 		GetTree(ctx context.Context, registryURL string, path string, params tree.TreeParams) (*tree.TreeResult, error)
-		GetLayers(ctx context.Context, registryURL string, params tree.LayersParams) (*tree.LayersResult, error)
-		GetManifest(ctx context.Context, registryURL string, params tree.LayersParams) (*tree.ManifestResult, error)
+		GetLayers(ctx context.Context, registryURL string, params tree.LayersByDigestParams) (*tree.LayersResult, error)
+		GetManifest(ctx context.Context, registryURL, repo, tag string) (*tree.ManifestResult, error)
 	}
 	logger      *logger.Logger
 	registryURL string
@@ -27,8 +27,8 @@ type Handler struct {
 
 func NewHandler(service interface {
 	GetTree(ctx context.Context, registryURL string, path string, params tree.TreeParams) (*tree.TreeResult, error)
-	GetLayers(ctx context.Context, registryURL string, params tree.LayersParams) (*tree.LayersResult, error)
-	GetManifest(ctx context.Context, registryURL string, params tree.LayersParams) (*tree.ManifestResult, error)
+	GetLayers(ctx context.Context, registryURL string, params tree.LayersByDigestParams) (*tree.LayersResult, error)
+	GetManifest(ctx context.Context, registryURL, repo, tag string) (*tree.ManifestResult, error)
 }, logger *logger.Logger, registryURL, defaultUser, defaultPass string) *Handler {
 	return &Handler{
 		service:     service,
@@ -90,11 +90,11 @@ func (h *Handler) GetLayers(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 
 	repo := vars["repo"]
-	tag := r.URL.Query().Get("tag")
+	digest := vars["digest"]
 	platform := r.URL.Query().Get("platform")
 
-	if tag == "" {
-		http.Error(w, "tag parameter is required", http.StatusBadRequest)
+	if digest == "" || repo == "" {
+		http.Error(w, "repo and digest parameters are required", http.StatusBadRequest)
 		return
 	}
 
@@ -105,11 +105,11 @@ func (h *Handler) GetLayers(w http.ResponseWriter, r *http.Request) {
 		registryURL = sess.Registry
 	}
 
-	h.logger.WithContext(ctx).Infof("Handler: Getting layers for %s:%s, platform: %s", repo, tag, platform)
+	h.logger.WithContext(ctx).Infof("Handler: Getting layers for repo: %s, digest: %s, platform: %s", repo, digest, platform)
 
-	params := tree.LayersParams{
+	params := tree.LayersByDigestParams{
 		Repo:     repo,
-		Tag:      tag,
+		Digest:   digest,
 		Platform: platform,
 	}
 
@@ -131,11 +131,10 @@ func (h *Handler) GetManifest(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 
 	repo := vars["repo"]
-	tag := r.URL.Query().Get("tag")
-	platform := r.URL.Query().Get("platform")
+	tag := vars["tag"]
 
-	if tag == "" {
-		http.Error(w, "tag parameter is required", http.StatusBadRequest)
+	if repo == "" || tag == "" {
+		http.Error(w, "repo and tag parameters are required", http.StatusBadRequest)
 		return
 	}
 
@@ -146,15 +145,9 @@ func (h *Handler) GetManifest(w http.ResponseWriter, r *http.Request) {
 		registryURL = sess.Registry
 	}
 
-	h.logger.WithContext(ctx).Infof("Handler: Getting manifest for %s:%s, platform: %s", repo, tag, platform)
+	h.logger.WithContext(ctx).Infof("Handler: Getting manifest for %s:%s", repo, tag)
 
-	params := tree.LayersParams{
-		Repo:     repo,
-		Tag:      tag,
-		Platform: platform,
-	}
-
-	result, err := h.service.GetManifest(ctx, registryURL, params)
+	result, err := h.service.GetManifest(ctx, registryURL, repo, tag)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to get manifest: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -168,8 +161,8 @@ func (h *Handler) GetManifest(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) RegisterRoutes(router *mux.Router) {
-	router.HandleFunc("/api/v1/tree", h.GetTree).Methods(http.MethodGet)
-	router.HandleFunc("/api/v1/tree/{path:.*}", h.GetTree).Methods(http.MethodGet)
-	router.HandleFunc("/api/v1/layers/{repo:.*}", h.GetLayers).Methods(http.MethodGet)
-	router.HandleFunc("/api/v1/manifest/{repo:.*}", h.GetManifest).Methods(http.MethodGet)
+	router.HandleFunc("/tree", h.GetTree).Methods(http.MethodGet)
+	router.HandleFunc("/tree/{path:.*}", h.GetTree).Methods(http.MethodGet)
+	router.HandleFunc("/layers/{repo:.*}/{digest:.*}", h.GetLayers).Methods(http.MethodGet)
+	router.HandleFunc("/manifest/{repo:.*}/{tag:.*}", h.GetManifest).Methods(http.MethodGet)
 }

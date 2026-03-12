@@ -12,14 +12,19 @@ const (
 )
 
 type Node struct {
-	Name      string   `json:"name"`
-	Type      NodeType `json:"type"`
-	Path      string   `json:"path"`
-	Level     int      `json:"level"`
-	RepoCount int64    `json:"repo_count,omitempty"`
-	Tags      []string `json:"tags,omitempty"`
-	Size      int64    `json:"size"`
-	SizeHuman string   `json:"size_human"`
+	Name      string    `json:"name"`
+	Type      NodeType  `json:"type"`
+	Path      string    `json:"path"`
+	Level     int       `json:"level"`
+	RepoCount int64     `json:"repo_count,omitempty"`
+	Tags      []TagInfo `json:"tags,omitempty"`
+	Size      int64     `json:"size"`
+	SizeHuman string    `json:"size_human"`
+}
+
+type TagInfo struct {
+	Name   string `json:"name"`
+	Digest string `json:"digest"`
 }
 
 type TreeParams struct {
@@ -48,9 +53,9 @@ type Layer struct {
 }
 
 type LayersResult struct {
-	Repository     string  `json:"repository"`
-	Tag            string  `json:"tag"`
-	ManifestDigest string  `json:"manifest_digest,omitempty"`
+	ManifestDigest string  `json:"manifest_digest"`
+	Repository     string  `json:"repository,omitempty"`
+	Tag            string  `json:"tag,omitempty"`
 	Architecture   string  `json:"architecture,omitempty"`
 	OS             string  `json:"os,omitempty"`
 	OSVersion      string  `json:"os_version,omitempty"`
@@ -74,5 +79,11 @@ type ManifestResult struct {
 type LayersParams struct {
 	Repo     string
 	Tag      string
+	Platform string
+}
+
+type LayersByDigestParams struct {
+	Repo     string
+	Digest   string
 	Platform string
 }

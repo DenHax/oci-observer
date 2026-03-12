@@ -55,7 +55,10 @@ func (rt *RegistryTree) GetTree(ctx context.Context, treePath string, params tre
 		return allNodes[i].Name < allNodes[j].Name
 	})
 
-	level := strings.Count(treePath, "/")
+	level := 0
+	if treePath != "" {
+		level = strings.Count(treePath, "/") + 1
+	}
 	for i := range allNodes {
 		allNodes[i].Level = level
 	}
@@ -167,13 +170,31 @@ func extractRepositories(repos []string, treePath string, client registry.Regist
 			tags = tags[:5]
 		}
 
+		tagInfos := make([]tree.TagInfo, 0, len(tags))
+		var totalSize int64
+		for _, tag := range tags {
+			manifestInfo, err := client.GetManifestDigest(ctx, repo, tag, "")
+			if err != nil {
+				continue
+			}
+			tagInfos = append(tagInfos, tree.TagInfo{
+				Name:   tag,
+				Digest: manifestInfo.Digest,
+			})
+			totalSize += manifestInfo.Size
+		}
+
+		if len(tagInfos) == 0 {
+			continue
+		}
+
 		result = append(result, tree.Node{
 			Name:      path.Base(repo),
 			Type:      tree.NodeTypeRepository,
 			Path:      repo,
-			Tags:      tags,
-			Size:      0,
-			SizeHuman: formatSize(0),
+			Tags:      tagInfos,
+			Size:      totalSize,
+			SizeHuman: formatSize(totalSize),
 		})
 	}
 

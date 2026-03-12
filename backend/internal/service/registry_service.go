@@ -11,8 +11,8 @@ import (
 
 type RegistryService interface {
 	GetTree(ctx context.Context, registryURL, path string, params tree.TreeParams) (*tree.TreeResult, error)
-	GetLayers(ctx context.Context, registryURL string, params tree.LayersParams) (*tree.LayersResult, error)
-	GetManifest(ctx context.Context, registryURL string, params tree.LayersParams) (*tree.ManifestResult, error)
+	GetLayers(ctx context.Context, registryURL string, params tree.LayersByDigestParams) (*tree.LayersResult, error)
+	GetManifest(ctx context.Context, registryURL, repo, tag string) (*tree.ManifestResult, error)
 }
 
 type registryService struct {
@@ -63,10 +63,10 @@ func formatSize(size int64) string {
 	return fmt.Sprintf("%.1f GB", float64(size)/(1024*1024*1024))
 }
 
-func (s *registryService) GetLayers(ctx context.Context, registryURL string, params tree.LayersParams) (*tree.LayersResult, error) {
-	s.logger.WithContext(ctx).Infof("Service: Getting layers for %s:%s, platform: %s", params.Repo, params.Tag, params.Platform)
+func (s *registryService) GetLayers(ctx context.Context, registryURL string, params tree.LayersByDigestParams) (*tree.LayersResult, error) {
+	s.logger.WithContext(ctx).Infof("Service: Getting layers for digest: %s, platform: %s, registry: %s", params.Digest, params.Platform, registryURL)
 
-	imageInfo, manifestInfo, err := s.client.GetLayersByManifestDigest(ctx, params.Repo, params.Tag, params.Platform)
+	imageInfo, manifestInfo, err := s.client.GetLayersByDigest(ctx, registryURL, params.Repo, params.Digest)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get layers: %w", err)
 	}
@@ -83,8 +83,6 @@ func (s *registryService) GetLayers(ctx context.Context, registryURL string, par
 	}
 
 	return &tree.LayersResult{
-		Repository:     params.Repo,
-		Tag:            params.Tag,
 		ManifestDigest: manifestInfo.Digest,
 		Architecture:   imageInfo.Architecture,
 		OS:             imageInfo.OS,
@@ -95,17 +93,17 @@ func (s *registryService) GetLayers(ctx context.Context, registryURL string, par
 	}, nil
 }
 
-func (s *registryService) GetManifest(ctx context.Context, registryURL string, params tree.LayersParams) (*tree.ManifestResult, error) {
-	s.logger.WithContext(ctx).Infof("Service: Getting manifest for %s:%s, platform: %s", params.Repo, params.Tag, params.Platform)
+func (s *registryService) GetManifest(ctx context.Context, registryURL, repo, tag string) (*tree.ManifestResult, error) {
+	s.logger.WithContext(ctx).Infof("Service: Getting manifest for %s:%s", repo, tag)
 
-	manifestInfo, err := s.client.GetManifestDigest(ctx, params.Repo, params.Tag, params.Platform)
+	manifestInfo, err := s.client.GetManifestDigest(ctx, repo, tag, "")
 	if err != nil {
 		return nil, fmt.Errorf("failed to get manifest: %w", err)
 	}
 
 	return &tree.ManifestResult{
-		Repository:   params.Repo,
-		Tag:          params.Tag,
+		Repository:   repo,
+		Tag:          tag,
 		Digest:       manifestInfo.Digest,
 		Size:         manifestInfo.Size,
 		SizeHuman:    formatSize(manifestInfo.Size),

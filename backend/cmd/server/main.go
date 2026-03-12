@@ -48,6 +48,8 @@ func main() {
 
 	router := mux.NewRouter()
 
+	router.Use(transport.CORSMiddleware)
+
 	router.HandleFunc("/api/v1/auth/login", authHandler.Login).Methods(http.MethodPost)
 	router.HandleFunc("/api/v1/auth/logout", authHandler.Logout).Methods(http.MethodPost)
 	router.HandleFunc("/api/v1/auth/status", authHandler.Status).Methods(http.MethodGet)
