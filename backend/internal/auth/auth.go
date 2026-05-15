@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -63,13 +64,19 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.Username == "" {
-		req.Username = h.defaultUser
+		h.logger.WithContext(ctx).Errorf("Username is required")
+		http.Error(w, "username is required", http.StatusBadRequest)
+		return
 	}
 	if req.Password == "" {
-		req.Password = h.defaultPass
+		h.logger.WithContext(ctx).Errorf("Password is required")
+		http.Error(w, "password is required", http.StatusBadRequest)
+		return
 	}
 	if req.Registry == "" {
-		req.Registry = h.registryURL
+		h.logger.WithContext(ctx).Errorf("Registry is required")
+		http.Error(w, "registry is required", http.StatusBadRequest)
+		return
 	}
 
 	if err := h.validateCredentials(ctx, req.Registry, req.Username, req.Password); err != nil {
@@ -78,7 +85,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	sess, err := h.sessionStore.Create(ctx, req.Username, req.Username, req.Registry, DefaultSessionTTL)
+	sess, err := h.sessionStore.Create(ctx, req.Username, req.Username, req.Password, req.Registry, DefaultSessionTTL)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to create session: %v", err)
 		http.Error(w, "failed to create session", http.StatusInternalServerError)
@@ -155,9 +162,23 @@ func (h *AuthHandler) validateCredentials(ctx context.Context, registryURL, user
 		Password: password,
 	}
 
-	_, err := registry.NewRegistryClient(registryURL, creds, h.logger.Logger)
+	client, err := registry.NewRegistryClient(registryURL, creds, h.logger.Logger)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to create registry client: %w", err)
+	}
+
+	// Test the connection by making a simple API call
+	// Use a timeout to avoid hanging
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+
+	// Try to list repositories to verify the connection works
+	_, err = client.ListRepositories(ctx)
+	if err != nil {
+		if ctx.Err() == context.DeadlineExceeded {
+			return fmt.Errorf("connection timeout: registry %s is not reachable", registryURL)
+		}
+		return fmt.Errorf("connection failed: %w", err)
 	}
 
 	return nil

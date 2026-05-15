@@ -5,37 +5,33 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/gorilla/mux"
 
 	"oci-backend/internal/auth"
 	"oci-backend/internal/logger"
+	"oci-backend/internal/registry"
 	"oci-backend/internal/tree"
 )
 
 type Handler struct {
 	service interface {
-		GetTree(ctx context.Context, registryURL string, path string, params tree.TreeParams) (*tree.TreeResult, error)
-		GetLayers(ctx context.Context, registryURL string, params tree.LayersByDigestParams) (*tree.LayersResult, error)
-		GetManifest(ctx context.Context, registryURL, repo, tag string) (*tree.ManifestResult, error)
+		GetTree(ctx context.Context, client registry.RegistryClient, path string, params tree.TreeParams) (*tree.TreeResult, error)
+		GetLayers(ctx context.Context, client registry.RegistryClient, params tree.LayersByDigestParams) (*tree.LayersResult, error)
+		GetManifest(ctx context.Context, client registry.RegistryClient, repo, tag string) (*tree.ManifestResult, error)
 	}
-	logger      *logger.Logger
-	registryURL string
-	defaultUser string
-	defaultPass string
+	logger *logger.Logger
 }
 
 func NewHandler(service interface {
-	GetTree(ctx context.Context, registryURL string, path string, params tree.TreeParams) (*tree.TreeResult, error)
-	GetLayers(ctx context.Context, registryURL string, params tree.LayersByDigestParams) (*tree.LayersResult, error)
-	GetManifest(ctx context.Context, registryURL, repo, tag string) (*tree.ManifestResult, error)
-}, logger *logger.Logger, registryURL, defaultUser, defaultPass string) *Handler {
+	GetTree(ctx context.Context, client registry.RegistryClient, path string, params tree.TreeParams) (*tree.TreeResult, error)
+	GetLayers(ctx context.Context, client registry.RegistryClient, params tree.LayersByDigestParams) (*tree.LayersResult, error)
+	GetManifest(ctx context.Context, client registry.RegistryClient, repo, tag string) (*tree.ManifestResult, error)
+}, logger *logger.Logger) *Handler {
 	return &Handler{
-		service:     service,
-		logger:      logger,
-		registryURL: registryURL,
-		defaultUser: defaultUser,
-		defaultPass: defaultPass,
+		service: service,
+		logger:  logger,
 	}
 }
 
@@ -63,16 +59,32 @@ func (h *Handler) GetTree(w http.ResponseWriter, r *http.Request) {
 		PageSize: pageSize,
 	}
 
-	registryURL := h.registryURL
-
 	sess, ok := auth.GetSessionFromContext(ctx)
-	if ok {
-		registryURL = sess.Registry
+	if !ok {
+		http.Error(w, "session not found", http.StatusUnauthorized)
+		return
 	}
 
-	h.logger.WithContext(ctx).Infof("Handler: Getting tree for path: %s, registry: %s", path, registryURL)
+	// Add http:// prefix if no scheme is specified
+	registryURL := sess.Registry
+	if !strings.HasPrefix(registryURL, "http://") && !strings.HasPrefix(registryURL, "https://") {
+		registryURL = "http://" + registryURL
+	}
 
-	result, err := h.service.GetTree(ctx, registryURL, path, params)
+	// Create a new registry client per request using session credentials
+	client, err := registry.NewRegistryClient(sess.Registry, registry.Credentials{
+		Username: sess.Username,
+		Password: sess.Password,
+	}, h.logger.Logger)
+	if err != nil {
+		h.logger.WithContext(ctx).Errorf("Failed to create registry client: %v", err)
+		http.Error(w, "failed to create registry client", http.StatusInternalServerError)
+		return
+	}
+
+	h.logger.WithContext(ctx).Infof("Handler: Getting tree for path: %s, registry: %s", path, sess.Registry)
+
+	result, err := h.service.GetTree(ctx, client, path, params)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to get tree: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -98,11 +110,27 @@ func (h *Handler) GetLayers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	registryURL := h.registryURL
-
 	sess, ok := auth.GetSessionFromContext(ctx)
-	if ok {
-		registryURL = sess.Registry
+	if !ok {
+		http.Error(w, "session not found", http.StatusUnauthorized)
+		return
+	}
+
+	// Add http:// prefix if no scheme is specified
+	registryURL := sess.Registry
+	if !strings.HasPrefix(registryURL, "http://") && !strings.HasPrefix(registryURL, "https://") {
+		registryURL = "http://" + registryURL
+	}
+
+	// Create a new registry client per request using session credentials
+	client, err := registry.NewRegistryClient(sess.Registry, registry.Credentials{
+		Username: sess.Username,
+		Password: sess.Password,
+	}, h.logger.Logger)
+	if err != nil {
+		h.logger.WithContext(ctx).Errorf("Failed to create registry client: %v", err)
+		http.Error(w, "failed to create registry client", http.StatusInternalServerError)
+		return
 	}
 
 	h.logger.WithContext(ctx).Infof("Handler: Getting layers for repo: %s, digest: %s, platform: %s", repo, digest, platform)
@@ -113,7 +141,7 @@ func (h *Handler) GetLayers(w http.ResponseWriter, r *http.Request) {
 		Platform: platform,
 	}
 
-	result, err := h.service.GetLayers(ctx, registryURL, params)
+	result, err := h.service.GetLayers(ctx, client, params)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to get layers: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -138,16 +166,32 @@ func (h *Handler) GetManifest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	registryURL := h.registryURL
-
 	sess, ok := auth.GetSessionFromContext(ctx)
-	if ok {
-		registryURL = sess.Registry
+	if !ok {
+		http.Error(w, "session not found", http.StatusUnauthorized)
+		return
+	}
+
+	// Add http:// prefix if no scheme is specified
+	registryURL := sess.Registry
+	if !strings.HasPrefix(registryURL, "http://") && !strings.HasPrefix(registryURL, "https://") {
+		registryURL = "http://" + registryURL
+	}
+
+	// Create a new registry client per request using session credentials
+	client, err := registry.NewRegistryClient(sess.Registry, registry.Credentials{
+		Username: sess.Username,
+		Password: sess.Password,
+	}, h.logger.Logger)
+	if err != nil {
+		h.logger.WithContext(ctx).Errorf("Failed to create registry client: %v", err)
+		http.Error(w, "failed to create registry client", http.StatusInternalServerError)
+		return
 	}
 
 	h.logger.WithContext(ctx).Infof("Handler: Getting manifest for %s:%s", repo, tag)
 
-	result, err := h.service.GetManifest(ctx, registryURL, repo, tag)
+	result, err := h.service.GetManifest(ctx, client, repo, tag)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to get manifest: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)

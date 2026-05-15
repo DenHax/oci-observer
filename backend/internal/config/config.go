@@ -13,6 +13,7 @@ type Config struct {
 	ValKeyAddr       string
 	LogLevel         string
 	LogFormat        string
+	StaticPath       string
 }
 
 func Load() *Config {
@@ -24,6 +25,7 @@ func Load() *Config {
 		ValKeyAddr:       getEnv("VALKEY_ADDR", "localhost:6379"),
 		LogLevel:         getEnv("LOG_LEVEL", "info"),
 		LogFormat:        getEnv("LOG_FORMAT", "stdout"),
+		StaticPath:       getEnv("STATIC_PATH", ""),
 	}
 }
 

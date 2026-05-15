@@ -18,13 +18,14 @@ type Session struct {
 	ID        string
 	UserID    string
 	Username  string
+	Password  string
 	Registry  string
 	CreatedAt time.Time
 	ExpiresAt time.Time
 }
 
 type SessionStore interface {
-	Create(ctx context.Context, userID, username, registry string, ttl time.Duration) (*Session, error)
+	Create(ctx context.Context, userID, username, password, registry string, ttl time.Duration) (*Session, error)
 	Get(ctx context.Context, sessionID string) (*Session, error)
 	Delete(ctx context.Context, sessionID string) error
 	Validate(ctx context.Context, sessionID string) (*Session, error)
@@ -51,7 +52,7 @@ func generateSessionID() (string, error) {
 	return hex.EncodeToString(bytes), nil
 }
 
-func (s *memoryStore) Create(ctx context.Context, userID, username, registry string, ttl time.Duration) (*Session, error) {
+func (s *memoryStore) Create(ctx context.Context, userID, username, password, registry string, ttl time.Duration) (*Session, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -65,6 +66,7 @@ func (s *memoryStore) Create(ctx context.Context, userID, username, registry str
 		ID:        sessionID,
 		UserID:    userID,
 		Username:  username,
+		Password:  password,
 		Registry:  registry,
 		CreatedAt: now,
 		ExpiresAt: now.Add(ttl),

@@ -31,20 +31,13 @@ func main() {
 
 	authHandler := auth.NewAuthHandler(sessionStore, cfg.RegistryURL, cfg.RegistryUsername, cfg.RegistryPassword, log)
 
-	creds := registry.Credentials{
-		Username: cfg.RegistryUsername,
-		Password: cfg.RegistryPassword,
-	}
+	// Create a dummy client for service initialization - actual client is created per request
+	dummyClient, _ := registry.NewRegistryClient("dummy", registry.Credentials{}, log.Logger)
 
-	client, err := registry.NewRegistryClient(cfg.RegistryURL, creds, log.Logger)
-	if err != nil {
-		log.Fatalf("Failed to create registry client: %v", err)
-	}
+	treeTraverser := registrytree.New(dummyClient, log)
+	svc := service.NewRegistryServiceWithTree(dummyClient, treeTraverser, log, cfg.RegistryUsername, cfg.RegistryPassword)
 
-	treeTraverser := registrytree.New(client, log)
-	svc := service.NewRegistryServiceWithTree(client, treeTraverser, log, cfg.RegistryUsername, cfg.RegistryPassword)
-
-	handler := transport.NewHandler(svc, log, cfg.RegistryURL, cfg.RegistryUsername, cfg.RegistryPassword)
+	handler := transport.NewHandler(svc, log)
 
 	router := mux.NewRouter()
 
@@ -62,6 +55,33 @@ func main() {
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte("OK"))
 	})
+
+	if cfg.StaticPath != "" {
+		fs := http.Dir(cfg.StaticPath)
+		fileServer := http.FileServer(fs)
+
+		router.PathPrefix("/").Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			path := r.URL.Path
+
+			f, err := fs.Open(path)
+			if err == nil {
+				f.Close()
+				fileServer.ServeHTTP(w, r)
+				return
+			}
+
+			indexFile, err := fs.Open("index.html")
+			if err != nil {
+				http.NotFound(w, r)
+				return
+			}
+			defer indexFile.Close()
+
+			http.ServeFile(w, r, cfg.StaticPath+"/index.html")
+		}))
+
+		log.Infof("Serving static files from: %s", cfg.StaticPath)
+	}
 
 	server := &http.Server{
 		Addr:         ":" + cfg.ServerPort,

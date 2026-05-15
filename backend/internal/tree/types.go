@@ -2,6 +2,8 @@ package tree
 
 import (
 	"context"
+
+	"oci-backend/internal/registry"
 )
 
 type NodeType string
@@ -41,7 +43,7 @@ type TreeResult struct {
 }
 
 type TreeTraverser interface {
-	GetTree(ctx context.Context, path string, params TreeParams) (*TreeResult, error)
+	GetTree(ctx context.Context, client registry.RegistryClient, path string, params TreeParams) (*TreeResult, error)
 }
 
 type Layer struct {

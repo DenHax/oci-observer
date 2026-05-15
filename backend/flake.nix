@@ -46,6 +46,9 @@
             pkgs.air
             pkgs.go-swag
 
+            pkgs.nodejs_24
+            pkgs.bun
+
             pkgs.disko
 
             pkgs.oapi-codegen

@@ -3,6 +3,7 @@ package registry
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/google/go-containerregistry/pkg/name"
@@ -61,8 +62,13 @@ func NewRegistryClient(registryURL string, creds Credentials, logger *logrus.Log
 		Password: creds.Password,
 	})
 
+	// Strip the scheme (http:// or https://) from the registry URL
+	// go-containerregistry expects just the authority (e.g., "zot:5000" or "localhost:5000")
+	registry := strings.TrimPrefix(registryURL, "http://")
+	registry = strings.TrimPrefix(registry, "https://")
+
 	return &registryClient{
-		registry: registryURL,
+		registry: registry,
 		auth:     auth,
 		logger:   logger,
 	}, nil

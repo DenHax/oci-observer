@@ -24,7 +24,7 @@ func New(client registry.RegistryClient, logger *logger.Logger) tree.TreeTravers
 	}
 }
 
-func (rt *RegistryTree) GetTree(ctx context.Context, treePath string, params tree.TreeParams) (*tree.TreeResult, error) {
+func (rt *RegistryTree) GetTree(ctx context.Context, client registry.RegistryClient, treePath string, params tree.TreeParams) (*tree.TreeResult, error) {
 	rt.logger.WithContext(ctx).Infof("Getting tree for path: %s", treePath)
 
 	if params.PageSize == 0 {
@@ -34,7 +34,7 @@ func (rt *RegistryTree) GetTree(ctx context.Context, treePath string, params tre
 		params.Page = 1
 	}
 
-	repos, err := rt.client.ListRepositories(ctx)
+	repos, err := client.ListRepositories(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -42,7 +42,7 @@ func (rt *RegistryTree) GetTree(ctx context.Context, treePath string, params tre
 	filteredRepos := filterReposByPath(repos, treePath)
 
 	directories := extractDirectories(filteredRepos, treePath)
-	repositoryNodes := extractRepositories(filteredRepos, treePath, rt.client, ctx)
+	repositoryNodes := extractRepositories(filteredRepos, treePath, client, ctx)
 
 	allNodes := make([]tree.Node, 0, len(directories)+len(repositoryNodes))
 	allNodes = append(allNodes, directories...)
