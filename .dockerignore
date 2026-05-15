@@ -1,0 +1,29 @@
+# Git
+.git
+.gitignore
+
+# Backend
+backend/.air.toml
+backend/.direnv
+backend/flake.lock
+backend/flake.nix
+backend/.envrc
+backend/tmp
+backend/.gitignore
+
+# Frontend - exclude only node_modules and build artifacts (keep source for build)
+frontend/.direnv
+frontend/flake.lock
+frontend/flake.nix
+frontend/.envrc
+frontend/node_modules
+
+# Compose files
+Dockerfile
+docker-compose.yml
+Dockerfile.backend
+compose.yaml
+.zot-config.json
+.dockerignore
+PLAN.md
+Makefile

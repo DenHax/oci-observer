@@ -1,0 +1,98 @@
+services:
+  zot:
+    image: ghcr.io/project-zot/zot:latest
+    container_name: oci-zot
+    volumes:
+      - zot-data:/var/lib/zot
+      - ./zot-config.json:/etc/zot/config.json:ro
+      - ./htpasswd:/etc/zot/htpasswd
+    networks:
+      - oci_network
+      - traefik
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+
+      # HTTP
+      - "traefik.http.routers.zot-http.rule=Host(`zot.dhlaptop.duckdns.org`)"
+      - "traefik.http.routers.zot-http.entrypoints=web"
+      - "traefik.http.routers.zot-http.middlewares=https-redirect@file"
+
+      # HTTPS
+      - "traefik.http.routers.zot.rule=Host(`zot.dhlaptop.duckdns.org`)"
+      - "traefik.http.routers.zot.entrypoints=websecure"
+      - "traefik.http.routers.zot.tls=true"
+      - "traefik.http.routers.zot.service=zot"
+
+      # Service
+      - "traefik.http.services.zot.loadbalancer.server.scheme=http"
+      - "traefik.http.services.zot.loadbalancer.server.port=5000"
+      - "traefik.docker.network=traefik"
+    expose:
+      - "5000"
+
+  oci-viewer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: oci-viewer
+    environment:
+      SERVER_PORT: "8080"
+      STATIC_PATH: /app/frontend/dist
+      VALKEY_ADDR: "valkey:6379"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_FORMAT: ${LOG_FORMAT:-stdout}
+    depends_on:
+      valkey:
+        condition: service_healthy
+      zot:
+        condition: service_started
+    networks:
+      - oci_network
+      - traefik
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+
+      # HTTP
+      - "traefik.http.routers.api-http.rule=Host(`api.dhlaptop.duckdns.org`)"
+      - "traefik.http.routers.api-http.entrypoints=web"
+      - "traefik.http.routers.api-http.middlewares=https-redirect@file"
+
+      # HTTPS
+      - "traefik.http.routers.api.rule=Host(`api.dhlaptop.duckdns.org`)"
+      - "traefik.http.routers.api.entrypoints=websecure"
+      - "traefik.http.routers.api.tls=true"
+      - "traefik.http.routers.api.service=api"
+
+      # Service
+      - "traefik.http.services.api.loadbalancer.server.scheme=http"
+      - "traefik.http.services.api.loadbalancer.server.port=8080"
+      - "traefik.docker.network=traefik"
+    expose:
+      - "8080"
+
+  valkey:
+    image: valkey/valkey:latest
+    container_name: oci-valkey
+    volumes:
+      - valkey-data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - oci_network
+      - traefik
+    restart: unless-stopped
+
+networks:
+  oci_network:
+  traefik:
+    external: true
+    name: "traefik"
+
+volumes:
+  valkey-data:
+  zot-data:

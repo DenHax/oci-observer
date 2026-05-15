@@ -1,0 +1,31 @@
+FROM docker.io/library/golang:1.25-alpine AS builder
+
+RUN apk add --no-cache git
+
+WORKDIR /build
+
+COPY backend/go.mod backend/go.sum ./
+RUN go mod download
+
+COPY backend/ ./
+
+RUN CGO_ENABLED=0 GOOS=linux go build -o server ./cmd/server
+
+FROM docker.io/library/alpine:3.19
+
+RUN apk add --no-cache ca-certificates
+
+WORKDIR /app
+
+COPY --from=builder /build/server /app/server
+
+EXPOSE 8080
+
+ENV SERVER_PORT=8080 \
+    REGISTRY_URL=zot.dhlaptop.duckdns.org \
+    REGISTRY_USERNAME=admin \
+    REGISTRY_PASSWORD=admin \
+    LOG_LEVEL=info \
+    LOG_FORMAT=stdout
+
+ENTRYPOINT ["/app/server"]
