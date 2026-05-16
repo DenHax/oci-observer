@@ -3,6 +3,7 @@
 This file contains examples for testing the OCI Registry Viewer API.
 
 ## Base URL
+
 ```
 https://api.dhlaptop.duckdns.org/api/v1
 ```
@@ -10,6 +11,7 @@ https://api.dhlaptop.duckdns.org/api/v1
 ## Authentication
 
 ### Login
+
 ```bash
 curl -s -X POST https://api.dhlaptop.duckdns.org/api/v1/auth/login \
   -H "Content-Type: application/json" \
@@ -17,6 +19,7 @@ curl -s -X POST https://api.dhlaptop.duckdns.org/api/v1/auth/login \
 ```
 
 Response:
+
 ```json
 {
   "session_id": "...",
@@ -27,6 +30,7 @@ Response:
 ```
 
 ### Check Auth Status
+
 ```bash
 SESSION_ID="your-session-id"
 curl -s -H "X-Session-ID: $SESSION_ID" \
@@ -34,6 +38,7 @@ curl -s -H "X-Session-ID: $SESSION_ID" \
 ```
 
 ### Logout
+
 ```bash
 SESSION_ID="your-session-id"
 curl -s -X POST -H "X-Session-ID: $SESSION_ID" \
@@ -45,6 +50,7 @@ curl -s -X POST -H "X-Session-ID: $SESSION_ID" \
 ## Registry Tree
 
 ### Get Root Tree
+
 ```bash
 SESSION_ID="your-session-id"
 curl -s -H "X-Session-ID: $SESSION_ID" \
@@ -52,6 +58,7 @@ curl -s -H "X-Session-ID: $SESSION_ID" \
 ```
 
 ### Get Tree Children (by path)
+
 ```bash
 SESSION_ID="your-session-id"
 curl -s -H "X-Session-ID: $SESSION_ID" \
@@ -63,6 +70,7 @@ curl -s -H "X-Session-ID: $SESSION_ID" \
 ## Artifact Information
 
 ### Get Full Artifact Info
+
 ```bash
 SESSION_ID="your-session-id"
 curl -s -H "X-Session-ID: $SESSION_ID" \
@@ -70,6 +78,7 @@ curl -s -H "X-Session-ID: $SESSION_ID" \
 ```
 
 Response includes:
+
 - `digest` - manifest digest
 - `size` - total size in bytes
 - `architecture` - amd64, arm64, etc.
@@ -79,6 +88,7 @@ Response includes:
 - `tags` - all tags for this repository
 
 ### Get Manifest
+
 ```bash
 SESSION_ID="your-session-id"
 curl -s -H "X-Session-ID: $SESSION_ID" \
@@ -86,6 +96,7 @@ curl -s -H "X-Session-ID: $SESSION_ID" \
 ```
 
 ### Get Layers by Digest
+
 ```bash
 SESSION_ID="your-session-id"
 # Note: digest must include sha256: prefix
@@ -100,6 +111,7 @@ curl -s -H "X-Session-ID: $SESSION_ID" \
 **Important:** First call `GetArtifact` to index layers, then use filesystem endpoints.
 
 ### Get Filesystem for Specific Layer
+
 ```bash
 SESSION_ID="your-session-id"
 
@@ -130,6 +142,7 @@ curl -s -H "X-Session-ID: $SESSION_ID" \
 | page_size | int | 50 | Items per page |
 
 **Response includes:**
+
 - `layer_index` - current layer number
 - `layer_digest` - digest of the layer
 - `total_files` - total file count
@@ -145,6 +158,7 @@ curl -s -H "X-Session-ID: $SESSION_ID" \
   - `children` - child nodes
 
 ### Filter Filesystem Results
+
 ```bash
 SESSION_ID="your-session-id"
 
@@ -162,6 +176,7 @@ curl -s -H "X-Session-ID: $SESSION_ID" \
 ## Layer Analytics
 
 ### Get Layers Usage (which tags use which layers)
+
 ```bash
 SESSION_ID="your-session-id"
 curl -s -H "X-Session-ID: $SESSION_ID" \
@@ -169,6 +184,7 @@ curl -s -H "X-Session-ID: $SESSION_ID" \
 ```
 
 ### Get Layer Stats (size distribution)
+
 ```bash
 SESSION_ID="your-session-id"
 curl -s -H "X-Session-ID: $SESSION_ID" \
@@ -221,3 +237,4 @@ curl -s -X POST -H "X-Session-ID: $SESSION" "$BASE_URL/auth/logout"
   - `added` - new file in this layer
   - `modified` - file changed from previous layer
   - `removed` - file existed in previous layer but not in current
+

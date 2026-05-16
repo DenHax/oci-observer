@@ -63,27 +63,12 @@ All trees must support:
 
 ### 4.1. API (High-Level)
 
-Backend provides HTTP endpoints (JSON):
+Backend provides HTTP endpoints (JSON). Full OpenAPI specification in `openapi.yaml`.
 
-- **Registry Tree** (implemented):
-  - `GET /api/v1/tree` — get **first level tree** (root directories and repositories);
-  - `GET /api/v1/tree/{path}` — get **children by path** (for expanding branches);
-  - Pagination support (`page`, `page_size`);
-  - Sort by name (alphabetical).
-- **Artifact Layers** (implemented):
-  - `GET /api/v1/layers/{repo}?tag={tag}&architecture={arch}` — get layer information;
-  - Response includes: layer number, digest (sha256), size, architecture.
-- **Artifact Details** (in development):
-  - Get filesystem information of artifact;
-  - Get configuration from manifests (except layers/files).
-- **Layers Analytics** (in development):
-  - Endpoint returning *layers × tags* table:
-    - For each layer — list of tags where it's used;
-    - Foundation for reusable layers analysis.
-
-Actual route list and data formats are maintained in:
-- `backend/AGENT.md` — for backend developers;
-- This global `AGENT.md` — for cross-team synchronization.
+- **Registry Tree**: `GET /api/v1/tree`, `GET /api/v1/tree/{path}` (pagination, sort by name)
+- **Artifact Details**: `GET /api/v1/artifact/{repo}/{tag}`, `/fs`, `/file`, `/download`
+- **Layers Analytics**: `GET /api/v1/artifact/{repo}/layers-usage`, `/layer-stats`
+- **Auth**: `POST /auth/login`, `GET /auth/status`, `POST /auth/logout`
 
 ### 4.2. Interface (High-Level)
 

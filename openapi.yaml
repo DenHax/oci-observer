@@ -1,0 +1,562 @@
+openapi: 3.0.3
+info:
+  title: OCI Registry Viewer API
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080/api/v1
+
+paths:
+  /tree:
+    get:
+      summary: Get root tree (directories and repositories)
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TreeResponse'
+
+  /tree/{path}:
+    get:
+      summary: Get children by path
+      parameters:
+        - name: path
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TreeResponse'
+
+  /artifact/{repo}/{tag}:
+    get:
+      summary: Get full artifact info
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tag
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: platform
+          in: query
+          schema:
+            type: string
+            example: linux/amd64
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtifactResponse'
+
+  /artifact/{repo}/{tag}/fs:
+    get:
+      summary: Get filesystem tree for a layer
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tag
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: layer
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: filter
+          in: query
+          schema:
+            type: string
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [file, directory, all]
+            default: all
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FilesystemResponse'
+
+  /artifact/{repo}/{tag}/file:
+    get:
+      summary: Get file content
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tag
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+            example: "/etc/passwd"
+        - name: layer
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: File content (text/plain or application/octet-stream)
+
+  /artifact/{repo}/{tag}/download:
+    get:
+      summary: Download file
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tag
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: layer
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Binary file stream (application/octet-stream)
+
+  /artifact/{repo}/layers-usage:
+    get:
+      summary: Get layers usage by tags
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LayersUsageResponse'
+
+  /artifact/{repo}/{tag}/layer-stats:
+    get:
+      summary: Get layer statistics for radar chart
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tag
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LayerStatsResponse'
+
+  /layers/{digest}:
+    get:
+      summary: Get layers by manifest digest
+      parameters:
+        - name: digest
+          in: path
+          required: true
+          schema:
+            type: string
+            example: sha256:abc123...
+        - name: platform
+          in: query
+          schema:
+            type: string
+            example: linux/amd64
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LayersResponse'
+
+  /manifest/{repo}/{tag}:
+    get:
+      summary: Get manifest info
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tag
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManifestResponse'
+
+  /auth/login:
+    post:
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                registry:
+                  type: string
+                username:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+
+  /auth/status:
+    get:
+      summary: Get auth status
+      parameters:
+        - name: X-Session-ID
+          in: header
+          schema:
+            type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthStatusResponse'
+
+  /auth/logout:
+    post:
+      summary: Logout
+      parameters:
+        - name: X-Session-ID
+          in: header
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Logged out
+
+components:
+  schemas:
+    TreeNode:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [directory, repository]
+        path:
+          type: string
+        level:
+          type: integer
+        repo_count:
+          type: integer
+        tags:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              digest:
+                type: string
+        size:
+          type: integer
+        size_human:
+          type: string
+
+    TreeResponse:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/TreeNode'
+        total_count:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+        has_next:
+          type: boolean
+
+    ArtifactResponse:
+      type: object
+      properties:
+        repository:
+          type: string
+        tag:
+          type: string
+        digest:
+          type: string
+        size:
+          type: integer
+        size_human:
+          type: string
+        architecture:
+          type: string
+        os:
+          type: string
+        os_version:
+          type: string
+        layer_count:
+          type: integer
+        config:
+          type: object
+        annotations:
+          type: object
+        subject:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        layer_sizes:
+          type: array
+          items:
+            type: integer
+        total_file_count:
+          type: integer
+        overwritten_bytes:
+          type: integer
+
+    FSNode:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [file, directory]
+        path:
+          type: string
+        size:
+          type: integer
+        mode:
+          type: integer
+        change_type:
+          type: string
+          enum: [added, modified, removed]
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/FSNode'
+
+    FilesystemResponse:
+      type: object
+      properties:
+        layer_index:
+          type: integer
+        layer_digest:
+          type: string
+        total_files:
+          type: integer
+        total_directories:
+          type: integer
+        total_size:
+          type: integer
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/FSNode'
+
+    LayersUsageResponse:
+      type: object
+      properties:
+        repository:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        layers:
+          type: array
+          items:
+            type: object
+            properties:
+              index:
+                type: integer
+              digest:
+                type: string
+              size:
+                type: integer
+              used_by:
+                type: array
+                items:
+                  type: string
+
+    LayerStatsResponse:
+      type: object
+      properties:
+        layers:
+          type: array
+          items:
+            type: object
+            properties:
+              index:
+                type: integer
+              size:
+                type: integer
+              percent:
+                type: number
+        total_size:
+          type: integer
+        total_size_human:
+          type: string
+
+    LayerInfo:
+      type: object
+      properties:
+        index:
+          type: integer
+        digest:
+          type: string
+        size:
+          type: integer
+        size_human:
+          type: string
+        command:
+          type: string
+
+    LayersResponse:
+      type: object
+      properties:
+        manifest_digest:
+          type: string
+        architecture:
+          type: string
+        os:
+          type: string
+        layers:
+          type: array
+          items:
+            $ref: '#/components/schemas/LayerInfo'
+        total_size:
+          type: integer
+        total_size_human:
+          type: string
+
+    ManifestResponse:
+      type: object
+      properties:
+        repository:
+          type: string
+        tag:
+          type: string
+        digest:
+          type: string
+        size:
+          type: integer
+        size_human:
+          type: string
+        architecture:
+          type: string
+        os:
+          type: string
+        os_version:
+          type: string
+        layer_count:
+          type: integer
+
+    LoginResponse:
+      type: object
+      properties:
+        session_id:
+          type: string
+        username:
+          type: string
+        registry:
+          type: string
+        expires_at:
+          type: integer
+
+    AuthStatusResponse:
+      type: object
+      properties:
+        authenticated:
+          type: boolean
+        username:
+          type: string
+        registry:
+          type: string
+        expires_at:
+          type: integer
