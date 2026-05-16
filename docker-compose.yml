@@ -40,6 +40,7 @@ services:
       SERVER_PORT: "8080"
       STATIC_PATH: /app/frontend/dist
       VALKEY_ADDR: "valkey:6379"
+      VALKEY_PASSWORD: "PASSWORD"
       LOG_LEVEL: ${LOG_LEVEL:-info}
       LOG_FORMAT: ${LOG_FORMAT:-stdout}
     depends_on:
@@ -50,6 +51,8 @@ services:
     networks:
       - oci_network
       - traefik
+    volumes:
+      - ./oci-cache:/root/.cache/
     restart: unless-stopped
     labels:
       - "traefik.enable=true"
@@ -75,17 +78,31 @@ services:
   valkey:
     image: valkey/valkey:latest
     container_name: oci-valkey
+
+    command: >
+      valkey-server
+      --appendonly yes
+      --requirepass PASSWORD
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+
+    ports:
+      - "6379:6379"
+
     volumes:
       - valkey-data:/data
+
     healthcheck:
-      test: ["CMD", "valkey-cli", "ping"]
+      test: ["CMD", "valkey-cli", "-a", "PASSWORD", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
+
+    restart: unless-stopped
+
     networks:
       - oci_network
       - traefik
-    restart: unless-stopped
 
 networks:
   oci_network:
