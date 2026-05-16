@@ -14,6 +14,8 @@ type FileInfo struct {
 	Type     string
 	Size     int64
 	Mode     int64
+	Uid      int
+	Gid      int
 	Linkname string
 }
 
@@ -42,12 +44,15 @@ func ExtractFilesFromTar(reader io.Reader) ([]FileInfo, error) {
 			fileType = "device"
 		}
 
+		path := "/" + header.Name
 		files = append(files, FileInfo{
 			Name:     header.Name,
-			Path:     "/" + header.Name,
+			Path:     normalizePath(path),
 			Type:     fileType,
 			Size:     header.Size,
 			Mode:     int64(header.Mode),
+			Uid:      header.Uid,
+			Gid:      header.Gid,
 			Linkname: header.Linkname,
 		})
 	}
@@ -81,17 +86,22 @@ func BuildFileTree(files []FileInfo) []*TreeNode {
 	var rootNodes []*TreeNode
 
 	for _, f := range files {
+		normalizedPath := normalizePath(f.Path)
+		level := calculateLevel(normalizedPath)
 		node := &TreeNode{
 			Name:     getBaseName(f.Path),
-			Path:     f.Path,
+			Path:     normalizedPath,
 			Type:     f.Type,
 			Size:     f.Size,
 			Mode:     f.Mode,
+			Uid:      f.Uid,
+			Gid:      f.Gid,
+			Level:    level,
 			Children: []*TreeNode{},
 		}
-		nodeMap[f.Path] = node
+		nodeMap[normalizedPath] = node
 
-		parentPath := getParentPath(f.Path)
+		parentPath := getParentPath(normalizedPath)
 		if parentPath == "" {
 			rootNodes = append(rootNodes, node)
 		} else {
@@ -104,6 +114,18 @@ func BuildFileTree(files []FileInfo) []*TreeNode {
 	}
 
 	return rootNodes
+}
+
+func normalizePath(path string) string {
+	if len(path) > 1 && path[len(path)-1] == '/' {
+		return path[:len(path)-1]
+	}
+	return path
+}
+
+func calculateLevel(path string) int {
+	parts := splitPath(path)
+	return len(parts) - 1
 }
 
 func getBaseName(path string) string {

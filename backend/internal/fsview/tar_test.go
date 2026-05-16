@@ -59,8 +59,8 @@ func TestExtractFilesFromTar(t *testing.T) {
 	if fileMap["/file1.txt"].Type != "file" {
 		t.Errorf("file1.txt type = %q, want file", fileMap["/file1.txt"].Type)
 	}
-	if fileMap["/subdir/"].Type != "directory" {
-		t.Errorf("subdir type = %q, want directory", fileMap["/subdir/"].Type)
+	if fileMap["/subdir"].Type != "directory" {
+		t.Errorf("subdir type = %q, want directory", fileMap["/subdir"].Type)
 	}
 }
 

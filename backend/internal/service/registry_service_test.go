@@ -64,6 +64,7 @@ func (m *mockClient) GetCredentials() registry.Credentials {
 }
 
 func TestGetLayers(t *testing.T) {
+	t.Log("Testing GetLayers with mock data")
 	log := logger.New("debug", "text")
 
 	mock := &mockClient{
@@ -102,37 +103,41 @@ func TestGetLayers(t *testing.T) {
 		Platform: "linux/amd64",
 	}
 
-	result, err := svc.GetLayers(context.Background(), "registry.example.com", params)
+	result, err := svc.GetLayers(context.Background(), mock, params)
 	if err != nil {
-		t.Fatalf("Expected no error, got %v", err)
+		t.Fatalf("GetLayers failed: %v", err)
 	}
 
 	if result.ManifestDigest != "sha256:manifest123" {
-		t.Errorf("Expected manifest digest 'sha256:manifest123', got '%s'", result.ManifestDigest)
+		t.Errorf("Manifest digest mismatch: got %q, want %q", result.ManifestDigest, "sha256:manifest123")
 	}
 
 	if result.Architecture != "amd64" {
-		t.Errorf("Expected architecture 'amd64', got '%s'", result.Architecture)
+		t.Errorf("Architecture mismatch: got %q, want %q", result.Architecture, "amd64")
 	}
 
 	if len(result.Layers) != 2 {
-		t.Errorf("Expected 2 layers, got %d", len(result.Layers))
+		t.Errorf("Layer count mismatch: got %d, want 2", len(result.Layers))
 	}
 
 	if result.Layers[0].Index != 1 {
-		t.Errorf("Expected layer index 1, got %d", result.Layers[0].Index)
+		t.Errorf("First layer index mismatch: got %d, want 1", result.Layers[0].Index)
 	}
 
 	if result.Layers[0].Digest != "sha256:abc123" {
-		t.Errorf("Expected digest 'sha256:abc123', got '%s'", result.Layers[0].Digest)
+		t.Errorf("First layer digest mismatch: got %q, want %q", result.Layers[0].Digest, "sha256:abc123")
 	}
 
 	if result.TotalSize != 3072 {
-		t.Errorf("Expected total size 3072, got %d", result.TotalSize)
+		t.Errorf("Total size mismatch: got %d, want 3072", result.TotalSize)
 	}
+
+	t.Logf("GetLayers test passed: manifest=%s, layers=%d, totalSize=%d",
+		result.ManifestDigest, len(result.Layers), result.TotalSize)
 }
 
 func TestGetManifest(t *testing.T) {
+	t.Log("Testing GetManifest with mock data")
 	log := logger.New("debug", "text")
 
 	mock := &mockClient{
@@ -150,33 +155,37 @@ func TestGetManifest(t *testing.T) {
 		logger: log,
 	}
 
-	result, err := svc.GetManifest(context.Background(), "registry.example.com", "test/repo", "v1.0")
+	result, err := svc.GetManifest(context.Background(), mock, "test/repo", "v1.0")
 	if err != nil {
-		t.Fatalf("Expected no error, got %v", err)
+		t.Fatalf("GetManifest failed: %v", err)
 	}
 
 	if result.Repository != "test/repo" {
-		t.Errorf("Expected repository 'test/repo', got '%s'", result.Repository)
+		t.Errorf("Repository mismatch: got %q, want %q", result.Repository, "test/repo")
 	}
 
 	if result.Tag != "v1.0" {
-		t.Errorf("Expected tag 'v1.0', got '%s'", result.Tag)
+		t.Errorf("Tag mismatch: got %q, want %q", result.Tag, "v1.0")
 	}
 
 	if result.Digest != "sha256:manifest123" {
-		t.Errorf("Expected digest 'sha256:manifest123', got '%s'", result.Digest)
+		t.Errorf("Digest mismatch: got %q, want %q", result.Digest, "sha256:manifest123")
 	}
 
 	if result.LayerCount != 3 {
-		t.Errorf("Expected layer count 3, got %d", result.LayerCount)
+		t.Errorf("Layer count mismatch: got %d, want 3", result.LayerCount)
 	}
 
 	if result.Architecture != "arm64" {
-		t.Errorf("Expected architecture 'arm64', got '%s'", result.Architecture)
+		t.Errorf("Architecture mismatch: got %q, want %q", result.Architecture, "arm64")
 	}
+
+	t.Logf("GetManifest test passed: repo=%s, tag=%s, digest=%s, layers=%d",
+		result.Repository, result.Tag, result.Digest, result.LayerCount)
 }
 
 func TestGetLayersError(t *testing.T) {
+	t.Log("Testing GetLayers error handling")
 	log := logger.New("debug", "text")
 
 	mock := &mockClient{
@@ -192,10 +201,12 @@ func TestGetLayersError(t *testing.T) {
 		Digest: "sha256:manifest123",
 	}
 
-	_, err := svc.GetLayers(context.Background(), "registry.example.com", params)
+	_, err := svc.GetLayers(context.Background(), mock, params)
 	if err == nil {
-		t.Fatal("Expected error, got nil")
+		t.Fatal("Expected error when mock returns error, got nil")
 	}
+
+	t.Logf("GetLayersError test passed: correctly returned error: %v", err)
 }
 
 func TestFormatSize(t *testing.T) {

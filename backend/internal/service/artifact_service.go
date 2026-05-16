@@ -74,12 +74,25 @@ func (s *ArtifactService) GetArtifact(ctx context.Context, client registry.Regis
 		layerSizes[i] = l.Size
 	}
 
+	layers := make([]tree.ConfigLayer, len(imageInfo.Layers))
+	for i, l := range imageInfo.Layers {
+		layers[i] = tree.ConfigLayer{
+			Index:     i + 1,
+			Command:   l.Command,
+			Size:      l.Size,
+			SizeHuman: formatSize(l.Size),
+			Digest:    l.Digest,
+		}
+	}
+
+	totalSize := imageInfo.TotalSize
+
 	return &tree.ArtifactResult{
 		Repository:      repo,
 		Tag:             tag,
 		Digest:          manifestInfo.Digest,
-		Size:            manifestInfo.Size,
-		SizeHuman:       formatSize(manifestInfo.Size),
+		Size:            totalSize,
+		SizeHuman:       formatSize(totalSize),
 		Architecture:   imageInfo.Architecture,
 		OS:              imageInfo.OS,
 		OSVersion:       imageInfo.OSVersion,
@@ -90,6 +103,7 @@ func (s *ArtifactService) GetArtifact(ctx context.Context, client registry.Regis
 		Tags:            allTags,
 		LayerSizes:      layerSizes,
 		OverwrittenBytes: overwrittenBytes,
+		Layers:          layers,
 	}, nil
 }
 
@@ -153,9 +167,10 @@ func (s *ArtifactService) GetLayersUsage(ctx context.Context, client registry.Re
 	sort.Strings(tags)
 
 	type layerInfo struct {
-		digest string
-		size   int64
-		usedBy []string
+		digest  string
+		size    int64
+		command string
+		usedBy  []string
 	}
 
 	layerMap := make(map[string]*layerInfo)
@@ -171,9 +186,10 @@ func (s *ArtifactService) GetLayersUsage(ctx context.Context, client registry.Re
 				info.usedBy = append(info.usedBy, tag)
 			} else {
 				layerMap[layer.Digest] = &layerInfo{
-					digest: layer.Digest,
-					size:   layer.Size,
-					usedBy: []string{tag},
+					digest:  layer.Digest,
+					size:    layer.Size,
+					command: layer.Command,
+					usedBy:  []string{tag},
 				}
 			}
 		}
@@ -183,10 +199,11 @@ func (s *ArtifactService) GetLayersUsage(ctx context.Context, client registry.Re
 	index := 1
 	for _, info := range layerMap {
 		layers = append(layers, tree.LayerUsageItem{
-			Index:  index,
-			Digest: info.digest,
-			Size:   info.size,
-			UsedBy: info.usedBy,
+			Index:   index,
+			Digest:  info.digest,
+			Size:    info.size,
+			Command: info.command,
+			UsedBy:  info.usedBy,
 		})
 		index++
 	}
@@ -202,18 +219,28 @@ func (s *ArtifactService) GetLayersUsage(ctx context.Context, client registry.Re
 	}, nil
 }
 
-func (s *ArtifactService) GetLayerStats(ctx context.Context, repo, tag string) (*tree.LayerStatsResult, error) {
+func (s *ArtifactService) GetLayerStats(ctx context.Context, client registry.RegistryClient, repo, tag string) (*tree.LayerStatsResult, error) {
 	stats, totalSize, err := s.fsview.GetLayerStats(ctx, repo, tag)
+	if err != nil {
+		return nil, err
+	}
+
+	imageInfo, _, err := client.GetLayersByManifestDigest(ctx, repo, tag, "")
 	if err != nil {
 		return nil, err
 	}
 
 	items := make([]tree.LayerStatItem, len(stats))
 	for i, st := range stats {
+		command := ""
+		if i < len(imageInfo.Layers) {
+			command = imageInfo.Layers[i].Command
+		}
 		items[i] = tree.LayerStatItem{
 			Index:   st.Index,
 			Size:    st.Size,
 			Percent: st.Percent,
+			Command: command,
 		}
 	}
 

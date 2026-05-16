@@ -107,6 +107,15 @@ type ArtifactResult struct {
 	LayerSizes     []int64                `json:"layer_sizes,omitempty"`
 	TotalFileCount int                    `json:"total_file_count,omitempty"`
 	OverwrittenBytes int64                `json:"overwritten_bytes,omitempty"`
+	Layers         []ConfigLayer          `json:"layers,omitempty"`
+}
+
+type ConfigLayer struct {
+	Index       int    `json:"index"`
+	Command     string `json:"command,omitempty"`
+	Size        int64  `json:"size"`
+	SizeHuman   string `json:"size_human"`
+	Digest      string `json:"digest"`
 }
 
 type FSResult struct {
@@ -146,6 +155,7 @@ type LayerUsageItem struct {
 	Index     int      `json:"index"`
 	Digest    string   `json:"digest"`
 	Size      int64    `json:"size"`
+	Command   string   `json:"command,omitempty"`
 	UsedBy    []string `json:"used_by"`
 }
 
@@ -159,4 +169,5 @@ type LayerStatItem struct {
 	Index   int     `json:"index"`
 	Size    int64   `json:"size"`
 	Percent float64 `json:"percent"`
+	Command string  `json:"command,omitempty"`
 }

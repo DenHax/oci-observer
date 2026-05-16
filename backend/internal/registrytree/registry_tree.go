@@ -41,7 +41,7 @@ func (rt *RegistryTree) GetTree(ctx context.Context, client registry.RegistryCli
 
 	filteredRepos := filterReposByPath(repos, treePath)
 
-	directories := extractDirectories(filteredRepos, treePath)
+	directories := extractDirectories(filteredRepos, treePath, client, ctx)
 	repositoryNodes := extractRepositories(filteredRepos, treePath, client, ctx)
 
 	allNodes := make([]tree.Node, 0, len(directories)+len(repositoryNodes))
@@ -101,7 +101,7 @@ func filterReposByPath(repos []string, treePath string) []string {
 	return filtered
 }
 
-func extractDirectories(repos []string, treePath string) []tree.Node {
+func extractDirectories(repos []string, treePath string, client registry.RegistryClient, ctx context.Context) []tree.Node {
 	dirMap := make(map[string]bool)
 
 	for _, repo := range repos {
@@ -119,15 +119,54 @@ func extractDirectories(repos []string, treePath string) []tree.Node {
 	dirs := make([]tree.Node, 0, len(dirMap))
 	for name := range dirMap {
 		fullPath := path.Join(treePath, name)
+		dirSize := calculateDirSize(repos, fullPath, client, ctx)
 		dirs = append(dirs, tree.Node{
 			Name:      name,
 			Type:      tree.NodeTypeDirectory,
 			Path:      fullPath,
 			RepoCount: countReposInDir(repos, fullPath),
+			Size:      dirSize,
+			SizeHuman: formatSize(dirSize),
 		})
 	}
 
 	return dirs
+}
+
+func calculateDirSize(repos []string, dirPath string, client registry.RegistryClient, ctx context.Context) int64 {
+	prefix := dirPath + "/"
+	var totalSize int64
+	seen := make(map[string]bool)
+
+	for _, repo := range repos {
+		if !strings.HasPrefix(repo, prefix) {
+			continue
+		}
+
+		relPath := strings.TrimPrefix(repo, dirPath)
+		relPath = strings.TrimPrefix(relPath, "/")
+		if strings.Contains(relPath, "/") {
+			continue
+		}
+
+		tags, err := client.GetTags(ctx, repo)
+		if err != nil || len(tags) == 0 {
+			continue
+		}
+
+		for _, tag := range tags {
+			manifestInfo, err := client.GetManifestDigest(ctx, repo, tag, "")
+			if err != nil {
+				continue
+			}
+			if !seen[manifestInfo.Digest] {
+				seen[manifestInfo.Digest] = true
+				totalSize += manifestInfo.Size
+			}
+		}
+	}
+
+	return totalSize
 }
 
 func countReposInDir(repos []string, dirPath string) int64 {

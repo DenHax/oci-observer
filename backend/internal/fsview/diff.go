@@ -95,6 +95,9 @@ func filterNode(node *TreeNode, filter string, fileType string) *TreeNode {
 			Type:         node.Type,
 			Size:         node.Size,
 			Mode:         node.Mode,
+			Uid:          node.Uid,
+			Gid:          node.Gid,
+			Level:        node.Level,
 			ChangeType:   node.ChangeType,
 			Children:     filteredChildren,
 		}
@@ -108,6 +111,9 @@ func filterNode(node *TreeNode, filter string, fileType string) *TreeNode {
 			Type:         node.Type,
 			Size:         node.Size,
 			Mode:         node.Mode,
+			Uid:          node.Uid,
+			Gid:          node.Gid,
+			Level:        node.Level,
 			ChangeType:   node.ChangeType,
 			Children:     filteredChildren,
 		}

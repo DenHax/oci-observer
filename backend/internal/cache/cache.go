@@ -143,6 +143,10 @@ func (c *Cache) EnsureManifest(ctx context.Context, registry string, creds Crede
 func (c *Cache) IndexImage(ctx context.Context, repo, tag string, layers []v1.Layer) error {
 	image := EscapeRepo(repo) + ":" + tag
 
+	if err := c.sqlite.DeleteImageLayers(ctx, image); err != nil {
+		return err
+	}
+
 	for i, layer := range layers {
 		digest, _ := layer.Digest()
 		size, _ := layer.Size()

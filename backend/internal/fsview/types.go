@@ -1,13 +1,16 @@
 package fsview
 
 type TreeNode struct {
-	Name      string      `json:"name"`
-	Path      string      `json:"path"`
-	Type      string      `json:"type"`
-	Size      int64       `json:"size"`
-	Mode      int64       `json:"mode"`
-	ChangeType string    `json:"change_type,omitempty"`
-	Children  []*TreeNode `json:"children,omitempty"`
+	Name       string      `json:"name"`
+	Path       string      `json:"path"`
+	Type       string      `json:"type"`
+	Size       int64       `json:"size"`
+	Mode       int64       `json:"mode"`
+	Uid        int         `json:"uid"`
+	Gid        int         `json:"gid"`
+	Level      int         `json:"level"`
+	ChangeType string      `json:"change_type,omitempty"`
+	Children   []*TreeNode `json:"children,omitempty"`
 }
 
 type FSResult struct {

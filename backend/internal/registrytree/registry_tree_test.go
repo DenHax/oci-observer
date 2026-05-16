@@ -112,7 +112,16 @@ func TestExtractDirectories(t *testing.T) {
 		"nixos/nix",
 	}
 
-	dirs := extractDirectories(repos, "")
+	mockClient := &mockRegistryClient{
+		tags: map[string][]string{
+			"library/alpine": {"latest"},
+			"library/ubuntu": {"latest"},
+			"nixos/nix":      {"latest"},
+		},
+	}
+	ctx := context.Background()
+
+	dirs := extractDirectories(repos, "", mockClient, ctx)
 
 	if len(dirs) != 2 {
 		t.Errorf("expected 2 directories, got %d", len(dirs))
@@ -138,7 +147,16 @@ func TestExtractDirectoriesWithPath(t *testing.T) {
 		"nixos/nix",
 	}
 
-	dirs := extractDirectories(repos, "library")
+	mockClient := &mockRegistryClient{
+		tags: map[string][]string{
+			"library/alpine": {"latest"},
+			"library/ubuntu": {"latest"},
+			"nixos/nix":      {"latest"},
+		},
+	}
+	ctx := context.Background()
+
+	dirs := extractDirectories(repos, "library", mockClient, ctx)
 
 	if len(dirs) != 1 {
 		t.Errorf("expected 1 directory (nixos) when filtering by library, got %d", len(dirs))

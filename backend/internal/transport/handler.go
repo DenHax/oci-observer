@@ -339,7 +339,20 @@ func (h *Handler) GetLayerStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := h.artifactService.GetLayerStats(ctx, repo, tag)
+	sess, ok := auth.GetSessionFromContext(ctx)
+	if !ok {
+		http.Error(w, "session not found", http.StatusUnauthorized)
+		return
+	}
+
+	client, err := h.createClient(ctx, sess)
+	if err != nil {
+		h.logger.WithContext(ctx).Errorf("Failed to create registry client: %v", err)
+		http.Error(w, "failed to create registry client", http.StatusInternalServerError)
+		return
+	}
+
+	result, err := h.artifactService.GetLayerStats(ctx, client, repo, tag)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to get layer stats: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
