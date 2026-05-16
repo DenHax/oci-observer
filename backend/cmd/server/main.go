@@ -11,6 +11,7 @@ import (
 	"github.com/gorilla/mux"
 
 	"oci-backend/internal/auth"
+	"oci-backend/internal/cache"
 	"oci-backend/internal/config"
 	"oci-backend/internal/logger"
 	"oci-backend/internal/registry"
@@ -31,13 +32,31 @@ func main() {
 
 	authHandler := auth.NewAuthHandler(sessionStore, cfg.RegistryURL, cfg.RegistryUsername, cfg.RegistryPassword, log)
 
-	// Create a dummy client for service initialization - actual client is created per request
 	dummyClient, _ := registry.NewRegistryClient("dummy", registry.Credentials{}, log.Logger)
 
 	treeTraverser := registrytree.New(dummyClient, log)
 	svc := service.NewRegistryServiceWithTree(dummyClient, treeTraverser, log, cfg.RegistryUsername, cfg.RegistryPassword)
 
-	handler := transport.NewHandler(svc, log)
+	cacheConfig, err := cache.NewConfig()
+	if err != nil {
+		log.Fatalf("Failed to create cache config: %v", err)
+	}
+
+	cacheManager, err := cache.NewCache(cacheConfig, log.Logger)
+	if err != nil {
+		log.Fatalf("Failed to create cache: %v", err)
+	}
+	defer cacheManager.Close()
+
+	artifactSvc := service.NewArtifactService(cacheManager)
+
+	handler := transport.NewHandler(svc, artifactSvc, log)
+
+	go func() {
+		if err := cacheManager.Cleanup(cacheConfig.TTL); err != nil {
+			log.Warnf("Cache cleanup error: %v", err)
+		}
+	}()
 
 	router := mux.NewRouter()
 

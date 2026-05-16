@@ -55,6 +55,14 @@ func (m *mockClient) GetLayersByDigest(ctx context.Context, registry, repo, dige
 	return m.imageInfo, m.manifestInfo, nil
 }
 
+func (m *mockClient) GetRegistry() string {
+	return "mock.registry"
+}
+
+func (m *mockClient) GetCredentials() registry.Credentials {
+	return registry.Credentials{Username: "test", Password: "test"}
+}
+
 func TestGetLayers(t *testing.T) {
 	log := logger.New("debug", "text")
 

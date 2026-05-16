@@ -48,12 +48,15 @@ type RegistryClient interface {
 	GetManifestDigest(ctx context.Context, repo, tag, platform string) (*ManifestInfo, error)
 	GetLayersByManifestDigest(ctx context.Context, repo, tag, platform string) (*ImageInfo, *ManifestInfo, error)
 	GetLayersByDigest(ctx context.Context, registry, repo, digest string) (*ImageInfo, *ManifestInfo, error)
+	GetRegistry() string
+	GetCredentials() Credentials
 }
 
 type registryClient struct {
 	registry string
 	auth     authn.Authenticator
 	logger   *logrus.Logger
+	creds    Credentials
 }
 
 func NewRegistryClient(registryURL string, creds Credentials, logger *logrus.Logger) (RegistryClient, error) {
@@ -71,6 +74,7 @@ func NewRegistryClient(registryURL string, creds Credentials, logger *logrus.Log
 		registry: registry,
 		auth:     auth,
 		logger:   logger,
+		creds:    creds,
 	}, nil
 }
 
@@ -351,9 +355,9 @@ func (c *registryClient) GetLayersByManifestDigest(ctx context.Context, repo, ta
 }
 
 func (c *registryClient) GetLayersByDigest(ctx context.Context, registry, repo, digest string) (*ImageInfo, *ManifestInfo, error) {
-	c.logger.WithContext(ctx).Infof("Getting layers by digest: %s (registry: %s, repo: %s)", digest, registry, repo)
+	c.logger.WithContext(ctx).Infof("Getting layers by digest: %s (registry: %s, repo: %s)", digest, c.registry, repo)
 
-	ref, err := name.NewDigest(registry + "/" + repo + "@" + digest)
+	ref, err := name.NewDigest(c.registry + "/" + repo + "@" + digest)
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to create digest reference: %w", err)
 	}
@@ -421,4 +425,12 @@ func (c *registryClient) GetLayersByDigest(ctx context.Context, registry, repo, 
 
 	c.logger.WithContext(ctx).Infof("Found manifest %s with %d layers", manifestInfo.Digest, len(imageInfo.Layers))
 	return imageInfo, manifestInfo, nil
+}
+
+func (c *registryClient) GetRegistry() string {
+	return c.registry
+}
+
+func (c *registryClient) GetCredentials() Credentials {
+	return c.creds
 }

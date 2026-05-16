@@ -7,6 +7,10 @@ import type {
   LayersResponse,
   ManifestResponse,
   FilesystemResponse,
+  ArtifactResponse,
+  FilesystemLayerResponse,
+  LayerStatsResponse,
+  LayersUsageResponse,
 } from "./types";
 import { authStorage } from "../lib/authStorage";
 
@@ -91,6 +95,45 @@ export const api = {
     get: (repo: string, tag: string) =>
       request<FilesystemResponse>(
         `/v1/filesystem/${encodeURIComponent(repo)}/${encodeURIComponent(tag)}`,
+      ),
+  },
+
+  artifact: {
+    get: (repo: string, tag: string, platform?: string) => {
+      const query = platform ? `?platform=${encodeURIComponent(platform)}` : "";
+      return request<ArtifactResponse>(
+        `/v1/artifact/${encodeURIComponent(repo)}/${encodeURIComponent(tag)}${query}`,
+      );
+    },
+
+    getFs: (
+      repo: string,
+      tag: string,
+      layer?: number,
+      filter?: string,
+      type?: string,
+      page = 1,
+      pageSize = 50,
+    ) => {
+      const params = new URLSearchParams();
+      if (layer) params.set("layer", String(layer));
+      if (filter) params.set("filter", filter);
+      if (type) params.set("type", type);
+      params.set("page", String(page));
+      params.set("page_size", String(pageSize));
+      return request<FilesystemLayerResponse>(
+        `/v1/artifact/${encodeURIComponent(repo)}/${encodeURIComponent(tag)}/fs?${params}`,
+      );
+    },
+
+    getLayerStats: (repo: string, tag: string) =>
+      request<LayerStatsResponse>(
+        `/v1/artifact/${encodeURIComponent(repo)}/${encodeURIComponent(tag)}/layer-stats`,
+      ),
+
+    getLayersUsage: (repo: string) =>
+      request<LayersUsageResponse>(
+        `/v1/artifact/${encodeURIComponent(repo)}/layers-usage`,
       ),
   },
 };

@@ -14,9 +14,18 @@
     "filesystem": "Файловая система",
     "layers": "Слои",
     "configuration": "Конфигурация",
+    "analytics": "Аналитика",
     "digest": "Digest",
     "noLayers": "Нет слоёв",
-    "noFiles": "Нет файлов"
+    "noFiles": "Нет файлов",
+    "filterByName": "Фильтр по имени...",
+    "filterBySize": "Фильтр по размеру (МБ)",
+    "layerCount": "Слои",
+    "fileCount": "Файлы",
+    "totalSize": "Общий размер",
+    "overwrittenBytes": "Перезаписано",
+    "layerDistribution": "Распределение размеров слоёв",
+    "layersUsage": "Использование слоёв по тегам"
   },
   "common": {
     "loading": "Загрузка...",

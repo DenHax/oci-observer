@@ -14,9 +14,18 @@
     "filesystem": "Filesystem",
     "layers": "Layers",
     "configuration": "Configuration",
+    "analytics": "Analytics",
     "digest": "Digest",
     "noLayers": "No layers",
-    "noFiles": "No files"
+    "noFiles": "No files",
+    "filterByName": "Filter by name...",
+    "filterBySize": "Filter by size (MB)",
+    "layerCount": "Layers",
+    "fileCount": "Files",
+    "totalSize": "Total Size",
+    "overwrittenBytes": "Overwritten",
+    "layerDistribution": "Layer Size Distribution",
+    "layersUsage": "Layers × Tags Usage"
   },
   "common": {
     "loading": "Loading...",

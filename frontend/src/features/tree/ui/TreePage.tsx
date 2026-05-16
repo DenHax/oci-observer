@@ -106,7 +106,7 @@ export function TreePage() {
         {visibleTags.map((tag) => (
           <Link 
             key={tag.name} 
-            to={`/artifact/${encodeURIComponent(repoPath || '')}:${encodeURIComponent(tag.name)}`}
+            to={`/artifact/${encodeURIComponent(repoPath || '')}/${encodeURIComponent(tag.name)}`}
             className="tag"
             onClick={(e) => e.stopPropagation()}
           >
@@ -153,7 +153,7 @@ export function TreePage() {
               node.name
             ) : (
               <Link 
-                to={`/artifact/${encodeURIComponent(node.path)}:${encodeURIComponent(node.tags?.[node.tags.length - 1]?.name || 'latest')}`}
+                to={`/artifact/${encodeURIComponent(node.path)}/${encodeURIComponent(node.tags?.[node.tags.length - 1]?.name || 'latest')}`}
                 className="repo-link"
                 onClick={(e) => e.stopPropagation()}
               >
@@ -312,7 +312,7 @@ function ChildrenLoader({
                   node.name
                 ) : (
                   <Link 
-                    to={`/artifact/${encodeURIComponent(node.path)}:${encodeURIComponent(node.tags?.[node.tags.length - 1]?.name || 'latest')}`}
+                    to={`/artifact/${encodeURIComponent(node.path)}/${encodeURIComponent(node.tags?.[node.tags.length - 1]?.name || 'latest')}`}
                     className="repo-link"
                     onClick={(e) => e.stopPropagation()}
                   >
@@ -393,7 +393,7 @@ function TagsPopup({ tags, repoPath }: { tags: { name: string }[]; repoPath?: st
             {tags.map((tag) => (
               <Link 
                 key={tag.name} 
-                to={`/artifact/${encodeURIComponent(repoPath || '')}:${encodeURIComponent(tag.name)}`}
+to={`/artifact/${encodeURIComponent(repoPath || '')}/${encodeURIComponent(tag.name)}`}
                 className="tags-popup-item"
                 onClick={(e) => e.stopPropagation()}
               >

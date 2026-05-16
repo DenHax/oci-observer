@@ -51,6 +51,14 @@ func (m *mockRegistryClient) GetLayersByDigest(ctx context.Context, registry, re
 	return nil, nil, nil
 }
 
+func (m *mockRegistryClient) GetRegistry() string {
+	return "mock.registry"
+}
+
+func (m *mockRegistryClient) GetCredentials() registry.Credentials {
+	return registry.Credentials{Username: "test", Password: "test"}
+}
+
 func TestFilterReposByPath(t *testing.T) {
 	repos := []string{
 		"library/alpine",
