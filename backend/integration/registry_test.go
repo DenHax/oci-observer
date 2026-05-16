@@ -65,7 +65,7 @@ func setupTestServer(t *testing.T) *httptest.Server {
 	treeTraverser := registrytree.New(client, log)
 	svc := service.NewRegistryServiceWithTree(client, treeTraverser, log, getUsername(), getPassword())
 
-	handler := transport.NewHandler(svc, log, getRegistryURL(), getUsername(), getPassword())
+	handler := transport.NewHandler(svc, nil, log)
 
 	router := mux.NewRouter()
 
@@ -118,9 +118,11 @@ func login(t *testing.T, server *httptest.Server) string {
 }
 
 func TestHealth(t *testing.T) {
+	t.Log("Starting health check test")
 	server := setupTestServer(t)
 	defer server.Close()
 
+	t.Logf("Test server URL: %s", server.URL)
 	resp, err := http.Get(server.URL + "/health")
 	if err != nil {
 		t.Fatalf("Failed to call health endpoint: %v", err)
@@ -130,6 +132,7 @@ func TestHealth(t *testing.T) {
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("Expected status 200, got %d", resp.StatusCode)
 	}
+	t.Log("Health check passed")
 }
 
 func TestAuthLogin(t *testing.T) {
@@ -516,7 +519,7 @@ func TestSessionStore(t *testing.T) {
 	store := session.NewMemoryStore()
 	ctx := context.Background()
 
-	sess, err := store.Create(ctx, "user1", "testuser", "testregistry", time.Hour)
+	sess, err := store.Create(ctx, "user1", "testuser", "testpassword", "testregistry", time.Hour)
 	if err != nil {
 		t.Fatalf("Failed to create session: %v", err)
 	}
