@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"sort"
 )
 
 type FileInfo struct {
@@ -82,10 +83,22 @@ func ExtractFilesFromFile(filepath string) ([]FileInfo, error) {
 }
 
 func BuildFileTree(files []FileInfo) []*TreeNode {
+	sortedFiles := make([]FileInfo, len(files))
+	copy(sortedFiles, files)
+
+	sort.Slice(sortedFiles, func(i, j int) bool {
+		levelI := calculateLevel(normalizePath(sortedFiles[i].Path))
+		levelJ := calculateLevel(normalizePath(sortedFiles[j].Path))
+		if levelI != levelJ {
+			return levelI < levelJ
+		}
+		return sortedFiles[i].Path < sortedFiles[j].Path
+	})
+
 	nodeMap := make(map[string]*TreeNode)
 	var rootNodes []*TreeNode
 
-	for _, f := range files {
+	for _, f := range sortedFiles {
 		normalizedPath := normalizePath(f.Path)
 		level := calculateLevel(normalizedPath)
 		node := &TreeNode{
@@ -115,6 +128,22 @@ func BuildFileTree(files []FileInfo) []*TreeNode {
 	}
 
 	return rootNodes
+}
+
+func MergeFiles(files []FileInfo) []FileInfo {
+	seen := make(map[string]int)
+	var result []FileInfo
+
+	for _, f := range files {
+		if existingIdx, exists := seen[f.Path]; exists {
+			result[existingIdx] = f
+		} else {
+			seen[f.Path] = len(result)
+			result = append(result, f)
+		}
+	}
+
+	return result
 }
 
 func normalizePath(path string) string {

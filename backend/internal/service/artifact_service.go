@@ -115,8 +115,8 @@ func (s *ArtifactService) GetArtifact(ctx context.Context, client registry.Regis
 	}, nil
 }
 
-func (s *ArtifactService) GetFilesystem(ctx context.Context, repo, tag string, layerIndex int, filter, fileType string, page, pageSize int) (*tree.FSResult, error) {
-	result, err := s.fsview.GetFilesystem(ctx, repo, tag, layerIndex, filter, fileType, page, pageSize)
+func (s *ArtifactService) GetFilesystem(ctx context.Context, repo, tag string, layerIndex int, filter, fileType string, page, pageSize int, mode string) (*tree.FSResult, error) {
+	result, err := s.fsview.GetFilesystem(ctx, repo, tag, layerIndex, filter, fileType, page, pageSize, mode)
 	if err != nil {
 		return nil, err
 	}

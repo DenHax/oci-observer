@@ -221,6 +221,7 @@ func (h *Handler) GetFilesystem(w http.ResponseWriter, r *http.Request) {
 	fileType := r.URL.Query().Get("type")
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	pageSize, _ := strconv.Atoi(r.URL.Query().Get("page_size"))
+	mode := r.URL.Query().Get("mode")
 
 	if page == 0 {
 		page = 1
@@ -228,8 +229,11 @@ func (h *Handler) GetFilesystem(w http.ResponseWriter, r *http.Request) {
 	if pageSize == 0 {
 		pageSize = 50
 	}
+	if mode == "" {
+		mode = "full"
+	}
 
-	result, err := h.artifactService.GetFilesystem(ctx, repo, tag, layerIndex, filter, fileType, page, pageSize)
+	result, err := h.artifactService.GetFilesystem(ctx, repo, tag, layerIndex, filter, fileType, page, pageSize, mode)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to get filesystem: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)

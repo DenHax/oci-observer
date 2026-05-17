@@ -18,7 +18,7 @@ func NewFSView(c *cache.Cache) *FSView {
 	return &FSView{cache: c}
 }
 
-func (f *FSView) GetFilesystem(ctx context.Context, repo, tag string, layerIndex int, filter string, fileType string, page, pageSize int) (*FSResult, error) {
+func (f *FSView) GetFilesystem(ctx context.Context, repo, tag string, layerIndex int, filter string, fileType string, page, pageSize int, mode string) (*FSResult, error) {
 	image := cache.EscapeRepo(repo) + ":" + tag
 
 	layers, err := f.cache.GetImageLayers(ctx, repo, tag)
@@ -35,24 +35,40 @@ func (f *FSView) GetFilesystem(ctx context.Context, repo, tag string, layerIndex
 	}
 
 	currentLayer := layers[layerIndex-1]
-	blobPath := f.cache.GetLayerBlobPath(currentLayer.LayerDigest)
 
-	files, err := ExtractFilesFromFile(blobPath)
-	if err != nil {
-		return nil, fmt.Errorf("failed to extract files from tar: %w", err)
+	var files []FileInfo
+	var nodes []*TreeNode
+
+	if mode == "full" {
+		for i := 0; i < layerIndex; i++ {
+			layer := layers[i]
+			blobPath := f.cache.GetLayerBlobPath(layer.LayerDigest)
+			layerFiles, err := ExtractFilesFromFile(blobPath)
+			if err != nil {
+				return nil, fmt.Errorf("failed to extract files from layer %d: %w", i+1, err)
+			}
+			files = append(files, layerFiles...)
+		}
+		files = MergeFiles(files)
+		nodes = BuildFileTree(files)
+	} else {
+		blobPath := f.cache.GetLayerBlobPath(currentLayer.LayerDigest)
+		files, err = ExtractFilesFromFile(blobPath)
+		if err != nil {
+			return nil, fmt.Errorf("failed to extract files from tar: %w", err)
+		}
+
+		nodes = BuildFileTree(files)
+
+		var previousFiles []FileInfo
+		if layerIndex > 1 {
+			prevLayer := layers[layerIndex-2]
+			prevBlobPath := f.cache.GetLayerBlobPath(prevLayer.LayerDigest)
+			previousFiles, _ = ExtractFilesFromFile(prevBlobPath)
+		}
+		diff := ComputeDiff(previousFiles, files)
+		ApplyChangeType(nodes, diff)
 	}
-
-	var previousFiles []FileInfo
-	if layerIndex > 1 {
-		prevLayer := layers[layerIndex-2]
-		prevBlobPath := f.cache.GetLayerBlobPath(prevLayer.LayerDigest)
-		previousFiles, _ = ExtractFilesFromFile(prevBlobPath)
-	}
-
-	diff := ComputeDiff(previousFiles, files)
-
-	nodes := BuildFileTree(files)
-	ApplyChangeType(nodes, diff)
 
 	if filter != "" || fileType != "" {
 		nodes = FilterNodes(nodes, filter, fileType)
