@@ -6,7 +6,6 @@ import type {
   TreeResponse,
   LayersResponse,
   ManifestResponse,
-  FilesystemResponse,
   ArtifactResponse,
   FilesystemLayerResponse,
   LayerStatsResponse,
@@ -88,13 +87,6 @@ export const api = {
     get: (repo: string, tag: string) =>
       request<ManifestResponse>(
         `/v1/manifest/${encodeURIComponent(repo)}/${encodeURIComponent(tag)}`,
-      ),
-  },
-
-  filesystem: {
-    get: (repo: string, tag: string) =>
-      request<FilesystemResponse>(
-        `/v1/filesystem/${encodeURIComponent(repo)}/${encodeURIComponent(tag)}`,
       ),
   },
 

@@ -87,6 +87,24 @@ export interface FilesystemResponse {
   nodes: FilesystemNode[];
 }
 
+export interface ArtifactConfig {
+  cmd: string[] | null;
+  entrypoint: string[] | null;
+  env: string[] | null;
+  volumes: Record<string, unknown> | null;
+  working_dir: string;
+  user: string;
+  exposed_ports: Record<string, unknown> | null;
+}
+
+export interface LayerInfo {
+  index: number;
+  digest: string;
+  size: number;
+  size_human: string;
+  command: string;
+}
+
 export interface ArtifactResponse {
   repository: string;
   tag: string;
@@ -97,22 +115,28 @@ export interface ArtifactResponse {
   os: string;
   os_version?: string;
   layer_count: number;
-  config: Record<string, unknown>;
+  config: ArtifactConfig;
   annotations: Record<string, string>;
   subject?: string;
   tags: string[];
   layer_sizes: number[];
+  layers: LayerInfo[];
   total_file_count?: number;
   overwritten_bytes?: number;
 }
 
+export type FileType = 'file' | 'directory' | 'symlink';
+
 export interface FilesystemLayerNode {
   name: string;
-  type: 'directory' | 'file';
+  type: FileType;
   path: string;
   size: number;
   size_human: string;
   mode?: number;
+  uid?: number;
+  gid?: number;
+  linkname?: string;
   change_type: 'added' | 'modified' | 'removed';
   children?: FilesystemLayerNode[];
 }
@@ -127,7 +151,7 @@ export interface FilesystemLayerResponse {
 }
 
 export interface LayerStatsResponse {
-  layers: { index: number; size: number; percent: number }[];
+  layers: { index: number; size: number; percent: number; command: string }[];
   total_size: number;
   total_size_human: string;
 }
@@ -139,6 +163,7 @@ export interface LayersUsageResponse {
     index: number;
     digest: string;
     size: number;
+    command: string;
     used_by: string[];
   }[];
 }

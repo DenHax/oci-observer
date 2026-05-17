@@ -6,7 +6,7 @@ import { api } from '../../../shared/api/client';
 import type { ArtifactResponse, FilesystemLayerResponse, LayerStatsResponse, LayersUsageResponse } from '../../../shared/api/types';
 import './ArtifactPage.css';
 
-type TabType = 'layers' | 'configuration' | 'analytics';
+type TabType = 'layers' | 'filesystem' | 'analytics';
 
 interface ExpandedPaths {
   [path: string]: boolean;
@@ -26,7 +26,7 @@ export function ArtifactPage() {
   const [selectedLayer, setSelectedLayer] = useState<number>(1);
   const [expandedPaths, setExpandedPaths] = useState<ExpandedPaths>({});
   const [filterName, setFilterName] = useState('');
-  const [filterSize, setFilterSize] = useState('');
+  const [filterType, setFilterType] = useState<'all' | 'file' | 'directory'>('all');
 
   const decodedRepo = repoPath ? decodeURIComponent(repoPath) : '';
   const decodedTag = tag ? decodeURIComponent(tag) : '';
@@ -49,12 +49,13 @@ export function ArtifactPage() {
     if (!decodedRepo || !decodedTag) return;
     try {
       const filter = filterName || undefined;
-      const data = await api.artifact.getFs(decodedRepo, decodedTag, layer, filter, 'all', 1, 100);
+      const type = filterType === 'all' ? undefined : filterType;
+      const data = await api.artifact.getFs(decodedRepo, decodedTag, layer, filter, type, 1, 100);
       setFsData(data);
     } catch (err) {
       console.error('Failed to load filesystem:', err);
     }
-  }, [decodedRepo, decodedTag, filterName]);
+  }, [decodedRepo, decodedTag, filterName, filterType]);
 
   const loadLayerStats = useCallback(async () => {
     if (!decodedRepo || !decodedTag) return;
@@ -81,7 +82,7 @@ export function ArtifactPage() {
   }, [loadArtifact]);
 
   useEffect(() => {
-    if (activeTab === 'layers') {
+    if (activeTab === 'filesystem') {
       loadFs(selectedLayer);
     }
   }, [activeTab, selectedLayer, loadFs]);
@@ -126,17 +127,7 @@ export function ArtifactPage() {
 
   return (
     <div className="artifact-page">
-      <div className="artifact-header">
-        <Link to="/" className="back-link">← {t('tree.title')}</Link>
-        <h1 className="artifact-title">{decodedRepo}:{decodedTag}</h1>
-        {artifact && (
-          <div className="artifact-meta">
-            <span className="artifact-digest">{artifact.digest}</span>
-            <span className="artifact-size">{artifact.size_human}</span>
-            <span className="artifact-arch">{artifact.architecture}</span>
-          </div>
-        )}
-      </div>
+      <ArtifactHeader artifact={artifact} decodedRepo={decodedRepo} decodedTag={decodedTag} />
 
       <div className="artifact-tabs">
         <button
@@ -146,10 +137,10 @@ export function ArtifactPage() {
           {t('artifact.layers')}
         </button>
         <button
-          className={`tab-button ${activeTab === 'configuration' ? 'active' : ''}`}
-          onClick={() => setActiveTab('configuration')}
+          className={`tab-button ${activeTab === 'filesystem' ? 'active' : ''}`}
+          onClick={() => setActiveTab('filesystem')}
         >
-          {t('artifact.configuration')}
+          {t('artifact.filesystem')}
         </button>
         <button
           className={`tab-button ${activeTab === 'analytics' ? 'active' : ''}`}
@@ -164,18 +155,22 @@ export function ArtifactPage() {
           <LayersView
             artifact={artifact}
             selectedLayer={selectedLayer}
+            onLayerSelect={handleLayerSelect}
+          />
+        )}
+        {activeTab === 'filesystem' && artifact && (
+          <FilesystemView
+            artifact={artifact}
+            selectedLayer={selectedLayer}
             fsData={fsData}
             expandedPaths={expandedPaths}
             filterName={filterName}
-            filterSize={filterSize}
+            filterType={filterType}
             onLayerSelect={handleLayerSelect}
             onToggleExpand={toggleExpand}
             onFilterNameChange={setFilterName}
-            onFilterSizeChange={setFilterSize}
+            onFilterTypeChange={setFilterType}
           />
-        )}
-        {activeTab === 'configuration' && artifact && (
-          <ConfigurationView artifact={artifact} />
         )}
         {activeTab === 'analytics' && (
           <AnalyticsView
@@ -188,49 +183,171 @@ export function ArtifactPage() {
   );
 }
 
+function ArtifactHeader({ artifact, decodedRepo, decodedTag }: { artifact: ArtifactResponse | null; decodedRepo: string; decodedTag: string }) {
+  const { t } = useTranslation();
+  const [openSection, setOpenSection] = useState<string | null>('config');
+
+  if (!artifact) return null;
+
+  const toggleSection = (section: string) => {
+    setOpenSection(openSection === section ? null : section);
+  };
+
+  return (
+    <div className="artifact-header">
+      <Link to="/" className="back-link">← {t('tree.title')}</Link>
+      <h1 className="artifact-title">{decodedRepo}:{decodedTag}</h1>
+
+      <div className="artifact-meta-grid">
+        <div className="meta-item">
+          <span className="meta-label">{t('artifact.architecture')}</span>
+          <span className="meta-value">{artifact.architecture}</span>
+        </div>
+        <div className="meta-item">
+          <span className="meta-label">{t('artifact.os')}</span>
+          <span className="meta-value">{artifact.os}</span>
+        </div>
+        <div className="meta-item">
+          <span className="meta-label">{t('artifact.size')}</span>
+          <span className="meta-value">{artifact.size_human}</span>
+        </div>
+        <div className="meta-item">
+          <span className="meta-label">{t('artifact.layerCount')}</span>
+          <span className="meta-value">{artifact.layer_count}</span>
+        </div>
+      </div>
+
+      <div className="artifact-accordions">
+        <AccordionSection
+          title={t('artifact.configuration')}
+          isOpen={openSection === 'config'}
+          onToggle={() => toggleSection('config')}
+        >
+          <ConfigContent config={artifact.config} />
+        </AccordionSection>
+
+        <AccordionSection
+          title={t('artifact.annotations')}
+          isOpen={openSection === 'annotations'}
+          onToggle={() => toggleSection('annotations')}
+        >
+          <pre className="json-content">
+            {JSON.stringify(artifact.annotations, null, 2)}
+          </pre>
+        </AccordionSection>
+
+        {artifact.subject && (
+          <AccordionSection
+            title={t('artifact.subject')}
+            isOpen={openSection === 'subject'}
+            onToggle={() => toggleSection('subject')}
+          >
+            <pre className="json-content">{artifact.subject}</pre>
+          </AccordionSection>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AccordionSection({ title, isOpen, onToggle, children }: { title: string; isOpen: boolean; onToggle: () => void; children: React.ReactNode }) {
+  return (
+    <div className="accordion-section">
+      <button className={`accordion-header ${isOpen ? 'open' : ''}`} onClick={onToggle}>
+        <span className="accordion-icon">{isOpen ? '▼' : '▶'}</span>
+        {title}
+      </button>
+      {isOpen && <div className="accordion-content">{children}</div>}
+    </div>
+  );
+}
+
+function ConfigContent({ config }: { config: ArtifactResponse['config'] }) {
+  const { t } = useTranslation();
+
+  return (
+    <div className="config-content">
+      <div className="config-table">
+        <div className="config-row">
+          <span className="config-label">Working Dir</span>
+          <span className="config-value">{config.working_dir || '-'}</span>
+        </div>
+        <div className="config-row">
+          <span className="config-label">User</span>
+          <span className="config-value">{config.user || '-'}</span>
+        </div>
+        {config.cmd && (
+          <div className="config-row">
+            <span className="config-label">CMD</span>
+            <span className="config-value">{config.cmd.join(' ')}</span>
+          </div>
+        )}
+        {config.entrypoint && (
+          <div className="config-row">
+            <span className="config-label">Entrypoint</span>
+            <span className="config-value">{config.entrypoint.join(' ')}</span>
+          </div>
+        )}
+      </div>
+
+      {config.env && config.env.length > 0 && (
+        <div className="config-section">
+          <h4 className="config-section-title">{t('artifact.env')}</h4>
+          <div className="env-table">
+            <div className="env-header">
+              <span>Key</span>
+              <span>Value</span>
+            </div>
+            {config.env.map((envVar, idx) => {
+              const [key, ...valueParts] = envVar.split('=');
+              return (
+                <div key={idx} className="env-row">
+                  <span className="env-key">{key}</span>
+                  <span className="env-value">{valueParts.join('=')}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {config.volumes && Object.keys(config.volumes).length > 0 && (
+        <div className="config-section">
+          <h4 className="config-section-title">{t('artifact.volumes')}</h4>
+          <div className="volumes-list">
+            {Object.keys(config.volumes).map((vol) => (
+              <div key={vol} className="volume-item">{vol}</div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {config.exposed_ports && Object.keys(config.exposed_ports).length > 0 && (
+        <div className="config-section">
+          <h4 className="config-section-title">{t('artifact.exposedPorts')}</h4>
+          <div className="ports-list">
+            {Object.keys(config.exposed_ports).map((port) => (
+              <span key={port} className="port-item">{port}</span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function LayersView({
   artifact,
   selectedLayer,
-  fsData,
-  expandedPaths,
-  filterName,
-  filterSize,
   onLayerSelect,
-  onToggleExpand,
-  onFilterNameChange,
-  onFilterSizeChange,
 }: {
   artifact: ArtifactResponse;
   selectedLayer: number;
-  fsData: FilesystemLayerResponse | null;
-  expandedPaths: ExpandedPaths;
-  filterName: string;
-  filterSize: string;
   onLayerSelect: (index: number) => void;
-  onToggleExpand: (path: string) => void;
-  onFilterNameChange: (value: string) => void;
-  onFilterSizeChange: (value: string) => void;
 }) {
   const { t } = useTranslation();
 
-  const formatBytes = (bytes: number): string => {
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-  };
-
-  const filteredNodes = fsData?.nodes.filter(node => {
-    if (filterName && !node.name.toLowerCase().includes(filterName.toLowerCase())) {
-      return false;
-    }
-    if (filterSize) {
-      const filterBytes = parseInt(filterSize) * 1024 * 1024;
-      if (node.size < filterBytes) return false;
-    }
-    return true;
-  }) || [];
+  const selectedLayerData = artifact.layers.find(l => l.index === selectedLayer);
 
   return (
     <div className="layers-view">
@@ -239,18 +356,21 @@ function LayersView({
           <h3>{t('artifact.layers')}</h3>
         </div>
         <div className="layers-list">
-          {artifact.layer_sizes.map((size, index) => (
+          {artifact.layers.map((layer) => (
             <div
-              key={index}
-              className={`layer-item ${selectedLayer === index + 1 ? 'selected' : ''}`}
-              onClick={() => onLayerSelect(index + 1)}
+              key={layer.index}
+              className={`layer-item ${selectedLayer === layer.index ? 'selected' : ''}`}
+              onClick={() => onLayerSelect(layer.index)}
             >
-              <div className="layer-index">Layer {index + 1}</div>
-              <div className="layer-size">{formatBytes(size)}</div>
+              <div className="layer-index">Layer {layer.index}</div>
+              <div className="layer-command" title={layer.command}>
+                {layer.command.length > 50 ? layer.command.substring(0, 50) + '...' : layer.command}
+              </div>
+              <div className="layer-size">{layer.size_human}</div>
               <div className="layer-bar">
                 <div
                   className="layer-bar-fill"
-                  style={{ width: `${(size / Math.max(...artifact.layer_sizes)) * 100}%` }}
+                  style={{ width: `${(layer.size / Math.max(...artifact.layer_sizes)) * 100}%` }}
                 />
               </div>
             </div>
@@ -269,75 +389,172 @@ function LayersView({
             <span className="summary-label">{t('artifact.totalSize')}</span>
             <span className="summary-value">{artifact.size_human}</span>
           </div>
-          <div className="summary-item">
-            <span className="summary-label">{t('artifact.overwrittenBytes')}</span>
-            <span className="summary-value">{artifact.overwritten_bytes ? formatBytes(artifact.overwritten_bytes) : '-'}</span>
-          </div>
         </div>
       </div>
 
       <div className="layers-right">
-        <div className="fs-filters">
-          <input
-            type="text"
-            placeholder={t('artifact.filterByName')}
-            value={filterName}
-            onChange={(e) => onFilterNameChange(e.target.value)}
-            className="filter-input"
-          />
-          <input
-            type="text"
-            placeholder={t('artifact.filterBySize')}
-            value={filterSize}
-            onChange={(e) => onFilterSizeChange(e.target.value)}
-            className="filter-input"
-          />
-        </div>
-        <div className="fs-tree">
-          {fsData ? (
-            <FsTree
-              nodes={filteredNodes}
-              expandedPaths={expandedPaths}
-              onToggleExpand={onToggleExpand}
-            />
-          ) : (
-            <div className="fs-loading">{t('common.loading')}</div>
-          )}
-        </div>
+        {selectedLayerData ? (
+          <div className="layer-details">
+            <h3>Layer {selectedLayerData.index}</h3>
+            <div className="detail-row">
+              <span className="detail-label">{t('artifact.size')}</span>
+              <span className="detail-value">{selectedLayerData.size_human}</span>
+            </div>
+            <div className="detail-row">
+              <span className="detail-label">{t('artifact.command')}</span>
+              <span className="detail-value command-full">{selectedLayerData.command}</span>
+            </div>
+            <div className="detail-row">
+              <span className="detail-label">Digest</span>
+              <span className="detail-value digest">{selectedLayerData.digest}</span>
+            </div>
+          </div>
+        ) : (
+          <div className="layer-details-empty">Select a layer to view details</div>
+        )}
       </div>
     </div>
   );
 }
 
-function FsTree({
-  nodes,
+function FilesystemView({
+  artifact,
+  selectedLayer,
+  fsData,
   expandedPaths,
+  filterName,
+  filterType,
+  onLayerSelect,
   onToggleExpand,
+  onFilterNameChange,
+  onFilterTypeChange,
 }: {
-  nodes: FilesystemLayerResponse['nodes'];
+  artifact: ArtifactResponse;
+  selectedLayer: number;
+  fsData: FilesystemLayerResponse | null;
   expandedPaths: ExpandedPaths;
+  filterName: string;
+  filterType: 'all' | 'file' | 'directory';
+  onLayerSelect: (index: number) => void;
   onToggleExpand: (path: string) => void;
+  onFilterNameChange: (value: string) => void;
+  onFilterTypeChange: (value: 'all' | 'file' | 'directory') => void;
 }) {
-  if (!nodes || nodes.length === 0) {
-    return <div className="fs-empty">No files</div>;
-  }
+  const { t } = useTranslation();
+
+  const filteredNodes = fsData?.nodes.filter(node => {
+    if (filterName && !node.name.toLowerCase().includes(filterName.toLowerCase())) {
+      return false;
+    }
+    if (filterType !== 'all' && node.type !== filterType) {
+      return false;
+    }
+    return true;
+  }) || [];
 
   return (
-    <div className="fs-tree-container">
-      {nodes.map((node, index) => (
-        <FsNode
-          key={`${node.path}-${index}`}
-          node={node}
-          depth={0}
-          expandedPaths={expandedPaths}
-          onToggleExpand={onToggleExpand}
+    <div className="filesystem-view">
+      <div className="fs-layer-selector">
+        <span className="fs-layer-label">{t('artifact.selectLayer')}:</span>
+        <div className="fs-layer-tabs">
+          {artifact.layers.map((layer) => (
+            <button
+              key={layer.index}
+              className={`fs-layer-tab ${selectedLayer === layer.index ? 'active' : ''}`}
+              onClick={() => onLayerSelect(layer.index)}
+            >
+              {layer.index}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="fs-filters">
+        <input
+          type="text"
+          placeholder={t('artifact.filterByName')}
+          value={filterName}
+          onChange={(e) => onFilterNameChange(e.target.value)}
+          className="filter-input"
         />
-      ))}
+        <select
+          value={filterType}
+          onChange={(e) => onFilterTypeChange(e.target.value as 'all' | 'file' | 'directory')}
+          className="filter-select"
+        >
+          <option value="all">{t('artifact.filterAll')}</option>
+          <option value="file">{t('artifact.filterFiles')}</option>
+          <option value="directory">{t('artifact.filterDirectories')}</option>
+        </select>
+      </div>
+
+      {fsData && (
+        <div className="fs-stats">
+          <span>{t('artifact.files')}: {fsData.total_files}</span>
+          <span>{t('artifact.directories')}: {fsData.total_directories}</span>
+          <span>{t('artifact.size')}: {fsData.total_size?.toLocaleString()}</span>
+        </div>
+      )}
+
+      <div className="fs-table-container">
+        {fsData ? (
+          <table className="fs-table">
+            <thead>
+              <tr>
+                <th className="col-icon"></th>
+                <th className="col-name">{t('artifact.name')}</th>
+                <th className="col-mode">{t('artifact.mode')}</th>
+                <th className="col-uidgid">UID:GID</th>
+                <th className="col-size">{t('artifact.size')}</th>
+                <th className="col-change">{t('artifact.change')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <FsTableRows
+                nodes={filteredNodes}
+                depth={0}
+                expandedPaths={expandedPaths}
+                onToggleExpand={onToggleExpand}
+              />
+            </tbody>
+          </table>
+        ) : (
+          <div className="fs-loading">{t('common.loading')}</div>
+        )}
+      </div>
     </div>
   );
 }
 
-function FsNode({
+function FsTableRows({
+  nodes,
+  depth,
+  expandedPaths,
+  onToggleExpand,
+}: {
+  nodes: FilesystemLayerResponse['nodes'];
+  depth: number;
+  expandedPaths: ExpandedPaths;
+  onToggleExpand: (path: string) => void;
+}) {
+  if (!nodes || nodes.length === 0) return null;
+
+  return (
+    <>
+      {nodes.map((node, index) => (
+        <FsTableRow
+          key={`${node.path}-${index}`}
+          node={node}
+          depth={depth}
+          expandedPaths={expandedPaths}
+          onToggleExpand={onToggleExpand}
+        />
+      ))}
+    </>
+  );
+}
+
+function FsTableRow({
   node,
   depth,
   expandedPaths,
@@ -350,6 +567,7 @@ function FsNode({
 }) {
   const isExpanded = expandedPaths[node.path];
   const isDirectory = node.type === 'directory';
+  const isSymlink = node.type === 'symlink';
 
   const getChangeTypeClass = (changeType: string) => {
     switch (changeType) {
@@ -360,132 +578,53 @@ function FsNode({
     }
   };
 
-  return (
-    <div className="fs-node-wrapper">
-      <div
-        className={`fs-node ${node.type} ${getChangeTypeClass(node.change_type)}`}
-        style={{ paddingLeft: `${depth * 20}px` }}
-        onClick={() => isDirectory && onToggleExpand(node.path)}
-      >
-        <div className="fs-node-expand">
-          {isDirectory && (
-            <span className={`expand-icon ${isExpanded ? 'expanded' : ''}`}>
-              ▶
-            </span>
-          )}
-        </div>
-        <div className="fs-node-icon">
-          {isDirectory ? (isExpanded ? '📂' : '📁') : '📄'}
-        </div>
-        <div className="fs-node-name">{node.name}</div>
-        <div className="fs-node-size">{node.size_human}</div>
-        <div className={`fs-node-change ${getChangeTypeClass(node.change_type)}`}>
-          {node.change_type}
-        </div>
-      </div>
-      {isDirectory && isExpanded && node.children && (
-        <div className="fs-children">
-          {node.children.map((child, index) => (
-            <FsNode
-              key={`${child.path}-${index}`}
-              node={child}
-              depth={depth + 1}
-              expandedPaths={expandedPaths}
-              onToggleExpand={onToggleExpand}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ConfigurationView({ artifact }: { artifact: ArtifactResponse }) {
-  const [openSection, setOpenSection] = useState<string | null>('config');
-
-  const toggleSection = (section: string) => {
-    setOpenSection(openSection === section ? null : section);
+  const formatMode = (mode?: number): string => {
+    if (mode === undefined) return '-';
+    return mode.toString();
   };
 
-  const configItems = [
-    { label: 'Repository', value: artifact.repository },
-    { label: 'Tag', value: artifact.tag },
-    { label: 'Architecture', value: artifact.architecture },
-    { label: 'OS', value: artifact.os },
-    { label: 'OS Version', value: artifact.os_version || '-' },
-    { label: 'Size', value: artifact.size_human },
-    { label: 'Layer Count', value: artifact.layer_count },
-    { label: 'Digest', value: artifact.digest },
-  ];
+  const formatUidGid = (uid?: number, gid?: number): string => {
+    if (uid === undefined || gid === undefined) return '-';
+    return `${uid}:${gid}`;
+  };
 
   return (
-    <div className="configuration-view">
-      <div className="config-table">
-        <div className="table-header">
-          <div className="cell">Property</div>
-          <div className="cell">Value</div>
-        </div>
-        <div className="table-body">
-          {configItems.map((item) => (
-            <div key={item.label} className="table-row">
-              <div className="cell label-cell">{item.label}</div>
-              <div className="cell value-cell">{item.value}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="accordion-section">
-        <button
-          className={`accordion-header ${openSection === 'config' ? 'open' : ''}`}
-          onClick={() => toggleSection('config')}
-        >
-          <span className="accordion-icon">{openSection === 'config' ? '▼' : '▶'}</span>
-          Config
-        </button>
-        {openSection === 'config' && (
-          <div className="accordion-content">
-            <pre className="json-content">
-              {JSON.stringify(artifact.config, null, 2)}
-            </pre>
-          </div>
-        )}
-      </div>
-
-      <div className="accordion-section">
-        <button
-          className={`accordion-header ${openSection === 'annotations' ? 'open' : ''}`}
-          onClick={() => toggleSection('annotations')}
-        >
-          <span className="accordion-icon">{openSection === 'annotations' ? '▼' : '▶'}</span>
-          Annotations
-        </button>
-        {openSection === 'annotations' && (
-          <div className="accordion-content">
-            <pre className="json-content">
-              {JSON.stringify(artifact.annotations, null, 2)}
-            </pre>
-          </div>
-        )}
-      </div>
-
-      <div className="accordion-section">
-        <button
-          className={`accordion-header ${openSection === 'subject' ? 'open' : ''}`}
-          onClick={() => toggleSection('subject')}
-        >
-          <span className="accordion-icon">{openSection === 'subject' ? '▼' : '▶'}</span>
-          Subject
-        </button>
-        {openSection === 'subject' && (
-          <div className="accordion-content">
-            <pre className="json-content">
-              {artifact.subject || 'No subject'}
-            </pre>
-          </div>
-        )}
-      </div>
-    </div>
+    <>
+      <tr className={`fs-row ${getChangeTypeClass(node.change_type)}`}>
+        <td className="col-icon">
+          {isDirectory ? (
+            <span className="fs-expand-icon" onClick={() => onToggleExpand(node.path)}>
+              {isExpanded ? '▼' : '▶'}
+            </span>
+          ) : null}
+        </td>
+        <td className="col-name">
+          <span className="fs-icon">
+            {isSymlink ? '🔗' : isDirectory ? (isExpanded ? '📂' : '📁') : '📄'}
+          </span>
+          <span className="fs-name">{node.name}</span>
+          {isSymlink && node.linkname && (
+            <span className="fs-linkname"> → {node.linkname}</span>
+          )}
+        </td>
+        <td className="col-mode">{formatMode(node.mode)}</td>
+        <td className="col-uidgid">{formatUidGid(node.uid, node.gid)}</td>
+        <td className="col-size">{node.size_human}</td>
+        <td className="col-change">
+          <span className={`change-badge ${getChangeTypeClass(node.change_type)}`}>
+            {node.change_type}
+          </span>
+        </td>
+      </tr>
+      {isDirectory && isExpanded && node.children && (
+        <FsTableRows
+          nodes={node.children}
+          depth={depth + 1}
+          expandedPaths={expandedPaths}
+          onToggleExpand={onToggleExpand}
+        />
+      )}
+    </>
   );
 }
 
@@ -524,11 +663,15 @@ function AnalyticsView({
                   fillOpacity={0.6}
                 />
                 <Tooltip
-                  formatter={(value) => {
+                  formatter={(value, _name, props) => {
                     const numValue = typeof value === 'number' ? value : 0;
-                    return [`${numValue.toFixed(1)}%`, 'Percentage'];
+                    const layer = props?.payload;
+                    if (!layer) return [`${numValue.toFixed(1)}%`, 'Size'];
+                    return [
+                      `${numValue.toFixed(1)}% (${formatBytes(layer.size)})`,
+                      `Layer ${layer.index}: ${layer.command}`
+                    ];
                   }}
-                  labelFormatter={(index) => `Layer ${index}`}
                 />
               </RadarChart>
             </ResponsiveContainer>
@@ -536,6 +679,9 @@ function AnalyticsView({
               {layerStats.layers.map((layer) => (
                 <div key={layer.index} className="legend-item">
                   <span>Layer {layer.index}: {formatBytes(layer.size)} ({layer.percent.toFixed(1)}%)</span>
+                  <span className="legend-command" title={layer.command}>
+                    {layer.command.length > 60 ? layer.command.substring(0, 60) + '...' : layer.command}
+                  </span>
                 </div>
               ))}
             </div>
@@ -553,6 +699,8 @@ function AnalyticsView({
               <thead>
                 <tr>
                   <th>Layer</th>
+                  <th>Size</th>
+                  <th>Command</th>
                   {layersUsage.tags.map((tag) => (
                     <th key={tag}>{tag}</th>
                   ))}
@@ -561,9 +709,10 @@ function AnalyticsView({
               <tbody>
                 {layersUsage.layers.map((layer) => (
                   <tr key={layer.index}>
-                    <td className="layer-cell">
-                      Layer {layer.index}
-                      <span className="layer-size">{formatBytes(layer.size)}</span>
+                    <td className="layer-cell">Layer {layer.index}</td>
+                    <td className="size-cell">{formatBytes(layer.size)}</td>
+                    <td className="command-cell" title={layer.command}>
+                      {layer.command.length > 40 ? layer.command.substring(0, 40) + '...' : layer.command}
                     </td>
                     {layersUsage.tags.map((tag) => (
                       <td key={tag} className="usage-cell">
