@@ -134,6 +134,7 @@ export interface FilesystemLayerNode {
   size: number;
   size_human: string;
   mode?: number;
+  mode_string?: string;
   uid?: number;
   gid?: number;
   linkname?: string;

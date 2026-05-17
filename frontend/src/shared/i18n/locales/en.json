@@ -43,7 +43,9 @@
     "directories": "Dirs",
     "name": "Name",
     "mode": "Mode",
-    "change": "Change"
+    "change": "Change",
+    "full": "Full",
+    "diff": "Changes"
   },
   "common": {
     "loading": "Loading...",

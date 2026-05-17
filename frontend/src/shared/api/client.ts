@@ -104,6 +104,7 @@ export const api = {
       layer?: number,
       filter?: string,
       type?: string,
+      mode?: 'full' | 'diff',
       page = 1,
       pageSize = 50,
     ) => {
@@ -111,6 +112,7 @@ export const api = {
       if (layer) params.set("layer", String(layer));
       if (filter) params.set("filter", filter);
       if (type) params.set("type", type);
+      if (mode) params.set("mode", mode);
       params.set("page", String(page));
       params.set("page_size", String(pageSize));
       return request<FilesystemLayerResponse>(
