@@ -6,6 +6,7 @@ type TreeNode struct {
 	Type       string      `json:"type"`
 	Size       int64       `json:"size"`
 	Mode       int64       `json:"mode"`
+	ModeString string      `json:"mode_string"`
 	Uid        int         `json:"uid"`
 	Gid        int         `json:"gid"`
 	Linkname   string      `json:"linkname,omitempty"`

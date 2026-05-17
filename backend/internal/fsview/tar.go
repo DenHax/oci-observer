@@ -102,16 +102,17 @@ func BuildFileTree(files []FileInfo) []*TreeNode {
 		normalizedPath := normalizePath(f.Path)
 		level := calculateLevel(normalizedPath)
 		node := &TreeNode{
-			Name:     getBaseName(f.Path),
-			Path:     normalizedPath,
-			Type:     f.Type,
-			Size:     f.Size,
-			Mode:     f.Mode,
-			Uid:      f.Uid,
-			Gid:      f.Gid,
-			Linkname: f.Linkname,
-			Level:    level,
-			Children: []*TreeNode{},
+			Name:       getBaseName(f.Path),
+			Path:       normalizedPath,
+			Type:       f.Type,
+			Size:       f.Size,
+			Mode:       f.Mode,
+			ModeString: FormatMode(f.Mode, f.Type),
+			Uid:        f.Uid,
+			Gid:        f.Gid,
+			Linkname:   f.Linkname,
+			Level:      level,
+			Children:   []*TreeNode{},
 		}
 		nodeMap[normalizedPath] = node
 
@@ -143,6 +144,52 @@ func MergeFiles(files []FileInfo) []FileInfo {
 		}
 	}
 
+	return result
+}
+
+func FormatMode(mode int64, fileType string) string {
+	perms := mode & 0777
+
+	var fileChar string
+	switch fileType {
+	case FileTypeDirectory:
+		fileChar = "d"
+	case FileTypeSymlink:
+		fileChar = "l"
+	case "device":
+		if mode&0060000 != 0 {
+			fileChar = "c"
+		} else {
+			fileChar = "b"
+		}
+	default:
+		fileChar = "-"
+	}
+
+	owner := formatPermissionBits(int(perms >> 6))
+	group := formatPermissionBits(int((perms >> 3) & 07))
+	other := formatPermissionBits(int(perms & 07))
+
+	return fileChar + owner + group + other
+}
+
+func formatPermissionBits(bits int) string {
+	var result string
+	if bits&4 != 0 {
+		result += "r"
+	} else {
+		result += "-"
+	}
+	if bits&2 != 0 {
+		result += "w"
+	} else {
+		result += "-"
+	}
+	if bits&1 != 0 {
+		result += "x"
+	} else {
+		result += "-"
+	}
 	return result
 }
 

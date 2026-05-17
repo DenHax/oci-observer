@@ -140,6 +140,7 @@ func convertFSNodes(nodes []*fsview.TreeNode) []*tree.FSNode {
 			Type:       n.Type,
 			Size:       n.Size,
 			Mode:       n.Mode,
+			ModeString: n.ModeString,
 			Uid:        n.Uid,
 			Gid:        n.Gid,
 			Linkname:   n.Linkname,

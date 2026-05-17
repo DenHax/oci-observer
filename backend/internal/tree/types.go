@@ -133,6 +133,7 @@ type FSNode struct {
 	Type       string   `json:"type"`
 	Size       int64    `json:"size"`
 	Mode       int64    `json:"mode,omitempty"`
+	ModeString string   `json:"mode_string,omitempty"`
 	Uid        int      `json:"uid"`
 	Gid        int      `json:"gid"`
 	Linkname   string   `json:"linkname,omitempty"`
