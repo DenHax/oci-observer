@@ -128,13 +128,16 @@ type FSResult struct {
 }
 
 type FSNode struct {
-	Name        string   `json:"name"`
-	Path        string   `json:"path"`
-	Type        string   `json:"type"`
-	Size        int64    `json:"size"`
-	Mode        int64    `json:"mode,omitempty"`
-	ChangeType  string   `json:"change_type,omitempty"`
-	Children    []*FSNode `json:"children,omitempty"`
+	Name       string   `json:"name"`
+	Path       string   `json:"path"`
+	Type       string   `json:"type"`
+	Size       int64    `json:"size"`
+	Mode       int64    `json:"mode,omitempty"`
+	Uid        int      `json:"uid"`
+	Gid        int      `json:"gid"`
+	Linkname   string   `json:"linkname,omitempty"`
+	ChangeType string   `json:"change_type,omitempty"`
+	Children   []*FSNode `json:"children,omitempty"`
 }
 
 type FileContentResult struct {

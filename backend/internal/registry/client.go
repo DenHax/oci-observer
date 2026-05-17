@@ -24,6 +24,17 @@ type ImageInfo struct {
 	OSVersion    string      `json:"os_version,omitempty"`
 	Layers       []LayerInfo `json:"layers"`
 	TotalSize    int64       `json:"total_size"`
+	Config      *ImageConfig `json:"config,omitempty"`
+}
+
+type ImageConfig struct {
+	Cmd         []string          `json:"cmd,omitempty"`
+	Entrypoint  []string          `json:"entrypoint,omitempty"`
+	Env         []string          `json:"env,omitempty"`
+	Volumes     map[string]struct{} `json:"volumes,omitempty"`
+	WorkingDir  string            `json:"working_dir,omitempty"`
+	User        string            `json:"user,omitempty"`
+	ExposedPorts map[string]struct{} `json:"exposed_ports,omitempty"`
 }
 
 type ManifestInfo struct {
@@ -245,12 +256,21 @@ func (c *registryClient) GetImageLayers(ctx context.Context, repo, tag, platform
 		return nil, fmt.Errorf("failed to get config file: %w", err)
 	}
 
-	imageInfo := &ImageInfo{
+imageInfo := &ImageInfo{
 		Architecture: configFile.Architecture,
 		OS:           configFile.OS,
 		OSVersion:    configFile.OSVersion,
 		Layers:       make([]LayerInfo, 0, len(layers)),
 		TotalSize:    0,
+		Config: &ImageConfig{
+			Cmd:         configFile.Config.Cmd,
+			Entrypoint:  configFile.Config.Entrypoint,
+			Env:         configFile.Config.Env,
+			Volumes:     configFile.Config.Volumes,
+			WorkingDir:  configFile.Config.WorkingDir,
+			User:        configFile.Config.User,
+			ExposedPorts: configFile.Config.ExposedPorts,
+		},
 	}
 
 	for i, layer := range layers {
@@ -329,6 +349,15 @@ func (c *registryClient) GetLayersByManifestDigest(ctx context.Context, repo, ta
 		OSVersion:    configFile.OSVersion,
 		Layers:       make([]LayerInfo, 0, len(layers)),
 		TotalSize:    0,
+		Config: &ImageConfig{
+			Cmd:         configFile.Config.Cmd,
+			Entrypoint:  configFile.Config.Entrypoint,
+			Env:         configFile.Config.Env,
+			Volumes:     configFile.Config.Volumes,
+			WorkingDir:  configFile.Config.WorkingDir,
+			User:        configFile.Config.User,
+			ExposedPorts: configFile.Config.ExposedPorts,
+		},
 	}
 
 	for i, layer := range layers {

@@ -43,15 +43,23 @@ func (s *ArtifactService) GetArtifact(ctx context.Context, client registry.Regis
 
 	manData, _ := os.ReadFile(manPath)
 	var man struct {
-		Config      json.RawMessage   `json:"config"`
 		Annotations map[string]string `json:"annotations"`
 		Subject     string             `json:"subject"`
 	}
 	json.Unmarshal(manData, &man)
 
 	var config map[string]interface{}
-	if len(man.Config) > 0 {
-		json.Unmarshal(man.Config, &config)
+	if imageInfo.Config != nil {
+		cfg := imageInfo.Config
+		config = map[string]interface{}{
+			"cmd":          cfg.Cmd,
+			"entrypoint":   cfg.Entrypoint,
+			"env":          cfg.Env,
+			"volumes":      cfg.Volumes,
+			"working_dir":  cfg.WorkingDir,
+			"user":         cfg.User,
+			"exposed_ports": cfg.ExposedPorts,
+		}
 	}
 
 	allTags, _ := client.GetTags(ctx, repo)
@@ -132,6 +140,9 @@ func convertFSNodes(nodes []*fsview.TreeNode) []*tree.FSNode {
 			Type:       n.Type,
 			Size:       n.Size,
 			Mode:       n.Mode,
+			Uid:        n.Uid,
+			Gid:        n.Gid,
+			Linkname:   n.Linkname,
 			ChangeType: n.ChangeType,
 			Children:   convertFSNodes(n.Children),
 		}

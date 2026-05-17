@@ -96,6 +96,7 @@ func BuildFileTree(files []FileInfo) []*TreeNode {
 			Mode:     f.Mode,
 			Uid:      f.Uid,
 			Gid:      f.Gid,
+			Linkname: f.Linkname,
 			Level:    level,
 			Children: []*TreeNode{},
 		}

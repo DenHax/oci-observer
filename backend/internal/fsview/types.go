@@ -8,6 +8,7 @@ type TreeNode struct {
 	Mode       int64       `json:"mode"`
 	Uid        int         `json:"uid"`
 	Gid        int         `json:"gid"`
+	Linkname   string      `json:"linkname,omitempty"`
 	Level      int         `json:"level"`
 	ChangeType string      `json:"change_type,omitempty"`
 	Children   []*TreeNode `json:"children,omitempty"`
