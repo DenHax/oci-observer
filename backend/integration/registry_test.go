@@ -555,3 +555,106 @@ func TestSessionStore(t *testing.T) {
 		t.Error("Expected error when getting deleted session")
 	}
 }
+
+func collectFSNodes(nodes []interface{}) map[string]string {
+	result := make(map[string]string)
+	for _, n := range nodes {
+		nodeMap, ok := n.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		path, _ := nodeMap["path"].(string)
+		changeType, _ := nodeMap["change_type"].(string)
+		if path != "" && changeType != "" {
+			result[path] = changeType
+		}
+		children, _ := nodeMap["children"].([]interface{})
+		if len(children) > 0 {
+			childResults := collectFSNodes(children)
+			for k, v := range childResults {
+				result[k] = v
+			}
+		}
+	}
+	return result
+}
+
+func TestFullDiffChangeTypeMatch(t *testing.T) {
+	server := setupTestServer(t)
+	defer server.Close()
+
+	sessionID := login(t, server)
+
+	testCases := []struct {
+		repo     string
+		tag      string
+		layer    int
+		maxAdded int
+	}{
+		{"traefik", "v3.6.7", 4, 5},
+		{"traefik", "v3.6.7", 3, 10},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.repo+":"+tc.tag+" layer "+string(rune('0'+tc.layer)), func(t *testing.T) {
+			fullURL := server.URL + "/api/v1/artifact/" + tc.repo + "/" + tc.tag + "/fs?layer=" + string(rune('0'+tc.layer)) + "&mode=full"
+			diffURL := server.URL + "/api/v1/artifact/" + tc.repo + "/" + tc.tag + "/fs?layer=" + string(rune('0'+tc.layer)) + "&mode=diff"
+
+			fullReq, _ := http.NewRequest("GET", fullURL, nil)
+			fullReq.Header.Set("X-Session-ID", sessionID)
+			fullResp, err := http.DefaultClient.Do(fullReq)
+			if err != nil {
+				t.Fatalf("Failed to get full: %v", err)
+			}
+			defer fullResp.Body.Close()
+
+			var fullResult map[string]interface{}
+			if err := json.NewDecoder(fullResp.Body).Decode(&fullResult); err != nil {
+				t.Fatalf("Failed to decode full response: %v", err)
+			}
+
+			diffReq, _ := http.NewRequest("GET", diffURL, nil)
+			diffReq.Header.Set("X-Session-ID", sessionID)
+			diffResp, err := http.DefaultClient.Do(diffReq)
+			if err != nil {
+				t.Fatalf("Failed to get diff: %v", err)
+			}
+			defer diffResp.Body.Close()
+
+			var diffResult map[string]interface{}
+			if err := json.NewDecoder(diffResp.Body).Decode(&diffResult); err != nil {
+				t.Fatalf("Failed to decode diff response: %v", err)
+			}
+
+			fullNodes, _ := fullResult["nodes"].([]interface{})
+			diffNodes, _ := diffResult["nodes"].([]interface{})
+
+			fullChangeTypes := collectFSNodes(fullNodes)
+			diffChangeTypes := collectFSNodes(diffNodes)
+
+			if len(diffChangeTypes) > tc.maxAdded {
+				t.Logf("Diff has %d changes, expected max %d", len(diffChangeTypes), tc.maxAdded)
+			}
+
+			for path, diffType := range diffChangeTypes {
+				if fullType, exists := fullChangeTypes[path]; !exists {
+					t.Errorf("Path %s has change_type in diff but not in full", path)
+				} else if fullType != diffType {
+					t.Errorf("Path %s: diff=%s, full=%s", path, diffType, fullType)
+				}
+			}
+
+			for path, fullType := range fullChangeTypes {
+				if fullType == "added" || fullType == "modified" || fullType == "removed" {
+					if diffType, exists := diffChangeTypes[path]; !exists {
+						t.Errorf("Path %s has change_type in full but not in diff", path)
+					} else if diffType != fullType {
+						t.Errorf("Path %s: full=%s, diff=%s", path, fullType, diffType)
+					}
+				}
+			}
+
+			t.Logf("Full has %d changed files, diff has %d changed files", len(fullChangeTypes), len(diffChangeTypes))
+		})
+	}
+}
