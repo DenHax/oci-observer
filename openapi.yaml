@@ -121,6 +121,13 @@ paths:
           schema:
             type: integer
             default: 50
+        - name: mode
+          in: query
+          description: "Response mode: full (complete snapshot) or diff (change_type)"
+          schema:
+            type: string
+            enum: [full, diff]
+            default: full
       responses:
         '200':
           content:
@@ -382,6 +389,27 @@ components:
           type: integer
         config:
           type: object
+          properties:
+            cmd:
+              type: array
+              items:
+                type: string
+            entrypoint:
+              type: array
+              items:
+                type: string
+            env:
+              type: array
+              items:
+                type: string
+            volumes:
+              type: object
+            working_dir:
+              type: string
+            user:
+              type: string
+            exposed_ports:
+              type: object
         annotations:
           type: object
         subject:
@@ -406,13 +434,24 @@ components:
           type: string
         type:
           type: string
-          enum: [file, directory]
+          enum: [file, directory, symlink]
         path:
           type: string
         size:
           type: integer
         mode:
           type: integer
+        mode_string:
+          type: string
+          description: "Human-readable permissions (e.g., drwxr-xr-x, -rw-r--r--)"
+        uid:
+          type: integer
+          description: User ID of the file owner
+        gid:
+          type: integer
+          description: Group ID of the file owner
+        linkname:
+          type: string
         change_type:
           type: string
           enum: [added, modified, removed]
