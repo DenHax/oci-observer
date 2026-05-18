@@ -200,3 +200,28 @@ func TestIsTextFile(t *testing.T) {
 		}
 	}
 }
+
+func TestFormatMode(t *testing.T) {
+	tests := []struct {
+		mode     int64
+		fileType string
+		expected string
+	}{
+		{493, "directory", "drwxr-xr-x"},
+		{420, "file", "-rw-r--r--"},
+		{511, "file", "-rwxrwxrwx"},
+		{448, "directory", "drwx------"},
+		{1023, "directory", "drwxrwxrwx"},
+		{493, "file", "-rwxr-xr-x"},
+		{420, "directory", "drw-r--r--"},
+		{493, "symlink", "lrwxr-xr-x"},
+		{420, "device", "brw-r--r--"},
+	}
+
+	for _, tt := range tests {
+		result := FormatMode(tt.mode, tt.fileType)
+		if result != tt.expected {
+			t.Errorf("FormatMode(%d, %s) = %q, want %q", tt.mode, tt.fileType, result, tt.expected)
+		}
+	}
+}

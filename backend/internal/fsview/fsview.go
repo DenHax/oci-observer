@@ -53,9 +53,13 @@ func (f *FSView) GetFilesystem(ctx context.Context, repo, tag string, layerIndex
 		nodes = BuildFileTree(files)
 
 		if layerIndex > 1 {
-			prevLayer := layers[layerIndex-2]
-			prevBlobPath := f.cache.GetLayerBlobPath(prevLayer.LayerDigest)
-			previousFiles, _ := ExtractFilesFromFile(prevBlobPath)
+			var previousFiles []FileInfo
+			for i := 0; i < layerIndex-1; i++ {
+				layer := layers[i]
+				blobPath := f.cache.GetLayerBlobPath(layer.LayerDigest)
+				layerFiles, _ := ExtractFilesFromFile(blobPath)
+				previousFiles = append(previousFiles, layerFiles...)
+			}
 			previousFiles = MergeFiles(previousFiles)
 			diff := ComputeDiff(previousFiles, files)
 			ApplyChangeType(nodes, diff)
