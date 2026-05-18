@@ -91,6 +91,25 @@ Interface details and components are described in `frontend/AGENT.md`.
 
 ---
 
+## 6. Инфраструктура
+
+### Deployment
+- **Тип**: podman-compose
+- **URL веб-интерфейса**: https://api.dhlaptop.duckdns.org
+- **URL API**: https://api.dhlaptop.duckdns.org/api/v1
+
+### Registry
+- **Тестовое registry**: zot.dhlaptop.duckdns.org
+- **Логин**: admin
+- **Пароль**: admin
+
+### Основное registry
+- **URL**: zot.denhax.ru
+- **Логин**: admin
+- **Пароль**: admin
+
+---
+
 ## 5. Build, Lint, and Test Commands
 
 ### 5.1. Backend (Go)
