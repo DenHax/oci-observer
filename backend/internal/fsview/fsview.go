@@ -65,22 +65,30 @@ func (f *FSView) GetFilesystem(ctx context.Context, repo, tag string, layerIndex
 			ApplyChangeType(nodes, diff)
 		}
 	} else {
-		blobPath := f.cache.GetLayerBlobPath(currentLayer.LayerDigest)
-		files, err = ExtractFilesFromFile(blobPath)
-		if err != nil {
-			return nil, fmt.Errorf("failed to extract files from tar: %w", err)
+		for i := 0; i < layerIndex; i++ {
+			layer := layers[i]
+			blobPath := f.cache.GetLayerBlobPath(layer.LayerDigest)
+			layerFiles, err := ExtractFilesFromFile(blobPath)
+			if err != nil {
+				return nil, fmt.Errorf("failed to extract files from layer %d: %w", i+1, err)
+			}
+			files = append(files, layerFiles...)
 		}
-
+		files = MergeFiles(files)
 		nodes = BuildFileTree(files)
 
-		var previousFiles []FileInfo
 		if layerIndex > 1 {
-			prevLayer := layers[layerIndex-2]
-			prevBlobPath := f.cache.GetLayerBlobPath(prevLayer.LayerDigest)
-			previousFiles, _ = ExtractFilesFromFile(prevBlobPath)
+			var previousFiles []FileInfo
+			for i := 0; i < layerIndex-1; i++ {
+				layer := layers[i]
+				blobPath := f.cache.GetLayerBlobPath(layer.LayerDigest)
+				layerFiles, _ := ExtractFilesFromFile(blobPath)
+				previousFiles = append(previousFiles, layerFiles...)
+			}
+			previousFiles = MergeFiles(previousFiles)
+			diff := ComputeDiff(previousFiles, files)
+			ApplyChangeType(nodes, diff)
 		}
-		diff := ComputeDiff(previousFiles, files)
-		ApplyChangeType(nodes, diff)
 	}
 
 	if filter != "" || fileType != "" {

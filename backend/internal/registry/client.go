@@ -360,17 +360,25 @@ func (c *registryClient) GetLayersByManifestDigest(ctx context.Context, repo, ta
 		},
 	}
 
-	for i, layer := range layers {
-		layerDigest, _ := layer.Digest()
-		layerSize, _ := layer.Size()
+	layerIndex := 0
+	for _, h := range configFile.History {
+		if h.EmptyLayer {
+			continue
+		}
 
-		command := ""
-		if configFile.History != nil && i < len(configFile.History) {
-			command = configFile.History[i].CreatedBy
+		command := h.CreatedBy
+
+		var layerSize int64
+		var layerDigest string
+		if layerIndex < len(layers) {
+			layerSize, _ = layers[layerIndex].Size()
+			digest, _ := layers[layerIndex].Digest()
+			layerDigest = digest.String()
+			layerIndex++
 		}
 
 		layerInfo := LayerInfo{
-			Digest:  layerDigest.String(),
+			Digest:  layerDigest,
 			Size:    layerSize,
 			Command: command,
 		}
@@ -433,17 +441,25 @@ func (c *registryClient) GetLayersByDigest(ctx context.Context, registry, repo, 
 		TotalSize:    0,
 	}
 
-	for i, layer := range layers {
-		layerDigest, _ := layer.Digest()
-		layerSize, _ := layer.Size()
+	layerIndex := 0
+	for _, h := range configFile.History {
+		if h.EmptyLayer {
+			continue
+		}
 
-		command := ""
-		if configFile.History != nil && i < len(configFile.History) {
-			command = configFile.History[i].CreatedBy
+		command := h.CreatedBy
+
+		var layerSize int64
+		var layerDigest string
+		if layerIndex < len(layers) {
+			layerSize, _ = layers[layerIndex].Size()
+			digest, _ := layers[layerIndex].Digest()
+			layerDigest = digest.String()
+			layerIndex++
 		}
 
 		layerInfo := LayerInfo{
-			Digest:  layerDigest.String(),
+			Digest:  layerDigest,
 			Size:    layerSize,
 			Command: command,
 		}
