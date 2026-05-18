@@ -66,7 +66,7 @@ func formatSize(size int64) string {
 func (s *registryService) GetLayers(ctx context.Context, client registry.RegistryClient, params tree.LayersByDigestParams) (*tree.LayersResult, error) {
 	s.logger.WithContext(ctx).Infof("Service: Getting layers for digest: %s, platform: %s", params.Digest, params.Platform)
 
-	imageInfo, manifestInfo, err := client.GetLayersByDigest(ctx, "", params.Repo, params.Digest)
+	imageInfo, manifestInfo, err := client.GetLayersByDigest(ctx, "", params.Repo, params.Digest, true)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get layers: %w", err)
 	}

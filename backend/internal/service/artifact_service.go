@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/sirupsen/logrus"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/types"
 
@@ -21,17 +22,19 @@ import (
 type ArtifactService struct {
 	cache  *cache.Cache
 	fsview *fsview.FSView
+	logger *logrus.Logger
 }
 
-func NewArtifactService(c *cache.Cache) *ArtifactService {
+func NewArtifactService(c *cache.Cache, logger *logrus.Logger) *ArtifactService {
 	return &ArtifactService{
 		cache:  c,
 		fsview: fsview.NewFSView(c),
+		logger: logger,
 	}
 }
 
 func (s *ArtifactService) GetArtifact(ctx context.Context, client registry.RegistryClient, repo, tag, platform string) (*tree.ArtifactResult, error) {
-	imageInfo, manifestInfo, err := client.GetLayersByManifestDigest(ctx, repo, tag, platform)
+	imageInfo, manifestInfo, err := client.GetLayersByManifestDigest(ctx, repo, tag, platform, true)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get image: %w", err)
 	}
@@ -188,7 +191,7 @@ func (s *ArtifactService) GetLayersUsage(ctx context.Context, client registry.Re
 	layerMap := make(map[string]*layerInfo)
 
 	for _, tag := range tags {
-		imageInfo, _, err := client.GetLayersByManifestDigest(ctx, repo, tag, "")
+		imageInfo, _, err := client.GetLayersByManifestDigest(ctx, repo, tag, "", true)
 		if err != nil {
 			continue
 		}
@@ -231,28 +234,98 @@ func (s *ArtifactService) GetLayersUsage(ctx context.Context, client registry.Re
 	}, nil
 }
 
+func isEmptyLayer(command string) bool {
+	upperCmd := strings.ToUpper(command)
+	emptyPrefixes := []string{
+		"ENV ",
+		"CMD ",
+		"USER ",
+		"ARG ",
+		"LABEL ",
+		"VOLUME ",
+		"EXPOSE ",
+		"WORKDIR ",
+		"HEALTHCHECK ",
+		"MAINTAINER ",
+		"ONBUILD ",
+		"STOPSIGNAL ",
+		"SHELL ",
+		"ENTRYPOINT ",
+	}
+	for _, prefix := range emptyPrefixes {
+		if strings.HasPrefix(upperCmd, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *ArtifactService) GetLayerStats(ctx context.Context, client registry.RegistryClient, repo, tag string) (*tree.LayerStatsResult, error) {
-	stats, totalSize, err := s.fsview.GetLayerStats(ctx, repo, tag)
+	imageInfo, _, err := client.GetLayersByManifestDigest(ctx, repo, tag, "", true)
 	if err != nil {
 		return nil, err
 	}
 
-	imageInfo, _, err := client.GetLayersByManifestDigest(ctx, repo, tag, "")
+	cachedLayers, err := s.cache.GetImageLayers(ctx, repo, tag)
 	if err != nil {
 		return nil, err
 	}
 
-	items := make([]tree.LayerStatItem, len(stats))
-	for i, st := range stats {
-		command := ""
-		if i < len(imageInfo.Layers) {
-			command = imageInfo.Layers[i].Command
+	if len(cachedLayers) == 0 {
+		if err := s.EnsureAndIndexImage(ctx, client, repo, tag, ""); err != nil {
+			return nil, fmt.Errorf("failed to index image: %w", err)
+		}
+		cachedLayers, err = s.cache.GetImageLayers(ctx, repo, tag)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	digestMap := make(map[int]string)
+	for _, l := range cachedLayers {
+		digestMap[l.LayerOrder] = l.LayerDigest
+	}
+
+	var totalSize int64
+	for _, layer := range imageInfo.Layers {
+		if !isEmptyLayer(layer.Command) {
+			totalSize += layer.Size
+		}
+	}
+
+	items := make([]tree.LayerStatItem, len(imageInfo.Layers))
+	for i, layer := range imageInfo.Layers {
+		isEmpty := isEmptyLayer(layer.Command)
+
+		var digest string
+		var size int64
+
+		if isEmpty {
+			digest = "empty"
+			size = 0
+		} else {
+			digest = layer.Digest
+			if digest == "" {
+				if cached, ok := digestMap[i+1]; ok && cached != "" {
+					digest = cached
+				}
+			}
+			if digest == "" {
+				digest = "empty"
+			}
+			size = layer.Size
+		}
+
+		percent := 0.0
+		if totalSize > 0 {
+			percent = float64(size) * 100 / float64(totalSize)
 		}
 		items[i] = tree.LayerStatItem{
-			Index:   st.Index,
-			Size:    st.Size,
-			Percent: st.Percent,
-			Command: command,
+			Index:   i + 1,
+			Size:    size,
+			Digest:  digest,
+			Percent: percent,
+			Command: layer.Command,
 		}
 	}
 
@@ -264,7 +337,7 @@ func (s *ArtifactService) GetLayerStats(ctx context.Context, client registry.Reg
 }
 
 func (s *ArtifactService) EnsureAndIndexImage(ctx context.Context, client registry.RegistryClient, repo, tag, platform string) error {
-	imageInfo, _, err := client.GetLayersByManifestDigest(ctx, repo, tag, platform)
+	imageInfo, _, err := client.GetLayersByManifestDigest(ctx, repo, tag, platform, true)
 	if err != nil {
 		return fmt.Errorf("failed to get image: %w", err)
 	}
@@ -272,9 +345,15 @@ func (s *ArtifactService) EnsureAndIndexImage(ctx context.Context, client regist
 	registry := getRegistry(client)
 	creds := getCredentials(client)
 
-	layers := make([]v1.Layer, len(imageInfo.Layers))
-	for i, l := range imageInfo.Layers {
-		layers[i] = &layerAdapter{digest: l.Digest, size: l.Size}
+	var layers []v1.Layer
+	for _, l := range imageInfo.Layers {
+		if isEmptyLayer(l.Command) {
+			continue
+		}
+		if l.Digest == "" {
+			continue
+		}
+		layers = append(layers, &layerAdapter{digest: l.Digest, size: l.Size})
 	}
 
 	for _, layer := range layers {

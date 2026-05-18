@@ -43,11 +43,11 @@ func (m *mockRegistryClient) GetManifestDigest(ctx context.Context, repo, tag, p
 	}, nil
 }
 
-func (m *mockRegistryClient) GetLayersByManifestDigest(ctx context.Context, repo, tag, platform string) (*registry.ImageInfo, *registry.ManifestInfo, error) {
+func (m *mockRegistryClient) GetLayersByManifestDigest(ctx context.Context, repo, tag, platform string, includeEmptyLayers bool) (*registry.ImageInfo, *registry.ManifestInfo, error) {
 	return nil, nil, nil
 }
 
-func (m *mockRegistryClient) GetLayersByDigest(ctx context.Context, registry, repo, digest string) (*registry.ImageInfo, *registry.ManifestInfo, error) {
+func (m *mockRegistryClient) GetLayersByDigest(ctx context.Context, registry, repo, digest string, includeEmptyLayers bool) (*registry.ImageInfo, *registry.ManifestInfo, error) {
 	return nil, nil, nil
 }
 

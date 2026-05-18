@@ -21,9 +21,16 @@ func NewFSView(c *cache.Cache) *FSView {
 func (f *FSView) GetFilesystem(ctx context.Context, repo, tag string, layerIndex int, filter string, fileType string, page, pageSize int, mode string) (*FSResult, error) {
 	image := cache.EscapeRepo(repo) + ":" + tag
 
-	layers, err := f.cache.GetImageLayers(ctx, repo, tag)
+	allLayers, err := f.cache.GetImageLayers(ctx, repo, tag)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get layers: %w", err)
+	}
+
+	var layers []cache.ImageLayer
+	for _, l := range allLayers {
+		if l.LayerDigest != "" {
+			layers = append(layers, l)
+		}
 	}
 
 	if len(layers) == 0 {

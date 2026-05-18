@@ -48,7 +48,7 @@ func main() {
 	}
 	defer cacheManager.Close()
 
-	artifactSvc := service.NewArtifactService(cacheManager)
+	artifactSvc := service.NewArtifactService(cacheManager, log.Logger)
 
 	handler := transport.NewHandler(svc, artifactSvc, log)
 

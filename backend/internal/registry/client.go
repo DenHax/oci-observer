@@ -57,8 +57,8 @@ type RegistryClient interface {
 	GetManifestSize(ctx context.Context, repo, tag string) (int64, error)
 	GetImageLayers(ctx context.Context, repo, tag, platform string) (*ImageInfo, error)
 	GetManifestDigest(ctx context.Context, repo, tag, platform string) (*ManifestInfo, error)
-	GetLayersByManifestDigest(ctx context.Context, repo, tag, platform string) (*ImageInfo, *ManifestInfo, error)
-	GetLayersByDigest(ctx context.Context, registry, repo, digest string) (*ImageInfo, *ManifestInfo, error)
+	GetLayersByManifestDigest(ctx context.Context, repo, tag, platform string, includeEmptyLayers bool) (*ImageInfo, *ManifestInfo, error)
+	GetLayersByDigest(ctx context.Context, registry, repo, digest string, includeEmptyLayers bool) (*ImageInfo, *ManifestInfo, error)
 	GetRegistry() string
 	GetCredentials() Credentials
 }
@@ -296,8 +296,8 @@ imageInfo := &ImageInfo{
 	return imageInfo, nil
 }
 
-func (c *registryClient) GetLayersByManifestDigest(ctx context.Context, repo, tag, platform string) (*ImageInfo, *ManifestInfo, error) {
-	c.logger.WithContext(ctx).Infof("Getting layers by manifest digest for %s:%s (platform: %s, registry: %s)", repo, tag, platform, c.registry)
+func (c *registryClient) GetLayersByManifestDigest(ctx context.Context, repo, tag, platform string, includeEmptyLayers bool) (*ImageInfo, *ManifestInfo, error) {
+	c.logger.WithContext(ctx).Infof("Getting layers by manifest digest for %s:%s (platform: %s, includeEmptyLayers: %v, registry: %s)", repo, tag, platform, includeEmptyLayers, c.registry)
 
 	ref, err := name.NewTag(c.registry + "/" + repo + ":" + tag)
 	if err != nil {
@@ -362,7 +362,7 @@ func (c *registryClient) GetLayersByManifestDigest(ctx context.Context, repo, ta
 
 	layerIndex := 0
 	for _, h := range configFile.History {
-		if h.EmptyLayer {
+		if h.EmptyLayer && !includeEmptyLayers {
 			continue
 		}
 
@@ -370,7 +370,7 @@ func (c *registryClient) GetLayersByManifestDigest(ctx context.Context, repo, ta
 
 		var layerSize int64
 		var layerDigest string
-		if layerIndex < len(layers) {
+		if !h.EmptyLayer && layerIndex < len(layers) {
 			layerSize, _ = layers[layerIndex].Size()
 			digest, _ := layers[layerIndex].Digest()
 			layerDigest = digest.String()
@@ -391,8 +391,8 @@ func (c *registryClient) GetLayersByManifestDigest(ctx context.Context, repo, ta
 	return imageInfo, manifestInfo, nil
 }
 
-func (c *registryClient) GetLayersByDigest(ctx context.Context, registry, repo, digest string) (*ImageInfo, *ManifestInfo, error) {
-	c.logger.WithContext(ctx).Infof("Getting layers by digest: %s (registry: %s, repo: %s)", digest, c.registry, repo)
+func (c *registryClient) GetLayersByDigest(ctx context.Context, registry, repo, digest string, includeEmptyLayers bool) (*ImageInfo, *ManifestInfo, error) {
+	c.logger.WithContext(ctx).Infof("Getting layers by digest: %s (includeEmptyLayers: %v, registry: %s, repo: %s)", digest, includeEmptyLayers, c.registry, repo)
 
 	ref, err := name.NewDigest(c.registry + "/" + repo + "@" + digest)
 	if err != nil {
@@ -443,7 +443,7 @@ func (c *registryClient) GetLayersByDigest(ctx context.Context, registry, repo, 
 
 	layerIndex := 0
 	for _, h := range configFile.History {
-		if h.EmptyLayer {
+		if h.EmptyLayer && !includeEmptyLayers {
 			continue
 		}
 

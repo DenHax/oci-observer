@@ -172,6 +172,7 @@ type LayerStatsResult struct {
 type LayerStatItem struct {
 	Index   int     `json:"index"`
 	Size    int64   `json:"size"`
+	Digest  string  `json:"digest,omitempty"`
 	Percent float64 `json:"percent"`
 	Command string  `json:"command,omitempty"`
 }
