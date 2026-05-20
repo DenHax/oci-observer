@@ -216,12 +216,26 @@ func (h *Handler) GetFilesystem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	sess, ok := auth.GetSessionFromContext(ctx)
+	if !ok {
+		http.Error(w, "session not found", http.StatusUnauthorized)
+		return
+	}
+
+	client, err := h.createClient(ctx, sess)
+	if err != nil {
+		h.logger.WithContext(ctx).Errorf("Failed to create registry client: %v", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
 	layerIndex, _ := strconv.Atoi(r.URL.Query().Get("layer"))
 	filter := r.URL.Query().Get("filter")
 	fileType := r.URL.Query().Get("type")
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	pageSize, _ := strconv.Atoi(r.URL.Query().Get("page_size"))
 	mode := r.URL.Query().Get("mode")
+	changeTypeFilter := r.URL.Query().Get("change_type")
 
 	if page == 0 {
 		page = 1
@@ -233,7 +247,7 @@ func (h *Handler) GetFilesystem(w http.ResponseWriter, r *http.Request) {
 		mode = "full"
 	}
 
-	result, err := h.artifactService.GetFilesystem(ctx, repo, tag, layerIndex, filter, fileType, page, pageSize, mode)
+	result, err := h.artifactService.GetFilesystem(ctx, client, repo, tag, layerIndex, filter, fileType, page, pageSize, mode, changeTypeFilter)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to get filesystem: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)

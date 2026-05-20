@@ -118,8 +118,15 @@ func (s *ArtifactService) GetArtifact(ctx context.Context, client registry.Regis
 	}, nil
 }
 
-func (s *ArtifactService) GetFilesystem(ctx context.Context, repo, tag string, layerIndex int, filter, fileType string, page, pageSize int, mode string) (*tree.FSResult, error) {
-	result, err := s.fsview.GetFilesystem(ctx, repo, tag, layerIndex, filter, fileType, page, pageSize, mode)
+func (s *ArtifactService) GetFilesystem(ctx context.Context, client registry.RegistryClient, repo, tag string, layerIndex int, filter, fileType string, page, pageSize int, mode string, changeTypeFilter string) (*tree.FSResult, error) {
+	imageInfo, _, err := client.GetLayersByManifestDigest(ctx, repo, tag, "", true)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get image info: %w", err)
+	}
+
+	realLayerIndex := mapToRealLayer(imageInfo.Layers, layerIndex)
+
+	result, err := s.fsview.GetFilesystem(ctx, repo, tag, realLayerIndex, filter, fileType, page, pageSize, mode, changeTypeFilter)
 	if err != nil {
 		return nil, err
 	}
@@ -132,6 +139,25 @@ func (s *ArtifactService) GetFilesystem(ctx context.Context, repo, tag string, l
 		TotalSize:        result.TotalSize,
 		Nodes:            convertFSNodes(result.Nodes),
 	}, nil
+}
+
+func mapToRealLayer(layers []registry.LayerInfo, requestedIndex int) int {
+	if requestedIndex <= 0 {
+		return 1
+	}
+
+	realIndex := 0
+	for i := 0; i < requestedIndex && i < len(layers); i++ {
+		if !isEmptyLayer(layers[i].Command) {
+			realIndex++
+		}
+	}
+
+	if realIndex == 0 {
+		realIndex = 1
+	}
+
+	return realIndex
 }
 
 func convertFSNodes(nodes []*fsview.TreeNode) []*tree.FSNode {
@@ -294,16 +320,19 @@ func (s *ArtifactService) GetLayerStats(ctx context.Context, client registry.Reg
 	}
 
 	items := make([]tree.LayerStatItem, len(imageInfo.Layers))
+	realLayerIndex := 0
 	for i, layer := range imageInfo.Layers {
 		isEmpty := isEmptyLayer(layer.Command)
 
 		var digest string
 		var size int64
+		var fileStats *tree.LayerFileStats
 
 		if isEmpty {
 			digest = "empty"
 			size = 0
 		} else {
+			realLayerIndex++
 			digest = layer.Digest
 			if digest == "" {
 				if cached, ok := digestMap[i+1]; ok && cached != "" {
@@ -314,6 +343,11 @@ func (s *ArtifactService) GetLayerStats(ctx context.Context, client registry.Reg
 				digest = "empty"
 			}
 			size = layer.Size
+
+			stats, err := s.computeLayerFileStats(ctx, repo, tag, realLayerIndex)
+			if err == nil {
+				fileStats = stats
+			}
 		}
 
 		percent := 0.0
@@ -321,11 +355,12 @@ func (s *ArtifactService) GetLayerStats(ctx context.Context, client registry.Reg
 			percent = float64(size) * 100 / float64(totalSize)
 		}
 		items[i] = tree.LayerStatItem{
-			Index:   i + 1,
-			Size:    size,
-			Digest:  digest,
-			Percent: percent,
-			Command: layer.Command,
+			Index:     i + 1,
+			Size:      size,
+			Digest:    digest,
+			Percent:   percent,
+			Command:   layer.Command,
+			FileStats: fileStats,
 		}
 	}
 
@@ -333,6 +368,88 @@ func (s *ArtifactService) GetLayerStats(ctx context.Context, client registry.Reg
 		Layers:         items,
 		TotalSize:      totalSize,
 		TotalSizeHuman: formatSize(totalSize),
+	}, nil
+}
+
+func (s *ArtifactService) computeLayerFileStats(ctx context.Context, repo, tag string, layerIndex int) (*tree.LayerFileStats, error) {
+	allLayers, err := s.cache.GetImageLayers(ctx, repo, tag)
+	if err != nil {
+		return nil, err
+	}
+
+	var layers []cache.ImageLayer
+	for _, l := range allLayers {
+		if l.LayerDigest != "" {
+			layers = append(layers, l)
+		}
+	}
+
+	if layerIndex < 1 || layerIndex > len(layers) {
+		layerIndex = len(layers)
+	}
+
+	currentLayer := layers[layerIndex-1]
+	currentBlobPath := s.cache.GetLayerBlobPath(currentLayer.LayerDigest)
+	currentFiles, err := fsview.ExtractFilesFromFile(currentBlobPath)
+	if err != nil {
+		return nil, err
+	}
+	currentFiles = fsview.MergeFiles(currentFiles)
+
+	currentMap := make(map[string]fsview.FileInfo)
+	for _, f := range currentFiles {
+		currentMap[f.Path] = f
+	}
+
+	var previousFiles []fsview.FileInfo
+	if layerIndex > 1 {
+		prevLayer := layers[layerIndex-2]
+		prevBlobPath := s.cache.GetLayerBlobPath(prevLayer.LayerDigest)
+		previousFiles, _ = fsview.ExtractFilesFromFile(prevBlobPath)
+		previousFiles = fsview.MergeFiles(previousFiles)
+	}
+
+	prevMap := make(map[string]fsview.FileInfo)
+	for _, f := range previousFiles {
+		prevMap[f.Path] = f
+	}
+
+	addedFiles := 0
+	modifiedFiles := 0
+	removedFiles := 0
+	var writtenBytes int64
+	var overwrittenBytes int64
+	var deletedBytes int64
+
+	for path, currFile := range currentMap {
+		if prevFile, exists := prevMap[path]; exists {
+			if prevFile.Size != currFile.Size || prevFile.Mode != currFile.Mode {
+				modifiedFiles++
+				overwrittenBytes += currFile.Size - prevFile.Size
+			}
+		} else {
+			addedFiles++
+			writtenBytes += currFile.Size
+		}
+	}
+
+	for path, prevFile := range prevMap {
+		if _, exists := currentMap[path]; !exists {
+			removedFiles++
+			deletedBytes += prevFile.Size
+		}
+	}
+
+	totalFiles := len(currentFiles)
+
+	return &tree.LayerFileStats{
+		TotalFiles:       totalFiles,
+		AddedFiles:       addedFiles,
+		ModifiedFiles:    modifiedFiles,
+		RemovedFiles:     removedFiles,
+		WrittenBytes:     writtenBytes,
+		OverwrittenBytes: overwrittenBytes,
+		DeletedBytes:     deletedBytes,
 	}, nil
 }
 

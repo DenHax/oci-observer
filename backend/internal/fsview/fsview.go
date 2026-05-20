@@ -18,7 +18,7 @@ func NewFSView(c *cache.Cache) *FSView {
 	return &FSView{cache: c}
 }
 
-func (f *FSView) GetFilesystem(ctx context.Context, repo, tag string, layerIndex int, filter string, fileType string, page, pageSize int, mode string) (*FSResult, error) {
+func (f *FSView) GetFilesystem(ctx context.Context, repo, tag string, layerIndex int, filter string, fileType string, page, pageSize int, mode string, changeTypeFilter string) (*FSResult, error) {
 	image := cache.EscapeRepo(repo) + ":" + tag
 
 	allLayers, err := f.cache.GetImageLayers(ctx, repo, tag)
@@ -100,6 +100,12 @@ func (f *FSView) GetFilesystem(ctx context.Context, repo, tag string, layerIndex
 
 	if filter != "" || fileType != "" {
 		nodes = FilterNodes(nodes, filter, fileType)
+	}
+
+	if changeTypeFilter != "" && changeTypeFilter != "all" {
+		nodes = FilterNodesByChangeType(nodes, changeTypeFilter)
+	} else if mode == "diff" {
+		nodes = FilterNodesByChangeType(nodes, "added,modified,removed")
 	}
 
 	totalFiles := 0

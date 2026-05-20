@@ -170,9 +170,20 @@ type LayerStatsResult struct {
 }
 
 type LayerStatItem struct {
-	Index   int     `json:"index"`
-	Size    int64   `json:"size"`
-	Digest  string  `json:"digest,omitempty"`
-	Percent float64 `json:"percent"`
-	Command string  `json:"command,omitempty"`
+	Index     int              `json:"index"`
+	Size      int64            `json:"size"`
+	Digest    string           `json:"digest,omitempty"`
+	Percent   float64          `json:"percent"`
+	Command   string           `json:"command,omitempty"`
+	FileStats *LayerFileStats   `json:"file_stats,omitempty"`
+}
+
+type LayerFileStats struct {
+	TotalFiles       int   `json:"total_files"`
+	AddedFiles       int   `json:"added_files"`
+	ModifiedFiles    int   `json:"modified_files"`
+	RemovedFiles     int   `json:"removed_files"`
+	WrittenBytes     int64 `json:"written_bytes"`
+	OverwrittenBytes int64 `json:"overwritten_bytes"`
+	DeletedBytes     int64 `json:"deleted_bytes"`
 }
