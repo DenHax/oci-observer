@@ -418,6 +418,71 @@
   font-size: 0.875rem;
 }
 
+.layer-changes {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.file-stats-section {
+  margin-top: 1.5rem;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 1rem;
+}
+
+.file-stats-title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #374151;
+  margin: 0 0 0.75rem;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  margin-bottom: 0.375rem;
+  font-size: 0.8125rem;
+}
+
+.stat-added {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.stat-modified {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.stat-removed {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.stat-total {
+  background: #f8fafc;
+  color: #374151;
+  font-weight: 600;
+  margin-top: 0.5rem;
+}
+
+.stat-label {
+  font-weight: 600;
+}
+
+.stat-values {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.stat-value {
+  font-family: monospace;
+}
+
 /* Filesystem View */
 .filesystem-view {
   display: flex;

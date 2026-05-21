@@ -45,7 +45,13 @@
     "mode": "Mode",
     "change": "Change",
     "full": "Full",
-    "diff": "Changes"
+    "diff": "Changes",
+    "fileStats": "File Statistics",
+    "addedFiles": "Added",
+    "modifiedFiles": "Modified",
+    "removedFiles": "Removed",
+    "files": "files",
+    "total": "Total"
   },
   "common": {
     "loading": "Loading...",

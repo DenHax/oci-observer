@@ -45,7 +45,13 @@
     "mode": "Права",
     "change": "Изменение",
     "full": "Полный",
-    "diff": "Изменения"
+    "diff": "Изменения",
+    "fileStats": "Статистика файлов",
+    "addedFiles": "Добавлено",
+    "modifiedFiles": "Изменено",
+    "removedFiles": "Удалено",
+    "files": "файлов",
+    "total": "Всего"
   },
   "common": {
     "loading": "Загрузка...",

@@ -1,19 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, ResponsiveContainer, Tooltip } from "recharts";
 import type { LayerStatsResponse, LayersUsageResponse } from "../../../shared/api/types";
+import { formatBytes } from "../../../shared/lib/format";
 
 interface AnalyticsViewProps {
   layerStats: LayerStatsResponse | null;
   layersUsage: LayersUsageResponse | null;
 }
-
-const formatBytes = (bytes: number): string => {
-  if (bytes === 0) return "0 B";
-  const k = 1024;
-  const sizes = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
-};
 
 export function AnalyticsView({ layerStats, layersUsage }: AnalyticsViewProps) {
   const { t } = useTranslation();

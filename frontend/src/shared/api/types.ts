@@ -151,8 +151,26 @@ export interface FilesystemLayerResponse {
   nodes: FilesystemLayerNode[];
 }
 
+export interface LayerFileStats {
+  total_files: number;
+  added_files: number;
+  modified_files: number;
+  removed_files: number;
+  written_bytes: number;
+  overwritten_bytes: number;
+  deleted_bytes: number;
+}
+
 export interface LayerStatsResponse {
-  layers: { index: number; size: number; percent: number; command: string }[];
+  layers: {
+    index: number;
+    size: number;
+    percent: number;
+    command: string;
+    digest?: string;
+    unarchived_fs_size?: number;
+    file_stats?: LayerFileStats;
+  }[];
   total_size: number;
   total_size_human: string;
 }

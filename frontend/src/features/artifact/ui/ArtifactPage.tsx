@@ -94,10 +94,15 @@ export function ArtifactPage() {
 
   useEffect(() => {
     if (activeTab === "analytics") {
-      loadLayerStats();
       loadLayersUsage();
     }
-  }, [activeTab, loadLayerStats, loadLayersUsage]);
+  }, [activeTab, loadLayersUsage]);
+
+  useEffect(() => {
+    if (activeTab === "layers" || activeTab === "analytics") {
+      loadLayerStats();
+    }
+  }, [activeTab, loadLayerStats]);
 
   const toggleExpand = (path: string) => {
     const newExpanded = { ...expandedPaths };
@@ -163,6 +168,7 @@ export function ArtifactPage() {
         {activeTab === "layers" && artifact && (
           <LayersView
             artifact={artifact}
+            layerStats={layerStats}
             selectedLayer={selectedLayer}
             onLayerSelect={handleLayerSelect}
           />
