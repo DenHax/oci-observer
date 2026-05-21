@@ -170,12 +170,13 @@ type LayerStatsResult struct {
 }
 
 type LayerStatItem struct {
-	Index     int              `json:"index"`
-	Size      int64            `json:"size"`
-	Digest    string           `json:"digest,omitempty"`
-	Percent   float64          `json:"percent"`
-	Command   string           `json:"command,omitempty"`
-	FileStats *LayerFileStats   `json:"file_stats,omitempty"`
+	Index            int              `json:"index"`
+	Size             int64            `json:"size"`
+	Digest           string           `json:"digest,omitempty"`
+	Percent          float64          `json:"percent"`
+	Command          string           `json:"command,omitempty"`
+	FileStats        *LayerFileStats   `json:"file_stats,omitempty"`
+	UnarchivedFsSize int64            `json:"unarchived_fs_size"`
 }
 
 type LayerFileStats struct {

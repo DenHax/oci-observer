@@ -327,6 +327,7 @@ func (s *ArtifactService) GetLayerStats(ctx context.Context, client registry.Reg
 		var digest string
 		var size int64
 		var fileStats *tree.LayerFileStats
+		var unarchivedFsSize int64
 
 		if isEmpty {
 			digest = "empty"
@@ -348,6 +349,11 @@ func (s *ArtifactService) GetLayerStats(ctx context.Context, client registry.Reg
 			if err == nil {
 				fileStats = stats
 			}
+
+			unarchivedFsSize, err = s.computeUnarchivedFsSize(ctx, repo, tag, realLayerIndex)
+			if err != nil {
+				unarchivedFsSize = 0
+			}
 		}
 
 		percent := 0.0
@@ -355,12 +361,13 @@ func (s *ArtifactService) GetLayerStats(ctx context.Context, client registry.Reg
 			percent = float64(size) * 100 / float64(totalSize)
 		}
 		items[i] = tree.LayerStatItem{
-			Index:     i + 1,
-			Size:      size,
-			Digest:    digest,
-			Percent:   percent,
-			Command:   layer.Command,
-			FileStats: fileStats,
+			Index:            i + 1,
+			Size:             size,
+			Digest:           digest,
+			Percent:          percent,
+			Command:          layer.Command,
+			FileStats:        fileStats,
+			UnarchivedFsSize: unarchivedFsSize,
 		}
 	}
 
@@ -451,6 +458,45 @@ func (s *ArtifactService) computeLayerFileStats(ctx context.Context, repo, tag s
 		OverwrittenBytes: overwrittenBytes,
 		DeletedBytes:     deletedBytes,
 	}, nil
+}
+
+func (s *ArtifactService) computeUnarchivedFsSize(ctx context.Context, repo, tag string, layerIndex int) (int64, error) {
+	allLayers, err := s.cache.GetImageLayers(ctx, repo, tag)
+	if err != nil {
+		return 0, err
+	}
+
+	var layers []cache.ImageLayer
+	for _, l := range allLayers {
+		if l.LayerDigest != "" {
+			layers = append(layers, l)
+		}
+	}
+
+	if layerIndex < 1 || layerIndex > len(layers) {
+		layerIndex = len(layers)
+	}
+
+	var files []fsview.FileInfo
+	for i := 0; i < layerIndex; i++ {
+		layer := layers[i]
+		blobPath := s.cache.GetLayerBlobPath(layer.LayerDigest)
+		layerFiles, err := fsview.ExtractFilesFromFile(blobPath)
+		if err != nil {
+			return 0, fmt.Errorf("failed to extract files from layer %d: %w", i+1, err)
+		}
+		files = append(files, layerFiles...)
+	}
+	files = fsview.MergeFiles(files)
+
+	var totalSize int64
+	for _, f := range files {
+		if f.Type != fsview.FileTypeDirectory {
+			totalSize += f.Size
+		}
+	}
+
+	return totalSize, nil
 }
 
 func (s *ArtifactService) EnsureAndIndexImage(ctx context.Context, client registry.RegistryClient, repo, tag, platform string) error {
