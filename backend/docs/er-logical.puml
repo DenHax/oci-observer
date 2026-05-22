@@ -187,33 +187,5 @@ Blob }o--o{ LayerUsage : "* : *"
 ImageSpec ||--o{ CachedLayer : "1 : *"
 CachedLayer ||--o{ CachedFile : "1 : *"
 CachedFile ||--o{ FSNode : "1 : *"
-FSNode ||--o{ FSNode : "1 : * (parent - child)"
-
-note right of Descriptor
-  **purpose**:
-  config — конфиг образа
-  layer — слой ФС
-  manifest — дочерний манифест (Index)
-  subject — родительский объект
-  attached — вложение (Artifact)
-end note
-
-note right of LayerStat
-  Статистика для **одного** слоя
-  образа. FileStats — разница
-  между сырыми тарами. FsStats —
-  разница по кумулятивной ФС.
-end note
-
-note right of LayerUsage
-  Матрица использования слоёв:
-  какой тег использует какой слой.
-  Позволяет выявить общие слои.
-end note
-
-note right of FSNode
-  Дерево ФС, строится из CachedFile.
-  parent_id — ссылка на родительский
-  узел (самореференс для иерархии).
-end note
+FSNode ||--o{ FSNode : "1 : * (parent-child)"
 @enduml

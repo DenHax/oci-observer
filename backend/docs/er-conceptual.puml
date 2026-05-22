@@ -3,98 +3,123 @@ title Концептуальная модель данных (ERD) — Viewer OC
 hide footbox
 hide circle
 skinparam linetype ortho
+skinparam packagePadding 50
+skinparam packageMargin 25
 
-package "OCI Registry (внешний источник)" {
-  entity "Реестр" as Registry
-  entity "Репозиторий" as RepositoryNS
-  entity "Тег" as Tag
+package "OCI Registry" {
 
-  entity "Манифест" as Manifest
-  entity "Образ (Image)" as ImageSpec
-  entity "Индекс (Index)" as ImageIndex
-  entity "Артефакт (OCI Artifact)" as Artifact
+  entity "Реестр" as Registry {
+    host : string
+    port : integer
+  }
 
-  entity "Блоб" as Blob
+  entity "Репозиторий" as RepositoryNS {
+    name : string
+  }
+
+  entity "Тег" as Tag {
+    tag_name : string
+  }
+
+  entity "Манифест" as Manifest {
+    digest : SHA
+    media_type : string
+    artifact_type : string
+  }
+
+  entity "Образ (Image)" as ImageSpec {
+    config_digest : SHA
+  }
+
+  entity "Индекс (Index)" as ImageIndex {
+    manifests : Descriptor[]
+  }
+
+  entity "Артефакт (Artifact)" as Artifact
+
+  entity "Блоб" as Blob {
+    digest : SHA
+    size : int
+  }
+
 }
 
-package "Система (наш сервис)" {
-  entity "Пользователь" as User
-  entity "Сессия" as Session
-  entity "Статистика слоя" as LayerStat
-  entity "Использование слоёв" as LayerUsage
+package "Система" {
+
+  entity "Пользователь" as User {
+    username : string
+  }
+
+  entity "Сессия" as Session {
+    session_id : string
+    expires_at : timestamp
+  }
+
+  entity "Статистика слоя" as LayerStat {
+    layer_index : int
+    command : string
+  }
+
+  entity "Использование слоёв" as LayerUsage {
+    tag_name : string
+    layer_index : int
+  }
+
 }
 
-package "Кэш / индекс (SQLite)" {
-  entity "Кэш слоя" as CachedLayer
-  entity "Кэш файла" as CachedFile
-  entity "Узел ФС" as FSNode
+package "Кэш / индекс" {
+
+  entity "Кэш слоя" as CachedLayer {
+    image : string
+    layer_digest : SHA
+    layer_order : int
+  }
+
+  entity "Кэш файла" as CachedFile {
+    path : string
+    file_type : string
+    size : int
+  }
+
+  entity "Узел ФС" as FSNode {
+    path : string
+    type : string
+    change_type : string
+  }
+
 }
 
 ' ===== OCI Domain =====
-Registry ||--o{ RepositoryNS : содержит
+' Вертикальная цепочка
+Registry ||--down-o{ RepositoryNS : содержит
+
+' Репозиторий владеет сущностями
+RepositoryNS ||--down-o{ Manifest : содержит
+
+' Вертикальный стек: Тег → Манифест → Блоб
+Tag }o--down-|| Manifest : ссылается на
+Manifest }o--down-o{ Blob : ссылается
+
+' Тег и Блоб также принадлежат Репозиторию
 RepositoryNS ||--o{ Tag : имеет
-RepositoryNS ||--o{ Manifest : содержит
 RepositoryNS ||--o{ Blob : содержит
 
-Tag }o--|| Manifest : ссылается на
-
-Manifest }o--o{ Blob : ссылается (layers / config / attached)
-Manifest }o--o| Blob : ссылается (subject)
-
-ImageSpec -down-|> Manifest : расширяет
-ImageIndex -down-|> Manifest : расширяет
-Artifact -down-|> Manifest : расширяет
-
-ImageIndex ||--o{ Manifest : ссылается на дочерние manifest'ы
-ImageSpec }o--o{ Blob : состоит из слоёв
+' Наследование Манифеста
+ImageSpec -down-|> Manifest
+ImageIndex -down-|> Manifest
+Artifact -down-|> Manifest
 
 ' ===== System Domain =====
-User ||--o{ Session : создаёт
-Session }o--|| Registry : подключается к
+User ||--down-o{ Session : создаёт
+Session }o--down-|| Registry : подключается к
 
 ' ===== Analytics Domain =====
-ImageSpec ||--o{ LayerStat : вычисляется
-Tag }o--o{ LayerUsage : участвует
-Blob }o--o{ LayerUsage : используется
-Blob ||--o{ LayerStat : анализируется
+Tag }o--down-o{ LayerUsage : участвует
+Blob ||--down-o{ LayerUsage : используется
 
 ' ===== Cache Domain =====
-ImageSpec ||--o{ CachedLayer : кэшируется
+ImageSpec ||--right-o{ LayerStat : вычисляется
+ImageSpec ||--right-o{ CachedLayer : кэшируется
 CachedLayer ||--o{ CachedFile : содержит
-CachedFile ||--o{ FSNode : преобразуется в
-
-note top of Registry
-  **Внешний OCI-реестр**
-  (Zot, Docker Hub, GitHub
-  Container Registry и т.п.)
-  Первичный источник всех данных
-end note
-
-note bottom of CachedLayer
-  **image** = "repo:tag"
-  Слои образа, сохранённые
-  в локальном SQLite-индексе
-end note
-
-note bottom of FSNode
-  Дерево файловой системы
-  артефакта. Строится из
-  CachedFile в runtime
-  модулем fsview.FSView.
-end note
-
-note bottom of LayerStat
-  Статистика слоя: file_stats,
-  fs_stats, top_files.
-  Вычисляется модулем
-  ArtifactService.
-end note
-
-note bottom of LayerUsage
-  Матрица «слой × тег».
-  Показывает, какие теги
-  используют какие слои.
-  Вычисляется модулем
-  ArtifactService.
-end note
+CachedFile ||--o{ FSNode : преобразуется
 @enduml

@@ -12,6 +12,9 @@ entity "image_layers" as ImageLayers {
   layer_order : INTEGER <<NOT NULL>>
   size : INTEGER
   created_at : TIMESTAMP <<DEFAULT CURRENT_TIMESTAMP>>
+  --
+  index : idx_image_layers_image ON (image)
+  index : idx_image_layers_digest ON (layer_digest)
 }
 
 entity "file_index" as FileIndex {
@@ -23,49 +26,10 @@ entity "file_index" as FileIndex {
   size : INTEGER
   mode : INTEGER
   created_at : TIMESTAMP <<DEFAULT CURRENT_TIMESTAMP>>
+  --
+  index : idx_file_index_layer ON (layer_digest)
+  index : idx_file_index_path ON (path)
 }
 
-' === Relationship (логический FK, не объявлен в SQLite) ===
 ImageLayers ||--o{ FileIndex : layer_digest
-note on link
-  Логическая связь.
-  В SQLite FK-ограничение
-  не объявлено.
-end note
-
-' === Indexes ===
-note right of ImageLayers
-  <<INDEX>>
-  idx_image_layers_image ON (image)
-  idx_image_layers_digest ON (layer_digest)
-end note
-
-note left of FileIndex
-  <<INDEX>>
-  idx_file_index_layer ON (layer_digest)
-  idx_file_index_path ON (path)
-end note
-
-note top of ImageLayers
-  **image** — идентификатор образа
-  в формате "repo:tag".
-
-  **layer_digest** — ссылка на слой
-  в OCI Registry (не FK, т.к. Blob
-  не хранится в SQLite).
-end note
-
-note bottom of ImageLayers
-  **Engine:** modernc.org/sqlite (pure Go)
-  **Файл:** ~/.cache/oci-cache/index.db
-  **TTL:** 30 дней (автоочистка)
-end note
-
-note bottom of FileIndex
-  Индекс файловой системы слоя.
-  file_type = {file, directory, symlink}
-  mode — права доступа (octal).
-  Используется для построения
-  дерева ФС артефакта.
-end note
 @enduml
