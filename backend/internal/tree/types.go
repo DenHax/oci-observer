@@ -91,53 +91,53 @@ type LayersByDigestParams struct {
 }
 
 type ArtifactResult struct {
-	Repository     string                 `json:"repository"`
-	Tag            string                 `json:"tag"`
-	Digest         string                 `json:"digest"`
-	Size           int64                  `json:"size"`
-	SizeHuman      string                 `json:"size_human"`
-	Architecture   string                 `json:"architecture,omitempty"`
-	OS             string                 `json:"os,omitempty"`
-	OSVersion      string                 `json:"os_version,omitempty"`
-	LayerCount     int                   `json:"layer_count"`
-	Config         map[string]interface{} `json:"config,omitempty"`
-	Annotations    map[string]string      `json:"annotations,omitempty"`
-	Subject        string                 `json:"subject,omitempty"`
-	Tags           []string               `json:"tags,omitempty"`
-	LayerSizes     []int64                `json:"layer_sizes,omitempty"`
-	TotalFileCount int                    `json:"total_file_count,omitempty"`
-	OverwrittenBytes int64                `json:"overwritten_bytes,omitempty"`
-	Layers         []ConfigLayer          `json:"layers,omitempty"`
+	Repository       string                 `json:"repository"`
+	Tag              string                 `json:"tag"`
+	Digest           string                 `json:"digest"`
+	Size             int64                  `json:"size"`
+	SizeHuman        string                 `json:"size_human"`
+	Architecture     string                 `json:"architecture,omitempty"`
+	OS               string                 `json:"os,omitempty"`
+	OSVersion        string                 `json:"os_version,omitempty"`
+	LayerCount       int                    `json:"layer_count"`
+	Config           map[string]interface{} `json:"config,omitempty"`
+	Annotations      map[string]string      `json:"annotations,omitempty"`
+	Subject          string                 `json:"subject,omitempty"`
+	Tags             []string               `json:"tags,omitempty"`
+	LayerSizes       []int64                `json:"layer_sizes,omitempty"`
+	TotalFileCount   int                    `json:"total_file_count,omitempty"`
+	OverwrittenBytes int64                  `json:"overwritten_bytes,omitempty"`
+	Layers           []ConfigLayer          `json:"layers,omitempty"`
 }
 
 type ConfigLayer struct {
-	Index       int    `json:"index"`
-	Command     string `json:"command,omitempty"`
-	Size        int64  `json:"size"`
-	SizeHuman   string `json:"size_human"`
-	Digest      string `json:"digest"`
+	Index     int    `json:"index"`
+	Command   string `json:"command,omitempty"`
+	Size      int64  `json:"size"`
+	SizeHuman string `json:"size_human"`
+	Digest    string `json:"digest"`
 }
 
 type FSResult struct {
-	LayerIndex       int         `json:"layer_index"`
-	LayerDigest      string      `json:"layer_digest"`
-	TotalFiles       int         `json:"total_files"`
-	TotalDirectories int         `json:"total_directories"`
-	TotalSize        int64       `json:"total_size"`
-	Nodes            []*FSNode   `json:"nodes"`
+	LayerIndex       int       `json:"layer_index"`
+	LayerDigest      string    `json:"layer_digest"`
+	TotalFiles       int       `json:"total_files"`
+	TotalDirectories int       `json:"total_directories"`
+	TotalSize        int64     `json:"total_size"`
+	Nodes            []*FSNode `json:"nodes"`
 }
 
 type FSNode struct {
-	Name       string   `json:"name"`
-	Path       string   `json:"path"`
-	Type       string   `json:"type"`
-	Size       int64    `json:"size"`
-	Mode       int64    `json:"mode,omitempty"`
-	ModeString string   `json:"mode_string,omitempty"`
-	Uid        int      `json:"uid"`
-	Gid        int      `json:"gid"`
-	Linkname   string   `json:"linkname,omitempty"`
-	ChangeType string   `json:"change_type,omitempty"`
+	Name       string    `json:"name"`
+	Path       string    `json:"path"`
+	Type       string    `json:"type"`
+	Size       int64     `json:"size"`
+	Mode       int64     `json:"mode,omitempty"`
+	ModeString string    `json:"mode_string,omitempty"`
+	Uid        int       `json:"uid"`
+	Gid        int       `json:"gid"`
+	Linkname   string    `json:"linkname,omitempty"`
+	ChangeType string    `json:"change_type,omitempty"`
 	Children   []*FSNode `json:"children,omitempty"`
 }
 
@@ -156,27 +156,36 @@ type LayersUsageResult struct {
 }
 
 type LayerUsageItem struct {
-	Index     int      `json:"index"`
-	Digest    string   `json:"digest"`
-	Size      int64    `json:"size"`
-	Command   string   `json:"command,omitempty"`
-	UsedBy    []string `json:"used_by"`
+	Index   int      `json:"index"`
+	Digest  string   `json:"digest"`
+	Size    int64    `json:"size"`
+	Command string   `json:"command,omitempty"`
+	UsedBy  []string `json:"used_by"`
 }
 
 type LayerStatsResult struct {
-	Layers     []LayerStatItem `json:"layers"`
-	TotalSize  int64           `json:"total_size"`
-	TotalSizeHuman string      `json:"total_size_human"`
+	Layers         []LayerStatItem `json:"layers"`
+	TotalSize      int64           `json:"total_size"`
+	TotalSizeHuman string          `json:"total_size_human"`
 }
 
 type LayerStatItem struct {
-	Index            int              `json:"index"`
-	Size             int64            `json:"size"`
-	Digest           string           `json:"digest,omitempty"`
-	Percent          float64          `json:"percent"`
-	Command          string           `json:"command,omitempty"`
-	FileStats        *LayerFileStats   `json:"file_stats,omitempty"`
-	UnarchivedFsSize int64            `json:"unarchived_fs_size"`
+	Index            int             `json:"index"`
+	Size             int64           `json:"size"`
+	Digest           string          `json:"digest,omitempty"`
+	Percent          float64         `json:"percent"`
+	Command          string          `json:"command,omitempty"`
+	FileStats        *LayerFileStats `json:"file_stats,omitempty"`
+	FsStats          *LayerFileStats `json:"fs_stats,omitempty"`
+	UnarchivedFsSize int64           `json:"unarchived_fs_size"`
+	TopFiles         []FileSizeEntry `json:"top_files,omitempty"`
+}
+
+type FileSizeEntry struct {
+	Rank      int    `json:"rank"`
+	Path      string `json:"path"`
+	Size      int64  `json:"size"`
+	SizeHuman string `json:"size_human"`
 }
 
 type LayerFileStats struct {

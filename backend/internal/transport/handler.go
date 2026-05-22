@@ -18,7 +18,7 @@ import (
 )
 
 type Handler struct {
-	service        interface {
+	service interface {
 		GetTree(ctx context.Context, client registry.RegistryClient, path string, params tree.TreeParams) (*tree.TreeResult, error)
 		GetLayers(ctx context.Context, client registry.RegistryClient, params tree.LayersByDigestParams) (*tree.LayersResult, error)
 		GetManifest(ctx context.Context, client registry.RegistryClient, repo, tag string) (*tree.ManifestResult, error)
@@ -33,7 +33,7 @@ func NewHandler(service interface {
 	GetManifest(ctx context.Context, client registry.RegistryClient, repo, tag string) (*tree.ManifestResult, error)
 }, artifactService *service.ArtifactService, logger *logger.Logger) *Handler {
 	return &Handler{
-		service:        service,
+		service:         service,
 		artifactService: artifactService,
 		logger:          logger,
 	}

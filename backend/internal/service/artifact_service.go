@@ -9,9 +9,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/sirupsen/logrus"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/types"
+	"github.com/sirupsen/logrus"
 
 	"oci-backend/internal/cache"
 	"oci-backend/internal/fsview"
@@ -47,7 +47,7 @@ func (s *ArtifactService) GetArtifact(ctx context.Context, client registry.Regis
 	manData, _ := os.ReadFile(manPath)
 	var man struct {
 		Annotations map[string]string `json:"annotations"`
-		Subject     string             `json:"subject"`
+		Subject     string            `json:"subject"`
 	}
 	json.Unmarshal(manData, &man)
 
@@ -55,12 +55,12 @@ func (s *ArtifactService) GetArtifact(ctx context.Context, client registry.Regis
 	if imageInfo.Config != nil {
 		cfg := imageInfo.Config
 		config = map[string]interface{}{
-			"cmd":          cfg.Cmd,
-			"entrypoint":   cfg.Entrypoint,
-			"env":          cfg.Env,
-			"volumes":      cfg.Volumes,
-			"working_dir":  cfg.WorkingDir,
-			"user":         cfg.User,
+			"cmd":           cfg.Cmd,
+			"entrypoint":    cfg.Entrypoint,
+			"env":           cfg.Env,
+			"volumes":       cfg.Volumes,
+			"working_dir":   cfg.WorkingDir,
+			"user":          cfg.User,
 			"exposed_ports": cfg.ExposedPorts,
 		}
 	}
@@ -99,22 +99,22 @@ func (s *ArtifactService) GetArtifact(ctx context.Context, client registry.Regis
 	totalSize := imageInfo.TotalSize
 
 	return &tree.ArtifactResult{
-		Repository:      repo,
-		Tag:             tag,
-		Digest:          manifestInfo.Digest,
-		Size:            totalSize,
-		SizeHuman:       formatSize(totalSize),
-		Architecture:   imageInfo.Architecture,
-		OS:              imageInfo.OS,
-		OSVersion:       imageInfo.OSVersion,
-		LayerCount:      manifestInfo.LayerCount,
-		Config:          config,
-		Annotations:    man.Annotations,
-		Subject:         man.Subject,
-		Tags:            allTags,
-		LayerSizes:      layerSizes,
+		Repository:       repo,
+		Tag:              tag,
+		Digest:           manifestInfo.Digest,
+		Size:             totalSize,
+		SizeHuman:        formatSize(totalSize),
+		Architecture:     imageInfo.Architecture,
+		OS:               imageInfo.OS,
+		OSVersion:        imageInfo.OSVersion,
+		LayerCount:       manifestInfo.LayerCount,
+		Config:           config,
+		Annotations:      man.Annotations,
+		Subject:          man.Subject,
+		Tags:             allTags,
+		LayerSizes:       layerSizes,
 		OverwrittenBytes: overwrittenBytes,
-		Layers:          layers,
+		Layers:           layers,
 	}, nil
 }
 
@@ -255,8 +255,8 @@ func (s *ArtifactService) GetLayersUsage(ctx context.Context, client registry.Re
 
 	return &tree.LayersUsageResult{
 		Repository: repo,
-		Tags:        tags,
-		Layers:      layers,
+		Tags:       tags,
+		Layers:     layers,
 	}, nil
 }
 
@@ -307,6 +307,13 @@ func (s *ArtifactService) GetLayerStats(ctx context.Context, client registry.Reg
 		}
 	}
 
+	nonEmptyCachedLayers := make([]cache.ImageLayer, 0, len(cachedLayers))
+	for _, l := range cachedLayers {
+		if l.LayerDigest != "" {
+			nonEmptyCachedLayers = append(nonEmptyCachedLayers, l)
+		}
+	}
+
 	digestMap := make(map[int]string)
 	for _, l := range cachedLayers {
 		digestMap[l.LayerOrder] = l.LayerDigest
@@ -321,13 +328,17 @@ func (s *ArtifactService) GetLayerStats(ctx context.Context, client registry.Reg
 
 	items := make([]tree.LayerStatItem, len(imageInfo.Layers))
 	realLayerIndex := 0
+	var cumulativeFiles []fsview.FileInfo
+
 	for i, layer := range imageInfo.Layers {
 		isEmpty := isEmptyLayer(layer.Command)
 
 		var digest string
 		var size int64
 		var fileStats *tree.LayerFileStats
+		var fsStats *tree.LayerFileStats
 		var unarchivedFsSize int64
+		var topFiles []tree.FileSizeEntry
 
 		if isEmpty {
 			digest = "empty"
@@ -350,6 +361,35 @@ func (s *ArtifactService) GetLayerStats(ctx context.Context, client registry.Reg
 				fileStats = stats
 			}
 
+			layerIdx := realLayerIndex - 1
+			if layerIdx < len(nonEmptyCachedLayers) {
+				currentLayer := nonEmptyCachedLayers[layerIdx]
+				blobPath := s.cache.GetLayerBlobPath(currentLayer.LayerDigest)
+				currentFiles, extractErr := fsview.ExtractFilesFromFile(blobPath)
+				if extractErr == nil {
+					currentFiles = fsview.MergeFiles(currentFiles)
+
+					newCumulative := make([]fsview.FileInfo, 0, len(cumulativeFiles)+len(currentFiles))
+					newCumulative = append(newCumulative, cumulativeFiles...)
+					newCumulative = append(newCumulative, currentFiles...)
+					newCumulative = fsview.MergeFiles(newCumulative)
+
+					diff := fsview.ComputeDiff(cumulativeFiles, newCumulative)
+
+					totalFiles := 0
+					for _, f := range newCumulative {
+						if f.Type != fsview.FileTypeDirectory {
+							totalFiles++
+						}
+					}
+					fsStats = diffResultToLayerFileStats(diff, totalFiles)
+
+					topFiles = getTopFilesFromFiles(newCumulative, 10)
+
+					cumulativeFiles = newCumulative
+				}
+			}
+
 			unarchivedFsSize, err = s.computeUnarchivedFsSize(ctx, repo, tag, realLayerIndex)
 			if err != nil {
 				unarchivedFsSize = 0
@@ -367,7 +407,9 @@ func (s *ArtifactService) GetLayerStats(ctx context.Context, client registry.Reg
 			Percent:          percent,
 			Command:          layer.Command,
 			FileStats:        fileStats,
+			FsStats:          fsStats,
 			UnarchivedFsSize: unarchivedFsSize,
+			TopFiles:         topFiles,
 		}
 	}
 
@@ -376,6 +418,65 @@ func (s *ArtifactService) GetLayerStats(ctx context.Context, client registry.Reg
 		TotalSize:      totalSize,
 		TotalSizeHuman: formatSize(totalSize),
 	}, nil
+}
+
+func getTopFilesFromFiles(files []fsview.FileInfo, n int) []tree.FileSizeEntry {
+	sorted := make([]fsview.FileInfo, 0, len(files))
+	for _, f := range files {
+		if f.Type != fsview.FileTypeDirectory {
+			sorted = append(sorted, f)
+		}
+	}
+
+	sort.Slice(sorted, func(i, j int) bool {
+		return sorted[i].Size > sorted[j].Size
+	})
+
+	if n > len(sorted) {
+		n = len(sorted)
+	}
+
+	result := make([]tree.FileSizeEntry, n)
+	for i := 0; i < n; i++ {
+		result[i] = tree.FileSizeEntry{
+			Rank:      i + 1,
+			Path:      sorted[i].Path,
+			Size:      sorted[i].Size,
+			SizeHuman: formatSize(sorted[i].Size),
+		}
+	}
+	return result
+}
+
+func diffResultToLayerFileStats(diff *fsview.DiffResult, totalFiles int) *tree.LayerFileStats {
+	addedFiles := len(diff.Added)
+	modifiedFiles := len(diff.Modified)
+	removedFiles := len(diff.Removed)
+
+	var writtenBytes int64
+	for _, f := range diff.Added {
+		writtenBytes += f.Size
+	}
+
+	var overwrittenBytes int64
+	for _, f := range diff.Modified {
+		overwrittenBytes += f.Size
+	}
+
+	var deletedBytes int64
+	for _, f := range diff.Removed {
+		deletedBytes += f.Size
+	}
+
+	return &tree.LayerFileStats{
+		TotalFiles:       totalFiles,
+		AddedFiles:       addedFiles,
+		ModifiedFiles:    modifiedFiles,
+		RemovedFiles:     removedFiles,
+		WrittenBytes:     writtenBytes,
+		OverwrittenBytes: overwrittenBytes,
+		DeletedBytes:     deletedBytes,
+	}
 }
 
 func (s *ArtifactService) computeLayerFileStats(ctx context.Context, repo, tag string, layerIndex int) (*tree.LayerFileStats, error) {
