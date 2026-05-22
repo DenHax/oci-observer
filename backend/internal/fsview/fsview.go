@@ -237,8 +237,8 @@ func (f *FSView) GetLayerStats(ctx context.Context, repo, tag string) ([]LayerSt
 		}
 
 		stats = append(stats, LayerStat{
-			Index: i + 1,
-			Size:  size,
+			Index:   i + 1,
+			Size:    size,
 			Percent: percent,
 		})
 	}

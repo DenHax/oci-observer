@@ -152,13 +152,13 @@ func (s *SQLite) GetAllImages(ctx context.Context) ([]string, error) {
 }
 
 type FileEntry struct {
-	ID        int64
+	ID          int64
 	LayerDigest string
-	Path      string
-	FileType  string
-	Size      int64
-	Mode      int64
-	CreatedAt time.Time
+	Path        string
+	FileType    string
+	Size        int64
+	Mode        int64
+	CreatedAt   time.Time
 }
 
 func (s *SQLite) InsertFileEntry(ctx context.Context, digest, path, fileType string, size, mode int64) error {

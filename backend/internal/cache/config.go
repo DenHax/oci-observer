@@ -7,11 +7,11 @@ import (
 )
 
 type Config struct {
-	BaseDir  string
-	TTL      time.Duration
-	BlobDir  string
-	ManDir   string
-	DBPath   string
+	BaseDir string
+	TTL     time.Duration
+	BlobDir string
+	ManDir  string
+	DBPath  string
 }
 
 func NewConfig() (*Config, error) {
@@ -23,11 +23,11 @@ func NewConfig() (*Config, error) {
 	ociCacheDir := filepath.Join(baseDir, "oci-cache")
 
 	return &Config{
-		BaseDir:  ociCacheDir,
-		TTL:      30 * 24 * time.Hour,
-		BlobDir:  filepath.Join(ociCacheDir, "blobs", "sha256"),
-		ManDir:   filepath.Join(ociCacheDir, "manifests"),
-		DBPath:   filepath.Join(ociCacheDir, "index.db"),
+		BaseDir: ociCacheDir,
+		TTL:     30 * 24 * time.Hour,
+		BlobDir: filepath.Join(ociCacheDir, "blobs", "sha256"),
+		ManDir:  filepath.Join(ociCacheDir, "manifests"),
+		DBPath:  filepath.Join(ociCacheDir, "index.db"),
 	}, nil
 }
 

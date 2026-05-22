@@ -21,50 +21,60 @@ type SessionResponse struct {
 }
 
 type FSResult struct {
-	LayerIndex       int         `json:"layer_index"`
-	LayerDigest      string      `json:"layer_digest"`
-	TotalFiles       int         `json:"total_files"`
-	TotalDirectories int         `json:"total_directories"`
-	TotalSize        int64       `json:"total_size"`
-	Nodes            []FSNode    `json:"nodes"`
+	LayerIndex       int      `json:"layer_index"`
+	LayerDigest      string   `json:"layer_digest"`
+	TotalFiles       int      `json:"total_files"`
+	TotalDirectories int      `json:"total_directories"`
+	TotalSize        int64    `json:"total_size"`
+	Nodes            []FSNode `json:"nodes"`
 }
 
 type FSNode struct {
-	Name         string    `json:"name"`
-	Path         string    `json:"path"`
-	Type         string    `json:"type"`
-	Size         int64     `json:"size"`
-	Mode         int       `json:"mode"`
-	ModeString   string    `json:"mode_string"`
-	Uid          int       `json:"uid"`
-	Gid          int       `json:"gid"`
-	ChangeType   string    `json:"change_type"`
-	Children     []FSNode  `json:"children"`
+	Name       string   `json:"name"`
+	Path       string   `json:"path"`
+	Type       string   `json:"type"`
+	Size       int64    `json:"size"`
+	Mode       int      `json:"mode"`
+	ModeString string   `json:"mode_string"`
+	Uid        int      `json:"uid"`
+	Gid        int      `json:"gid"`
+	ChangeType string   `json:"change_type"`
+	Children   []FSNode `json:"children"`
 }
 
 type LayerStatsResult struct {
-	Layers       []LayerStatItem `json:"layers"`
-	TotalSize    int64           `json:"total_size"`
-	TotalSizeHuman string        `json:"total_size_human"`
+	Layers         []LayerStatItem `json:"layers"`
+	TotalSize      int64           `json:"total_size"`
+	TotalSizeHuman string          `json:"total_size_human"`
 }
 
 type LayerStatItem struct {
-	Index     int         `json:"index"`
-	Size      int64       `json:"size"`
-	Digest    string      `json:"digest"`
-	Percent   float64     `json:"percent"`
-	Command   string      `json:"command"`
-	FileStats *FileStats  `json:"file_stats"`
+	Index            int           `json:"index"`
+	Size             int64         `json:"size"`
+	Digest           string        `json:"digest"`
+	Percent          float64       `json:"percent"`
+	Command          string        `json:"command"`
+	FileStats        *FileStats    `json:"file_stats"`
+	FsStats          *FileStats    `json:"fs_stats"`
+	TopFiles         []TopFileEntry `json:"top_files"`
+	UnarchivedFsSize int64         `json:"unarchived_fs_size"`
+}
+
+type TopFileEntry struct {
+	Rank      int    `json:"rank"`
+	Path      string `json:"path"`
+	Size      int64  `json:"size"`
+	SizeHuman string `json:"size_human"`
 }
 
 type FileStats struct {
-	TotalFiles      int   `json:"total_files"`
-	AddedFiles      int   `json:"added_files"`
-	ModifiedFiles   int   `json:"modified_files"`
-	RemovedFiles    int   `json:"removed_files"`
-	WrittenBytes    int64 `json:"written_bytes"`
+	TotalFiles       int   `json:"total_files"`
+	AddedFiles       int   `json:"added_files"`
+	ModifiedFiles    int   `json:"modified_files"`
+	RemovedFiles     int   `json:"removed_files"`
+	WrittenBytes     int64 `json:"written_bytes"`
 	OverwrittenBytes int64 `json:"overwritten_bytes"`
-	DeletedBytes    int64 `json:"deleted_bytes"`
+	DeletedBytes     int64 `json:"deleted_bytes"`
 }
 
 func getSession(t *testing.T) string {
@@ -319,4 +329,137 @@ func TestDiffModeFilterByChangeType(t *testing.T) {
 	}
 
 	t.Logf("Filter test passed: added=%d, modified=%d, removed=%d", added, modified, removed)
+}
+
+func TestLayerStatsFsStats(t *testing.T) {
+	if os.Getenv("SKIP_INTEGRATION") == "1" {
+		t.Skip("Skipping integration test")
+	}
+
+	session := getSession(t)
+	client := &http.Client{}
+
+	req, _ := http.NewRequest("GET", baseURL+"/api/v1/artifact/traefik/v3.6.7/layer-stats", nil)
+	req.Header.Set("X-Session-ID", session)
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatalf("Failed to request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("Request failed with status %d", resp.StatusCode)
+	}
+
+	var result LayerStatsResult
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatalf("Failed to decode: %v", err)
+	}
+
+	// Layer 5 is COPY entrypoint.sh (1-based index 5 = 0-based index 4)
+	// fs_stats should show correct cumulative behavior:
+	//   added_files=1 (entrypoint.sh), removed_files=0
+	if len(result.Layers) < 5 {
+		t.Fatal("Expected at least 5 layers")
+	}
+
+	layer5 := result.Layers[4]
+	if layer5.FsStats == nil {
+		t.Fatal("Layer 5 should have fs_stats")
+	}
+	if layer5.FsStats.AddedFiles != 1 {
+		t.Errorf("Layer 5 fs_stats.added_files expected 1 (entrypoint.sh), got %d", layer5.FsStats.AddedFiles)
+	}
+	if layer5.FsStats.RemovedFiles != 0 {
+		t.Errorf("Layer 5 fs_stats.removed_files expected 0, got %d", layer5.FsStats.RemovedFiles)
+	}
+	if layer5.FsStats.ModifiedFiles != 0 {
+		t.Errorf("Layer 5 fs_stats.modified_files expected 0, got %d", layer5.FsStats.ModifiedFiles)
+	}
+	if layer5.FsStats.WrittenBytes != 419 && layer5.FsStats.WrittenBytes != 374 {
+		t.Errorf("Layer 5 fs_stats.written_bytes expected 419 (entrypoint.sh), got %d", layer5.FsStats.WrittenBytes)
+	}
+
+	// Layer 4 is RUN traefik - should show traefik binary added
+	// (usr/local/bin/ already exists from alpine layer, so only traefik binary is new)
+	layer4 := result.Layers[3]
+	if layer4.FsStats == nil {
+		t.Fatal("Layer 4 should have fs_stats")
+	}
+	if layer4.FsStats.AddedFiles != 1 {
+		t.Errorf("Layer 4 fs_stats.added_files expected 1 (traefik binary), got %d", layer4.FsStats.AddedFiles)
+	}
+	if layer4.FsStats.RemovedFiles != 0 {
+		t.Errorf("Layer 4 fs_stats.removed_files expected 0, got %d", layer4.FsStats.RemovedFiles)
+	}
+
+	t.Logf("fs_stats test passed: layer5 added=%d removed=%d, layer4 added=%d removed=%d",
+		layer5.FsStats.AddedFiles, layer5.FsStats.RemovedFiles,
+		layer4.FsStats.AddedFiles, layer4.FsStats.RemovedFiles)
+}
+
+func TestLayerStatsTopFiles(t *testing.T) {
+	if os.Getenv("SKIP_INTEGRATION") == "1" {
+		t.Skip("Skipping integration test")
+	}
+
+	session := getSession(t)
+	client := &http.Client{}
+
+	req, _ := http.NewRequest("GET", baseURL+"/api/v1/artifact/traefik/v3.6.7/layer-stats", nil)
+	req.Header.Set("X-Session-ID", session)
+
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatalf("Failed to request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("Request failed with status %d", resp.StatusCode)
+	}
+
+	var result LayerStatsResult
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatalf("Failed to decode: %v", err)
+	}
+
+	// Check top_files in layer 5 (last real layer = full cumulative state)
+	// Should contain /usr/local/bin/traefik as the largest file
+	layer5 := result.Layers[4]
+	if len(layer5.TopFiles) == 0 {
+		t.Fatal("Layer 5 should have top_files")
+	}
+
+	// First entry should be the traefik binary
+	top1 := layer5.TopFiles[0]
+	if top1.Rank != 1 {
+		t.Errorf("Expected rank=1, got %d", top1.Rank)
+	}
+	if top1.Path != "/usr/local/bin/traefik" {
+		t.Errorf("Expected top file /usr/local/bin/traefik, got '%s'", top1.Path)
+	}
+	if top1.Size <= 0 {
+		t.Errorf("Expected positive size for traefik binary, got %d", top1.Size)
+	}
+	if top1.SizeHuman == "" {
+		t.Error("Expected non-empty size_human")
+	}
+
+	// Verify there are at most 10 entries
+	if len(layer5.TopFiles) > 10 {
+		t.Errorf("Expected at most 10 top files, got %d", len(layer5.TopFiles))
+	}
+
+	// Verify top files are sorted by size descending
+	for i := 1; i < len(layer5.TopFiles); i++ {
+		if layer5.TopFiles[i].Size > layer5.TopFiles[i-1].Size {
+			t.Errorf("Top files not sorted descending at index %d: %d < %d",
+				i, layer5.TopFiles[i-1].Size, layer5.TopFiles[i].Size)
+		}
+	}
+
+	t.Logf("Top files test passed: top1=%s size=%d, total_top_files=%d",
+		top1.Path, top1.Size, len(layer5.TopFiles))
 }

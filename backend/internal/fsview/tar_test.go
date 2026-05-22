@@ -24,8 +24,8 @@ func TestExtractFilesFromTar(t *testing.T) {
 	for _, f := range files {
 		if f.dir {
 			tw.WriteHeader(&tar.Header{
-				Name: f.name,
-				Mode: 0755,
+				Name:     f.name,
+				Mode:     0755,
 				Typeflag: tar.TypeDir,
 			})
 		} else {

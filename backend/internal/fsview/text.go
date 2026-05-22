@@ -46,26 +46,26 @@ func hasTextMagicBytes(data []byte) bool {
 }
 
 func isLikelyText(data []byte) bool {
-	 printable := 0
-	 nonPrintable := 0
+	printable := 0
+	nonPrintable := 0
 
-	 for _, b := range data {
-		 if b == '\n' || b == '\r' || b == '\t' {
-			 continue
-		 }
-		 if (b >= 32 && b <= 126) || (b >= 128 && b <= 255) {
-			 printable++
-		 } else {
-			 nonPrintable++
-		 }
-	 }
+	for _, b := range data {
+		if b == '\n' || b == '\r' || b == '\t' {
+			continue
+		}
+		if (b >= 32 && b <= 126) || (b >= 128 && b <= 255) {
+			printable++
+		} else {
+			nonPrintable++
+		}
+	}
 
-	 total := printable + nonPrintable
-	 if total == 0 {
-		 return false
-	 }
+	total := printable + nonPrintable
+	if total == 0 {
+		return false
+	}
 
-	 return float64(nonPrintable)/float64(total) < 0.1
+	return float64(nonPrintable)/float64(total) < 0.1
 }
 
 func ReadFileContent(filepath string, maxSize int64) ([]byte, string, error) {

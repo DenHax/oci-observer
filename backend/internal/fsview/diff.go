@@ -94,32 +94,32 @@ func filterNode(node *TreeNode, filter string, fileType string) *TreeNode {
 
 	if matchesFilter && matchesType {
 		result := &TreeNode{
-			Name:         node.Name,
-			Path:         node.Path,
-			Type:         node.Type,
-			Size:         node.Size,
-			Mode:         node.Mode,
-			Uid:          node.Uid,
-			Gid:          node.Gid,
-			Level:        node.Level,
-			ChangeType:   node.ChangeType,
-			Children:     filteredChildren,
+			Name:       node.Name,
+			Path:       node.Path,
+			Type:       node.Type,
+			Size:       node.Size,
+			Mode:       node.Mode,
+			Uid:        node.Uid,
+			Gid:        node.Gid,
+			Level:      node.Level,
+			ChangeType: node.ChangeType,
+			Children:   filteredChildren,
 		}
 		return result
 	}
 
 	if len(filteredChildren) > 0 {
 		return &TreeNode{
-			Name:         node.Name,
-			Path:         node.Path,
-			Type:         node.Type,
-			Size:         node.Size,
-			Mode:         node.Mode,
-			Uid:          node.Uid,
-			Gid:          node.Gid,
-			Level:        node.Level,
-			ChangeType:   node.ChangeType,
-			Children:     filteredChildren,
+			Name:       node.Name,
+			Path:       node.Path,
+			Type:       node.Type,
+			Size:       node.Size,
+			Mode:       node.Mode,
+			Uid:        node.Uid,
+			Gid:        node.Gid,
+			Level:      node.Level,
+			ChangeType: node.ChangeType,
+			Children:   filteredChildren,
 		}
 	}
 
@@ -193,16 +193,16 @@ func filterByChangeType(node *TreeNode, changeTypes string) *TreeNode {
 
 	if nodeMatches || hasMatchingChild {
 		result := &TreeNode{
-			Name:         node.Name,
-			Path:         node.Path,
-			Type:         node.Type,
-			Size:         node.Size,
-			Mode:         node.Mode,
-			Uid:          node.Uid,
-			Gid:          node.Gid,
-			Level:        node.Level,
-			ChangeType:   node.ChangeType,
-			Children:     filteredChildren,
+			Name:       node.Name,
+			Path:       node.Path,
+			Type:       node.Type,
+			Size:       node.Size,
+			Mode:       node.Mode,
+			Uid:        node.Uid,
+			Gid:        node.Gid,
+			Level:      node.Level,
+			ChangeType: node.ChangeType,
+			Children:   filteredChildren,
 		}
 		return result
 	}
