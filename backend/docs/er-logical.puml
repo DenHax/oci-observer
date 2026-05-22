@@ -1,0 +1,219 @@
+@startuml
+title Логическая модель данных (ERD) — Viewer OCI Registry
+hide footbox
+hide circle
+skinparam linetype ortho
+
+' ============ OCI Registry Domain ============
+entity "Реестр" as Registry {
+  * host : string
+  --
+  port : integer
+  scheme : string
+}
+
+entity "Репозиторий" as RepositoryNS {
+  * name : string
+  --
+  # registry_host : string <<FK>>
+}
+
+entity "Тег" as Tag {
+  * tag_name : string
+  * repo_name : string <<FK>>
+  --
+  # manifest_digest : string <<FK>>
+}
+
+entity "Манифест" as Manifest {
+  * digest : string
+  --
+  media_type : string
+  artifact_type : string
+  annotations : text
+  # repo_name : string <<FK>>
+}
+
+entity "Образ (Image)" as ImageSpec {
+}
+
+entity "Индекс (Index)" as ImageIndex {
+}
+
+entity "Артефакт (OCI Artifact)" as Artifact {
+}
+
+entity "Блоб" as Blob {
+  * digest : string
+  --
+  size : integer
+  media_type : string
+}
+
+entity "Дескриптор" as Descriptor {
+  * manifest_digest : string <<FK>>
+  * blob_digest : string <<FK>>
+  --
+  media_type : string
+  size : integer
+  annotations : text
+  purpose : string <<config | layer | manifest | subject | attached>>
+}
+
+' ============ System Domain ============
+entity "Пользователь" as User {
+  * username : string
+}
+
+entity "Сессия" as Session {
+  * session_id : string
+  --
+  # username : string <<FK>>
+  # registry_host : string <<FK>>
+  encrypted_password : string
+  created_at : timestamp
+  expires_at : timestamp
+}
+
+' ============ Analytics Domain ============
+entity "Статистика слоя" as LayerStat {
+  * id : integer
+  --
+  # layer_digest : string <<FK>>
+  layer_index : integer
+  size_percent : float
+  command : string
+  file_stats_total : integer
+  file_stats_added : integer
+  file_stats_modified : integer
+  file_stats_removed : integer
+  file_stats_written_bytes : integer
+  file_stats_overwritten_bytes : integer
+  file_stats_deleted_bytes : integer
+  fs_stats_total : integer
+  fs_stats_added : integer
+  fs_stats_modified : integer
+  fs_stats_removed : integer
+  fs_stats_written_bytes : integer
+  fs_stats_overwritten_bytes : integer
+  fs_stats_deleted_bytes : integer
+  unarchived_fs_size : integer
+}
+
+entity "Запись топа файлов" as TopFileEntry {
+  * id : integer
+  --
+  # layer_stat_id : integer <<FK>>
+  rank : integer
+  path : string
+  size : integer
+}
+
+entity "Использование слоёв" as LayerUsage {
+  * id : integer
+  --
+  repo_name : string
+  # layer_digest : string <<FK>>
+  layer_index : integer
+  # tag_name : string <<FK>>
+  size : integer
+}
+
+' ============ Cache Domain ============
+entity "Кэш слоя" as CachedLayer {
+  * id : integer
+  --
+  image : string
+  # layer_digest : string <<FK>>
+  layer_order : integer
+  size : integer
+  created_at : timestamp
+}
+
+entity "Кэш файла" as CachedFile {
+  * id : integer
+  --
+  # layer_digest : string <<FK>>
+  path : string
+  file_type : string
+  size : integer
+  mode : integer
+  created_at : timestamp
+}
+
+entity "Узел ФС" as FSNode {
+  * id : integer
+  --
+  path : string
+  name : string
+  type : string <<file | directory | symlink>>
+  size : integer
+  mode : integer
+  change_type : string <<added | modified | removed>>
+  # parent_id : integer <<FK>>
+}
+
+' ============ OCI Relationships ============
+Registry ||--o{ RepositoryNS : "1 : *"
+RepositoryNS ||--o{ Tag : "1 : *"
+RepositoryNS ||--o{ Manifest : "1 : *"
+RepositoryNS ||--o{ Blob : "1 : *"
+
+Tag }o--|| Manifest : "* : 1"
+
+Manifest ||--o{ Descriptor : "1 : *"
+Descriptor }o--|| Blob : "* : 1"
+
+Manifest }o--o| Blob : "* : 0..1 (subject)"
+
+ImageSpec -down-|> Manifest
+ImageIndex -down-|> Manifest
+Artifact -down-|> Manifest
+
+ImageIndex ||--o{ Manifest : "1 : * (дочерние)"
+
+' ============ System Relationships ============
+User ||--o{ Session : "1 : *"
+Session }o--|| Registry : "* : 1"
+
+' ============ Analytics Relationships ============
+Blob ||--o{ LayerStat : "1 : *"
+LayerStat ||--o{ TopFileEntry : "1 : *"
+
+Tag }o--o{ LayerUsage : "* : *"
+Blob }o--o{ LayerUsage : "* : *"
+
+' ============ Cache Relationships ============
+ImageSpec ||--o{ CachedLayer : "1 : *"
+CachedLayer ||--o{ CachedFile : "1 : *"
+CachedFile ||--o{ FSNode : "1 : *"
+FSNode ||--o{ FSNode : "1 : * (parent - child)"
+
+note right of Descriptor
+  **purpose**:
+  config — конфиг образа
+  layer — слой ФС
+  manifest — дочерний манифест (Index)
+  subject — родительский объект
+  attached — вложение (Artifact)
+end note
+
+note right of LayerStat
+  Статистика для **одного** слоя
+  образа. FileStats — разница
+  между сырыми тарами. FsStats —
+  разница по кумулятивной ФС.
+end note
+
+note right of LayerUsage
+  Матрица использования слоёв:
+  какой тег использует какой слой.
+  Позволяет выявить общие слои.
+end note
+
+note right of FSNode
+  Дерево ФС, строится из CachedFile.
+  parent_id — ссылка на родительский
+  узел (самореференс для иерархии).
+end note
+@enduml

@@ -1,0 +1,100 @@
+@startuml
+title Концептуальная модель данных (ERD) — Viewer OCI Registry
+hide footbox
+hide circle
+skinparam linetype ortho
+
+package "OCI Registry (внешний источник)" {
+  entity "Реестр" as Registry
+  entity "Репозиторий" as RepositoryNS
+  entity "Тег" as Tag
+
+  entity "Манифест" as Manifest
+  entity "Образ (Image)" as ImageSpec
+  entity "Индекс (Index)" as ImageIndex
+  entity "Артефакт (OCI Artifact)" as Artifact
+
+  entity "Блоб" as Blob
+}
+
+package "Система (наш сервис)" {
+  entity "Пользователь" as User
+  entity "Сессия" as Session
+  entity "Статистика слоя" as LayerStat
+  entity "Использование слоёв" as LayerUsage
+}
+
+package "Кэш / индекс (SQLite)" {
+  entity "Кэш слоя" as CachedLayer
+  entity "Кэш файла" as CachedFile
+  entity "Узел ФС" as FSNode
+}
+
+' ===== OCI Domain =====
+Registry ||--o{ RepositoryNS : содержит
+RepositoryNS ||--o{ Tag : имеет
+RepositoryNS ||--o{ Manifest : содержит
+RepositoryNS ||--o{ Blob : содержит
+
+Tag }o--|| Manifest : ссылается на
+
+Manifest }o--o{ Blob : ссылается (layers / config / attached)
+Manifest }o--o| Blob : ссылается (subject)
+
+ImageSpec -down-|> Manifest : расширяет
+ImageIndex -down-|> Manifest : расширяет
+Artifact -down-|> Manifest : расширяет
+
+ImageIndex ||--o{ Manifest : ссылается на дочерние manifest'ы
+ImageSpec }o--o{ Blob : состоит из слоёв
+
+' ===== System Domain =====
+User ||--o{ Session : создаёт
+Session }o--|| Registry : подключается к
+
+' ===== Analytics Domain =====
+ImageSpec ||--o{ LayerStat : вычисляется
+Tag }o--o{ LayerUsage : участвует
+Blob }o--o{ LayerUsage : используется
+Blob ||--o{ LayerStat : анализируется
+
+' ===== Cache Domain =====
+ImageSpec ||--o{ CachedLayer : кэшируется
+CachedLayer ||--o{ CachedFile : содержит
+CachedFile ||--o{ FSNode : преобразуется в
+
+note top of Registry
+  **Внешний OCI-реестр**
+  (Zot, Docker Hub, GitHub
+  Container Registry и т.п.)
+  Первичный источник всех данных
+end note
+
+note bottom of CachedLayer
+  **image** = "repo:tag"
+  Слои образа, сохранённые
+  в локальном SQLite-индексе
+end note
+
+note bottom of FSNode
+  Дерево файловой системы
+  артефакта. Строится из
+  CachedFile в runtime
+  модулем fsview.FSView.
+end note
+
+note bottom of LayerStat
+  Статистика слоя: file_stats,
+  fs_stats, top_files.
+  Вычисляется модулем
+  ArtifactService.
+end note
+
+note bottom of LayerUsage
+  Матрица «слой × тег».
+  Показывает, какие теги
+  используют какие слои.
+  Вычисляется модулем
+  ArtifactService.
+end note
+@enduml
