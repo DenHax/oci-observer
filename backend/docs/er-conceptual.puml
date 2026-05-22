@@ -35,7 +35,6 @@ package "OCI Registry" {
     manifests : Descriptor[]
   }
 
-  entity "Артефакт (Artifact)" as Artifact
 
   entity "Блоб" as Blob {
     digest : SHA
@@ -107,7 +106,6 @@ RepositoryNS ||--o{ Blob : содержит
 ' Наследование Манифеста
 ImageSpec -down-|> Manifest
 ImageIndex -down-|> Manifest
-Artifact -down-|> Manifest
 
 ' ===== System Domain =====
 User ||--down-o{ Session : создаёт

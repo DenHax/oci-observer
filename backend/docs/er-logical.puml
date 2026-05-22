@@ -40,8 +40,6 @@ entity "Образ (Image)" as ImageSpec {
 entity "Индекс (Index)" as ImageIndex {
 }
 
-entity "Артефакт (OCI Artifact)" as Artifact {
-}
 
 entity "Блоб" as Blob {
   * digest : string
@@ -168,7 +166,6 @@ Manifest }o--o| Blob : "* : 0..1 (subject)"
 
 ImageSpec -down-|> Manifest
 ImageIndex -down-|> Manifest
-Artifact -down-|> Manifest
 
 ImageIndex ||--o{ Manifest : "1 : * (дочерние)"
 

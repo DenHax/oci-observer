@@ -1,0 +1,195 @@
+@startuml
+title Модель классов разрабатываемой системы — Viewer OCI Registry
+hide footbox
+hide circle
+skinparam packageStyle rectangle
+
+' ============ Application ============
+package "Приложение" as pkg_app {
+
+  class Handler {
+    -service: RegistryService
+    -artifactService: ArtifactService
+    +GetTree()
+    +GetLayers()
+    +GetManifest()
+    +GetArtifact()
+    +GetFilesystem()
+    +GetFileContent()
+    +DownloadFile()
+    +GetLayersUsage()
+    +GetLayerStats()
+    +CompareArtifacts() <<future>>
+    +GenerateReport() <<future>>
+    +ExportData() <<future>>
+  }
+
+  interface "RegistryService" as RS {
+    +GetTree()
+    +GetLayers()
+    +GetManifest()
+  }
+
+  class RegistryServiceImpl {
+    -client: RegistryClient
+    -treeTraverser: TreeTraverser
+    +GetTree()
+    +GetLayers()
+    +GetManifest()
+  }
+
+  class ArtifactService {
+    -cache: Cache
+    -fsview: FSView
+    +GetArtifact()
+    +GetFilesystem()
+    +GetFileContent()
+    +DownloadFile()
+    +GetLayersUsage()
+    +GetLayerStats()
+    +CompareArtifacts() <<future>>
+    +GenerateReport() <<future>>
+    +ExportStats() <<future>>
+  }
+
+}
+
+' ============ Registry ============
+package "Registry" as pkg_registry {
+
+  interface "RegistryClient" as RC {
+    +ListRepositories()
+    +GetTags()
+    +GetManifestDigest()
+    +GetImageLayers()
+  }
+
+  class RegistryClientImpl
+
+  interface "TreeTraverser" as TT {
+    +GetTree()
+  }
+
+  class RegistryTree {
+    -client: RegistryClient
+    +GetTree()
+  }
+
+  class ImageInfo {
+    +Architecture
+    +OS
+    +Layers: LayerInfo[]
+  }
+
+  class LayerInfo {
+    +Digest
+    +Size
+    +Command
+  }
+
+}
+
+' ============ Data ============
+package "Хранилище" as pkg_data {
+
+  class FSView {
+    -cache: Cache
+    +GetFilesystem()
+    +GetFileContent()
+    +DownloadFile()
+    +GetLayerStats()
+  }
+
+  class FSNode {
+    +Name
+    +Path
+    +Type
+    +Size
+    +Mode
+    +ChangeType
+    +Children: []
+  }
+
+  class LayerDiffStats {
+    +TotalFiles
+    +Added
+    +Modified
+    +Removed
+    +WrittenBytes
+    +OverwrittenBytes
+    +DeletedBytes
+  }
+
+  class LayerStats {
+    +Digest
+    +Size
+    +Percent
+    +Command
+    +FileStats: LayerDiffStats
+    +TopFiles: TopFileEntry[]
+  }
+
+  class TopFileEntry {
+    +Rank
+    +Path
+    +Size
+  }
+
+  class Cache {
+    +EnsureBlob()
+    +EnsureManifest()
+    +IndexImage()
+    +GetImageLayers()
+    +GetLayerBlobPath()
+  }
+
+}
+
+' ============ Auth ============
+package "Auth" as pkg_auth {
+
+  interface "SessionStore" as SS {
+    +Create()
+    +Get()
+    +Delete()
+    +Validate()
+  }
+
+  class AuthHandler {
+    -store: SessionStore
+    +Login()
+    +Logout()
+    +Status()
+  }
+
+}
+
+' ============ Relationships ============
+Handler --> RS
+Handler --> ArtifactService
+
+RegistryServiceImpl ..|> RS
+RegistryServiceImpl o--> RC
+RegistryServiceImpl o--> TT
+
+RegistryTree ..|> TT
+RegistryTree o--> RC
+
+RegistryClientImpl ..|> RC
+
+ArtifactService *--> FSView
+ArtifactService o--> Cache
+
+FSView o--> Cache
+FSView --> FSNode
+FSView --> LayerStats
+
+LayerStats *--> LayerDiffStats
+LayerStats *--> TopFileEntry
+
+AuthHandler o--> SS
+
+
+note top of ArtifactService : CompareArtifacts, GenerateReport,\nExportStats — запланировано
+
+@enduml
