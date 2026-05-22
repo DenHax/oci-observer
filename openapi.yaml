@@ -387,6 +387,7 @@ components:
           type: string
         layer_count:
           type: integer
+          description: Number of layers that affect the filesystem (ADD, RUN, COPY only)
         config:
           type: object
           properties:
@@ -515,8 +516,32 @@ components:
                 type: integer
               size:
                 type: integer
+              unarchived_fs_size:
+                type: integer
+                description: Size of unpacked filesystem after applying layers 1..N
+              digest:
+                type: string
               percent:
                 type: number
+              command:
+                type: string
+              file_stats:
+                type: object
+                properties:
+                  total_files:
+                    type: integer
+                  added_files:
+                    type: integer
+                  modified_files:
+                    type: integer
+                  removed_files:
+                    type: integer
+                  written_bytes:
+                    type: integer
+                  overwritten_bytes:
+                    type: integer
+                  deleted_bytes:
+                    type: integer
         total_size:
           type: integer
         total_size_human:
@@ -575,6 +600,7 @@ components:
           type: string
         layer_count:
           type: integer
+          description: Number of layers that affect the filesystem (ADD, RUN, COPY only)
 
     LoginResponse:
       type: object
