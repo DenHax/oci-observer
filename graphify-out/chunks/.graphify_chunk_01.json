@@ -1,0 +1,887 @@
+{
+  "nodes": [
+    {
+      "id": "agents_md_oci_registry_viewer",
+      "label": "OCI Registry Viewer",
+      "file_type": "concept",
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "agents_md_registry_tree_navigation",
+      "label": "Registry Tree Navigation",
+      "file_type": "concept",
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "agents_md_tree_as_table_interface",
+      "label": "Tree as Table Interface Pattern",
+      "file_type": "rationale",
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "agents_md_lazy_loading_pagination",
+      "label": "Lazy Loading and Server-Side Pagination",
+      "file_type": "rationale",
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "agents_md_layers_x_tags_analytics",
+      "label": "Layers × Tags Analytics Dashboard",
+      "file_type": "concept",
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "agents_md_space_usage_analysis",
+      "label": "Space Usage Analysis",
+      "file_type": "concept",
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "agents_md_artifact_filesystem_navigation",
+      "label": "Artifact Filesystem Navigation",
+      "file_type": "concept",
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "agents_md_self_documenting_code",
+      "label": "Self-Documenting Code Principle",
+      "file_type": "rationale",
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "agents_md_explicit_contracts",
+      "label": "Explicit Contracts Rule",
+      "file_type": "rationale",
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "backend_agents_go_backend",
+      "label": "Go Backend Application",
+      "file_type": "code",
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "backend_agents_layered_architecture",
+      "label": "Layered Architecture (Transport→Services→Repositories)",
+      "file_type": "rationale",
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "backend_agents_registry_domain",
+      "label": "Registry Domain Module",
+      "file_type": "code",
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "backend_agents_artifact_domain",
+      "label": "Artifact Domain Module",
+      "file_type": "code",
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "backend_agents_fsview_domain",
+      "label": "Filesystem View Domain Module",
+      "file_type": "code",
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "backend_agents_session_domain",
+      "label": "Session Domain Module",
+      "file_type": "code",
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "backend_agents_valkey_cache",
+      "label": "Valkey Cache and Session Store",
+      "file_type": "code",
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "backend_agents_layer_index_bug",
+      "label": "Layer Indexing Digest Bug (EnsureAndIndexImage)",
+      "file_type": "rationale",
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "backend_agents_gzip_bug",
+      "label": "Gzip Content Bug in File and Download Endpoints",
+      "file_type": "rationale",
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "backend_agents_buildfiletree_fix",
+      "label": "BuildFileTree Nesting Sort Fix",
+      "file_type": "rationale",
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_oci_jpg_to_yaml_oci_data_model",
+      "label": "OCI Registry Data Model Document",
+      "file_type": "document",
+      "source_file": "backend/docs/oci-jpg-to-yaml.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_oci_jpg_to_yaml_registry_entity",
+      "label": "Registry Entity (Root)",
+      "file_type": "concept",
+      "source_file": "backend/docs/oci-jpg-to-yaml.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_oci_jpg_to_yaml_repository_ns",
+      "label": "Repository Namespace Entity",
+      "file_type": "concept",
+      "source_file": "backend/docs/oci-jpg-to-yaml.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_oci_jpg_to_yaml_tag_entity",
+      "label": "Tag Entity",
+      "file_type": "concept",
+      "source_file": "backend/docs/oci-jpg-to-yaml.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_oci_jpg_to_yaml_manifest_entity",
+      "label": "Manifest Entity (Base Type)",
+      "file_type": "concept",
+      "source_file": "backend/docs/oci-jpg-to-yaml.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_oci_jpg_to_yaml_imageindex",
+      "label": "ImageIndex Entity (Multi-Platform Index)",
+      "file_type": "concept",
+      "source_file": "backend/docs/oci-jpg-to-yaml.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_oci_jpg_to_yaml_imagespec",
+      "label": "ImageSpec Entity (OCI Image Manifest)",
+      "file_type": "concept",
+      "source_file": "backend/docs/oci-jpg-to-yaml.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_oci_jpg_to_yaml_artifact_entity",
+      "label": "OCI Artifact Manifest Entity",
+      "file_type": "concept",
+      "source_file": "backend/docs/oci-jpg-to-yaml.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_oci_jpg_to_yaml_blob_entity",
+      "label": "Blob Entity (Binary OCI Object)",
+      "file_type": "concept",
+      "source_file": "backend/docs/oci-jpg-to-yaml.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "frontend_agents_react_typescript_app",
+      "label": "React + TypeScript Frontend",
+      "file_type": "code",
+      "source_file": "frontend/AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "frontend_agents_feature_sliced_design",
+      "label": "Feature-Sliced Design Architecture",
+      "file_type": "rationale",
+      "source_file": "frontend/AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "frontend_agents_registry_tree_page",
+      "label": "Registry Tree Page",
+      "file_type": "code",
+      "source_file": "frontend/AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "frontend_agents_artifact_details_page",
+      "label": "Artifact Details Page",
+      "file_type": "code",
+      "source_file": "frontend/AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "frontend_agents_session_persistence",
+      "label": "Session Persistence Across Refresh",
+      "file_type": "rationale",
+      "source_file": "frontend/AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "frontend_agents_blue_white_theme",
+      "label": "Blue and White Color Theme",
+      "file_type": "rationale",
+      "source_file": "frontend/AGENTS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docker_compose_yml_oci_stack",
+      "label": "OCI Infrastructure Stack",
+      "file_type": "code",
+      "source_file": "docker-compose.yml",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "openapi_yaml_api_spec",
+      "label": "OpenAPI Specification",
+      "file_type": "document",
+      "source_file": "openapi.yaml",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_uml_plantuml_guidelines",
+      "label": "PlantUML Diagram Guidelines",
+      "file_type": "document",
+      "source_file": "docs/uml.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "commands_md_session_auth_workflow",
+      "label": "Session-Based Auth Workflow Pattern",
+      "file_type": "concept",
+      "source_file": "COMMANDS.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "agents_md_oci_registry_viewer",
+      "target": "backend_agents_go_backend",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.95,
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "agents_md_oci_registry_viewer",
+      "target": "frontend_agents_react_typescript_app",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.95,
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "agents_md_oci_registry_viewer",
+      "target": "docker_compose_yml_oci_stack",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.95,
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "backend_agents_layered_architecture",
+      "target": "backend_agents_go_backend",
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "backend_agents_go_backend",
+      "target": "backend_agents_valkey_cache",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "backend_agents_go_backend",
+      "target": "backend_agents_registry_domain",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "backend_agents_go_backend",
+      "target": "backend_agents_artifact_domain",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "backend_agents_go_backend",
+      "target": "backend_agents_fsview_domain",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "backend_agents_go_backend",
+      "target": "backend_agents_session_domain",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "backend_agents_layer_index_bug",
+      "target": "backend_agents_artifact_domain",
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "backend_agents_gzip_bug",
+      "target": "backend_agents_fsview_domain",
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "backend_agents_buildfiletree_fix",
+      "target": "backend_agents_fsview_domain",
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "agents_md_registry_tree_navigation",
+      "target": "backend_agents_registry_domain",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "agents_md_registry_tree_navigation",
+      "target": "frontend_agents_registry_tree_page",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.95,
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "agents_md_tree_as_table_interface",
+      "target": "agents_md_registry_tree_navigation",
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "agents_md_lazy_loading_pagination",
+      "target": "agents_md_registry_tree_navigation",
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "agents_md_lazy_loading_pagination",
+      "target": "frontend_agents_registry_tree_page",
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "frontend/AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "agents_md_lazy_loading_pagination",
+      "target": "frontend_agents_artifact_details_page",
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "frontend/AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "agents_md_layers_x_tags_analytics",
+      "target": "backend_agents_artifact_domain",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "agents_md_layers_x_tags_analytics",
+      "target": "frontend_agents_artifact_details_page",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "agents_md_space_usage_analysis",
+      "target": "agents_md_oci_registry_viewer",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "agents_md_artifact_filesystem_navigation",
+      "target": "backend_agents_fsview_domain",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "backend_agents_artifact_domain",
+      "target": "frontend_agents_artifact_details_page",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_agents_feature_sliced_design",
+      "target": "frontend_agents_react_typescript_app",
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "frontend/AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_agents_session_persistence",
+      "target": "frontend_agents_react_typescript_app",
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "frontend/AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_agents_blue_white_theme",
+      "target": "frontend_agents_react_typescript_app",
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "frontend/AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_oci_jpg_to_yaml_oci_data_model",
+      "target": "docs_oci_jpg_to_yaml_registry_entity",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/oci-jpg-to-yaml.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_oci_jpg_to_yaml_registry_entity",
+      "target": "docs_oci_jpg_to_yaml_repository_ns",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/oci-jpg-to-yaml.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_oci_jpg_to_yaml_repository_ns",
+      "target": "docs_oci_jpg_to_yaml_tag_entity",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/oci-jpg-to-yaml.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_oci_jpg_to_yaml_repository_ns",
+      "target": "docs_oci_jpg_to_yaml_manifest_entity",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/oci-jpg-to-yaml.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_oci_jpg_to_yaml_repository_ns",
+      "target": "docs_oci_jpg_to_yaml_blob_entity",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/oci-jpg-to-yaml.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_oci_jpg_to_yaml_manifest_entity",
+      "target": "docs_oci_jpg_to_yaml_imageindex",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/oci-jpg-to-yaml.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_oci_jpg_to_yaml_manifest_entity",
+      "target": "docs_oci_jpg_to_yaml_imagespec",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/oci-jpg-to-yaml.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_oci_jpg_to_yaml_manifest_entity",
+      "target": "docs_oci_jpg_to_yaml_artifact_entity",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/oci-jpg-to-yaml.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_oci_jpg_to_yaml_manifest_entity",
+      "target": "docs_oci_jpg_to_yaml_blob_entity",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/oci-jpg-to-yaml.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "backend_agents_registry_domain",
+      "target": "docs_oci_jpg_to_yaml_oci_data_model",
+      "relation": "references",
+      "confidence": "INFERRED",
+      "confidence_score": 0.75,
+      "source_file": "backend/AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "openapi_yaml_api_spec",
+      "target": "backend_agents_go_backend",
+      "relation": "references",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "openapi.yaml",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "openapi_yaml_api_spec",
+      "target": "frontend_agents_react_typescript_app",
+      "relation": "references",
+      "confidence": "INFERRED",
+      "confidence_score": 0.75,
+      "source_file": "openapi.yaml",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "commands_md_session_auth_workflow",
+      "target": "backend_agents_session_domain",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "COMMANDS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "agents_md_self_documenting_code",
+      "target": "agents_md_oci_registry_viewer",
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "agents_md_explicit_contracts",
+      "target": "agents_md_oci_registry_viewer",
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_agents_registry_tree_page",
+      "target": "frontend_agents_feature_sliced_design",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "frontend/AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_agents_artifact_details_page",
+      "target": "frontend_agents_feature_sliced_design",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "frontend/AGENTS.md",
+      "source_location": null,
+      "weight": 1.0
+    }
+  ],
+  "hyperedges": [
+    {
+      "id": "backend_domain_modules",
+      "label": "Backend Domain Layer Modules",
+      "nodes": [
+        "backend_agents_registry_domain",
+        "backend_agents_artifact_domain",
+        "backend_agents_fsview_domain",
+        "backend_agents_session_domain"
+      ],
+      "relation": "form",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/AGENTS.md"
+    },
+    {
+      "id": "oci_core_data_model_entities",
+      "label": "Core OCI Data Model Entities",
+      "nodes": [
+        "docs_oci_jpg_to_yaml_registry_entity",
+        "docs_oci_jpg_to_yaml_repository_ns",
+        "docs_oci_jpg_to_yaml_manifest_entity",
+        "docs_oci_jpg_to_yaml_tag_entity",
+        "docs_oci_jpg_to_yaml_blob_entity"
+      ],
+      "relation": "form",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/oci-jpg-to-yaml.md"
+    }
+  ],
+  "input_tokens": 0,
+  "output_tokens": 0
+}

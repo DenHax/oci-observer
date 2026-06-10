@@ -1,0 +1,457 @@
+{
+  "/home/denhax/projects/personal/code/oci/backend/cmd/server/main.go": {
+    "mtime": 1779393238.3024333,
+    "ast_hash": "25785b7931bd3b9bd45efb94aad52549",
+    "semantic_hash": "25785b7931bd3b9bd45efb94aad52549"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/integration/fs_test.go": {
+    "mtime": 1779396331.342659,
+    "ast_hash": "6022d2945ef9b1df7900f814b5f39ff7",
+    "semantic_hash": "6022d2945ef9b1df7900f814b5f39ff7"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/integration/registry_test.go": {
+    "mtime": 1779061653.8478036,
+    "ast_hash": "4dd4e51c1320c6a04c205df7f93a4677",
+    "semantic_hash": "4dd4e51c1320c6a04c205df7f93a4677"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/auth/auth.go": {
+    "mtime": 1778733058.772264,
+    "ast_hash": "78cb56131cea4caca86f7a388e8b9d13",
+    "semantic_hash": "78cb56131cea4caca86f7a388e8b9d13"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/cache/cache.go": {
+    "mtime": 1779393238.3134334,
+    "ast_hash": "89e02512c0fbf0506b4f8c0d9cd70f11",
+    "semantic_hash": "89e02512c0fbf0506b4f8c0d9cd70f11"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/cache/config.go": {
+    "mtime": 1779393238.3114333,
+    "ast_hash": "3ca7ab6694bb18ca9819652e7fb93c8c",
+    "semantic_hash": "3ca7ab6694bb18ca9819652e7fb93c8c"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/cache/config_test.go": {
+    "mtime": 1779393238.3044333,
+    "ast_hash": "40ffb2f91ad233e55cf61b7e93a54d8c",
+    "semantic_hash": "40ffb2f91ad233e55cf61b7e93a54d8c"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/cache/sqlite.go": {
+    "mtime": 1779393238.3194335,
+    "ast_hash": "e82f15464ff3cd5a28972e8a1d7f1470",
+    "semantic_hash": "e82f15464ff3cd5a28972e8a1d7f1470"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/cache/sqlite_test.go": {
+    "mtime": 1779393238.3154333,
+    "ast_hash": "4d233f5747633c0e473d5233af692671",
+    "semantic_hash": "4d233f5747633c0e473d5233af692671"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/config/config.go": {
+    "mtime": 1776713491.0,
+    "ast_hash": "91f934efe8828db52c6ca82a555b5808",
+    "semantic_hash": "91f934efe8828db52c6ca82a555b5808"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/fsview/diff.go": {
+    "mtime": 1779393238.3194335,
+    "ast_hash": "61f02ed1ce7962e139eac3c1c148dd8c",
+    "semantic_hash": "61f02ed1ce7962e139eac3c1c148dd8c"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/fsview/fsview.go": {
+    "mtime": 1779393238.3314335,
+    "ast_hash": "eda2bac83cc068fd1e9a0a92f4fbd6ae",
+    "semantic_hash": "eda2bac83cc068fd1e9a0a92f4fbd6ae"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/fsview/tar.go": {
+    "mtime": 1779393238.3114333,
+    "ast_hash": "3a7dc1eb5ace056bf2be892bac712bc0",
+    "semantic_hash": "3a7dc1eb5ace056bf2be892bac712bc0"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/fsview/tar_test.go": {
+    "mtime": 1779393238.3234334,
+    "ast_hash": "eabfaf7745314d646c08629af0b14144",
+    "semantic_hash": "eabfaf7745314d646c08629af0b14144"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/fsview/text.go": {
+    "mtime": 1779393238.3164334,
+    "ast_hash": "27d9f003b21f02329a49ce0f04c00d7b",
+    "semantic_hash": "27d9f003b21f02329a49ce0f04c00d7b"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/fsview/types.go": {
+    "mtime": 1779393238.3094332,
+    "ast_hash": "af95a34917f3423b3ff4a3ae49354f59",
+    "semantic_hash": "af95a34917f3423b3ff4a3ae49354f59"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/logger/logger.go": {
+    "mtime": 1773264278.0,
+    "ast_hash": "a07accea4a604e9bf0d7f5ef50f9c5f2",
+    "semantic_hash": "a07accea4a604e9bf0d7f5ef50f9c5f2"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/registry/client.go": {
+    "mtime": 1779393238.3234334,
+    "ast_hash": "4270fa75647d78096ec774f24199d988",
+    "semantic_hash": "4270fa75647d78096ec774f24199d988"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/registrytree/registry_tree.go": {
+    "mtime": 1778897765.7952218,
+    "ast_hash": "10b8624adec9b1dfb4aae07d2e4e1add",
+    "semantic_hash": "10b8624adec9b1dfb4aae07d2e4e1add"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/registrytree/registry_tree_test.go": {
+    "mtime": 1779066470.554154,
+    "ast_hash": "a43a9643e2818adc3e5c1351cbb7cca8",
+    "semantic_hash": "a43a9643e2818adc3e5c1351cbb7cca8"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/service/artifact_service.go": {
+    "mtime": 1779393238.3324335,
+    "ast_hash": "0d6e37b2d6aa00ef2391a0b91b5d14dc",
+    "semantic_hash": "0d6e37b2d6aa00ef2391a0b91b5d14dc"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/service/registry_service.go": {
+    "mtime": 1779066456.2240517,
+    "ast_hash": "71d99de884ecf9cdcac66dd7905fcf8a",
+    "semantic_hash": "71d99de884ecf9cdcac66dd7905fcf8a"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/service/registry_service_test.go": {
+    "mtime": 1779066464.1991086,
+    "ast_hash": "5dc8bd7fbfa797e2c80a5402151393c0",
+    "semantic_hash": "5dc8bd7fbfa797e2c80a5402151393c0"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/session/session.go": {
+    "mtime": 1778731295.9233232,
+    "ast_hash": "82e99cfded80a3933b40ed03ffa9d9e5",
+    "semantic_hash": "82e99cfded80a3933b40ed03ffa9d9e5"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/transport/cors.go": {
+    "mtime": 1773309538.0,
+    "ast_hash": "91a18ea3c0efee1d299b04dba3630a7e",
+    "semantic_hash": "91a18ea3c0efee1d299b04dba3630a7e"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/transport/handler.go": {
+    "mtime": 1779393238.3324335,
+    "ast_hash": "cd56811cafb6a4017d6c83d697bc942d",
+    "semantic_hash": "cd56811cafb6a4017d6c83d697bc942d"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/internal/tree/types.go": {
+    "mtime": 1779393238.3294334,
+    "ast_hash": "c2945c3a1482ee57e9263ed925d651f8",
+    "semantic_hash": "c2945c3a1482ee57e9263ed925d651f8"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/eslint.config.js": {
+    "mtime": 1773308608.0,
+    "ast_hash": "b8893da386a89dfd3672dad848f4ec7e",
+    "semantic_hash": "b8893da386a89dfd3672dad848f4ec7e"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/package.json": {
+    "mtime": 1778882822.9435427,
+    "ast_hash": "fab0e826b836b56a654f681f95864be7",
+    "semantic_hash": "fab0e826b836b56a654f681f95864be7"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/App.tsx": {
+    "mtime": 1773317198.0,
+    "ast_hash": "e004249a14b2fa5e30908add64aa8510",
+    "semantic_hash": "e004249a14b2fa5e30908add64aa8510"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/app/AuthContext.tsx": {
+    "mtime": 1773309186.0,
+    "ast_hash": "e4d0d032b5f7eda485f40b5a92f0d48c",
+    "semantic_hash": "e4d0d032b5f7eda485f40b5a92f0d48c"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/app/Layout.tsx": {
+    "mtime": 1773317188.0,
+    "ast_hash": "6a9678c0bb6609b3626c38a48da507e5",
+    "semantic_hash": "6a9678c0bb6609b3626c38a48da507e5"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/features/artifact/ui/AccordionSection.tsx": {
+    "mtime": 1779061930.6927779,
+    "ast_hash": "06a16cb0897c8fda550b0d41e33bb3d9",
+    "semantic_hash": "06a16cb0897c8fda550b0d41e33bb3d9"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/features/artifact/ui/AnalyticsView.tsx": {
+    "mtime": 1779371618.2226195,
+    "ast_hash": "f01e846a3966bca50c4d1284f04a976d",
+    "semantic_hash": "f01e846a3966bca50c4d1284f04a976d"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/features/artifact/ui/ArtifactHeader.tsx": {
+    "mtime": 1779061966.8440356,
+    "ast_hash": "c4d870a2037acc5089ff47fb1009209a",
+    "semantic_hash": "c4d870a2037acc5089ff47fb1009209a"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/features/artifact/ui/ArtifactPage.tsx": {
+    "mtime": 1779371561.597262,
+    "ast_hash": "42d0133a8777e62db02afc77fa35507b",
+    "semantic_hash": "42d0133a8777e62db02afc77fa35507b"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/features/artifact/ui/ConfigContent.tsx": {
+    "mtime": 1779061961.842,
+    "ast_hash": "182cb66e050ac4bffbe02afa1130139e",
+    "semantic_hash": "182cb66e050ac4bffbe02afa1130139e"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/features/artifact/ui/FilesystemView.tsx": {
+    "mtime": 1779061981.7681422,
+    "ast_hash": "17ddd42d6b5390219249fa842726889d",
+    "semantic_hash": "17ddd42d6b5390219249fa842726889d"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/features/artifact/ui/FsTable.tsx": {
+    "mtime": 1779062061.7527125,
+    "ast_hash": "6edf6f9090970ee214bacd323ad73ffd",
+    "semantic_hash": "6edf6f9090970ee214bacd323ad73ffd"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/features/artifact/ui/LayersView.tsx": {
+    "mtime": 1779371576.672357,
+    "ast_hash": "188a0b70bba66f409e00cf6004ffa481",
+    "semantic_hash": "188a0b70bba66f409e00cf6004ffa481"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/features/auth/ui/Login.tsx": {
+    "mtime": 1773308906.0,
+    "ast_hash": "7f7f636163a47f4e008208ec5f5f30d5",
+    "semantic_hash": "7f7f636163a47f4e008208ec5f5f30d5"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/features/tree/ui/TreePage.tsx": {
+    "mtime": 1778891683.4837773,
+    "ast_hash": "7dcc688192d5caf829aaa68d7f44e035",
+    "semantic_hash": "7dcc688192d5caf829aaa68d7f44e035"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/features/ui/LanguageSwitcher.tsx": {
+    "mtime": 1773317134.0,
+    "ast_hash": "4ee011139ff97ccc42b643e555543abc",
+    "semantic_hash": "4ee011139ff97ccc42b643e555543abc"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/main.tsx": {
+    "mtime": 1773308608.0,
+    "ast_hash": "787e5a07efeb2bf6209d5937195f2f68",
+    "semantic_hash": "787e5a07efeb2bf6209d5937195f2f68"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/shared/api/client.ts": {
+    "mtime": 1779058414.626703,
+    "ast_hash": "86b545a571f9885300ccc091a001ecfd",
+    "semantic_hash": "86b545a571f9885300ccc091a001ecfd"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/shared/api/types.ts": {
+    "mtime": 1779371550.8671942,
+    "ast_hash": "276df317b784322c07c83afcbb513019",
+    "semantic_hash": "276df317b784322c07c83afcbb513019"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/shared/config/index.ts": {
+    "mtime": 1773319033.0,
+    "ast_hash": "85c96cb38113a782e0f3063f0b222532",
+    "semantic_hash": "85c96cb38113a782e0f3063f0b222532"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/shared/i18n/index.ts": {
+    "mtime": 1773317099.0,
+    "ast_hash": "37a8b893cba919dcefc7429ae7fd559e",
+    "semantic_hash": "37a8b893cba919dcefc7429ae7fd559e"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/shared/i18n/locales/en.json": {
+    "mtime": 1779371593.3784628,
+    "ast_hash": "2224c156269507a3bba79e95bc604eb6",
+    "semantic_hash": "2224c156269507a3bba79e95bc604eb6"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/shared/i18n/locales/ru.json": {
+    "mtime": 1779371596.6784835,
+    "ast_hash": "366abde7ba7727d752043bfc9837d899",
+    "semantic_hash": "366abde7ba7727d752043bfc9837d899"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/shared/lib/authStorage.ts": {
+    "mtime": 1773308960.0,
+    "ast_hash": "6a4bdcfe3c676b80f1f1bbb2fc096c43",
+    "semantic_hash": "6a4bdcfe3c676b80f1f1bbb2fc096c43"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/shared/lib/format.ts": {
+    "mtime": 1779371535.5100973,
+    "ast_hash": "976b841dd23fda108a27958e45059ddb",
+    "semantic_hash": "976b841dd23fda108a27958e45059ddb"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/tsconfig.app.json": {
+    "mtime": 1773308608.0,
+    "ast_hash": "06fed9d2d293837c0571529eaae7204a",
+    "semantic_hash": "06fed9d2d293837c0571529eaae7204a"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/tsconfig.json": {
+    "mtime": 1773308608.0,
+    "ast_hash": "a3d39fa780ebff65444de257f291ce6c",
+    "semantic_hash": "a3d39fa780ebff65444de257f291ce6c"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/tsconfig.node.json": {
+    "mtime": 1773308608.0,
+    "ast_hash": "eec85c9d7c6b599801557f1afd86672c",
+    "semantic_hash": "eec85c9d7c6b599801557f1afd86672c"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/vite.config.ts": {
+    "mtime": 1776673143.0,
+    "ast_hash": "5a01acd9465bf91ead613199d56b0492",
+    "semantic_hash": "5a01acd9465bf91ead613199d56b0492"
+  },
+  "/home/denhax/projects/personal/code/oci/registry-images.json": {
+    "mtime": 1779041689.4597173,
+    "ast_hash": "31b90c8d1d6af7567603f4ac05bb7852",
+    "semantic_hash": "31b90c8d1d6af7567603f4ac05bb7852"
+  },
+  "/home/denhax/projects/personal/code/oci/vllm-copy.sh": {
+    "mtime": 1779615874.2981782,
+    "ast_hash": "86cee178d29bcdcd04414bb3a66f93a0",
+    "semantic_hash": "86cee178d29bcdcd04414bb3a66f93a0"
+  },
+  "/home/denhax/projects/personal/code/oci/zot-config.json": {
+    "mtime": 1778755130.1284907,
+    "ast_hash": "0da890717ced27b82882a6a97bd14d73",
+    "semantic_hash": "0da890717ced27b82882a6a97bd14d73"
+  },
+  "/home/denhax/projects/personal/code/oci/AGENTS.md": {
+    "mtime": 1779041108.9943442,
+    "ast_hash": "822f312a49e53404f764a7b9a824650f",
+    "semantic_hash": "822f312a49e53404f764a7b9a824650f"
+  },
+  "/home/denhax/projects/personal/code/oci/COMMANDS.md": {
+    "mtime": 1778955944.5835347,
+    "ast_hash": "e61184df3335bac01cbfb673f99ff239",
+    "semantic_hash": "e61184df3335bac01cbfb673f99ff239"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/AGENTS.md": {
+    "mtime": 1779396393.3570921,
+    "ast_hash": "96e5e244a22f2c10ee5363428a4fa898",
+    "semantic_hash": "96e5e244a22f2c10ee5363428a4fa898"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/docs/oci-jpg-to-yaml.md": {
+    "mtime": 1779402184.711736,
+    "ast_hash": "b17a4457ef84cd275b1e830728aa1639",
+    "semantic_hash": "b17a4457ef84cd275b1e830728aa1639"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/docs/uml.md": {
+    "mtime": 1779399917.6792767,
+    "ast_hash": "76afda4dc92b89d6631387805abc7515",
+    "semantic_hash": "76afda4dc92b89d6631387805abc7515"
+  },
+  "/home/denhax/projects/personal/code/oci/docker-compose.yml": {
+    "mtime": 1779629068.455364,
+    "ast_hash": "b3dd1a4d8d0e39785203dfbba406bbbc",
+    "semantic_hash": "b3dd1a4d8d0e39785203dfbba406bbbc"
+  },
+  "/home/denhax/projects/personal/code/oci/docs/uml.md": {
+    "mtime": 1779399875.26101,
+    "ast_hash": "76afda4dc92b89d6631387805abc7515",
+    "semantic_hash": "76afda4dc92b89d6631387805abc7515"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/AGENTS.md": {
+    "mtime": 1773308082.0,
+    "ast_hash": "b92c6ad088dab40ecdf056ed6f258867",
+    "semantic_hash": "b92c6ad088dab40ecdf056ed6f258867"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/README.md": {
+    "mtime": 1773308608.0,
+    "ast_hash": "cac141da861c855e069a9c32557458ac",
+    "semantic_hash": "cac141da861c855e069a9c32557458ac"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/endpoints.md": {
+    "mtime": 1773306885.0,
+    "ast_hash": "2684a901eaeb09ba2880d706fa2438a9",
+    "semantic_hash": "2684a901eaeb09ba2880d706fa2438a9"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/index.html": {
+    "mtime": 1773309041.0,
+    "ast_hash": "ed53dabc3029b65c9de3e4ad1be0c84d",
+    "semantic_hash": "ed53dabc3029b65c9de3e4ad1be0c84d"
+  },
+  "/home/denhax/projects/personal/code/oci/openapi.yaml": {
+    "mtime": 1779392237.6386933,
+    "ast_hash": "4a0d030d4c09f2b0fa7c333ff5e317aa",
+    "semantic_hash": "4a0d030d4c09f2b0fa7c333ff5e317aa"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/docs/er-chen.svg": {
+    "mtime": 1779668181.0020018,
+    "ast_hash": "4248d0b48b88b53f6283b383dbde9c3d",
+    "semantic_hash": "4248d0b48b88b53f6283b383dbde9c3d"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/docs/er-class.svg": {
+    "mtime": 1779424904.0675697,
+    "ast_hash": "95e9db56d7607014654944409628801a",
+    "semantic_hash": "95e9db56d7607014654944409628801a"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/docs/er-conceptual-dot.png": {
+    "mtime": 1779672886.7897038,
+    "ast_hash": "9c9c8a6502d9656f04e44cc0ce1a5566",
+    "semantic_hash": "9c9c8a6502d9656f04e44cc0ce1a5566"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/docs/er-conceptual-dot.svg": {
+    "mtime": 1779673834.0878487,
+    "ast_hash": "cd89deae003be0c5dc02184096476ffe",
+    "semantic_hash": "cd89deae003be0c5dc02184096476ffe"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/docs/er-conceptual.png": {
+    "mtime": 1779419299.042268,
+    "ast_hash": "e50e7412ab7f23b6b9ea180d25061288",
+    "semantic_hash": "e50e7412ab7f23b6b9ea180d25061288"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/docs/er-conceptual.svg": {
+    "mtime": 1779424904.0315695,
+    "ast_hash": "188d904d5916bf0275a1fd94d440e84a",
+    "semantic_hash": "188d904d5916bf0275a1fd94d440e84a"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/docs/er-logical.png": {
+    "mtime": 1779419299.2522697,
+    "ast_hash": "bd2639a65a08b0cb045edd3e78b71942",
+    "semantic_hash": "bd2639a65a08b0cb045edd3e78b71942"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/docs/er-logical.svg": {
+    "mtime": 1779424904.0655699,
+    "ast_hash": "e854c0330ff57d193e5472e01d0dffb0",
+    "semantic_hash": "e854c0330ff57d193e5472e01d0dffb0"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/docs/er-oci.png": {
+    "mtime": 1779670718.3318238,
+    "ast_hash": "8e3eda204e7a8f60003cab1c7a0808bd",
+    "semantic_hash": "8e3eda204e7a8f60003cab1c7a0808bd"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/docs/er-oci.svg": {
+    "mtime": 1779678966.5269856,
+    "ast_hash": "cef4973d1745a3d67a34baca4d4d2ed7",
+    "semantic_hash": "cef4973d1745a3d67a34baca4d4d2ed7"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/docs/er-physical.png": {
+    "mtime": 1779419298.8242664,
+    "ast_hash": "b5d5f420544d07a0caeb27e97ae29680",
+    "semantic_hash": "b5d5f420544d07a0caeb27e97ae29680"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/docs/er-physical.svg": {
+    "mtime": 1779424903.9785693,
+    "ast_hash": "659e2b3c9ee497f9870fb993e0f35027",
+    "semantic_hash": "659e2b3c9ee497f9870fb993e0f35027"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/docs/er-usecase.svg": {
+    "mtime": 1779678776.4593956,
+    "ast_hash": "5f06645208263f1103c7ae8d3807bf05",
+    "semantic_hash": "5f06645208263f1103c7ae8d3807bf05"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/docs/oci-registry-scheme.jpg": {
+    "mtime": 1779401373.9435382,
+    "ast_hash": "75976dbb29d3c78885f10cca14494a77",
+    "semantic_hash": "75976dbb29d3c78885f10cca14494a77"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/docs/tmp/conc.svg": {
+    "mtime": 1779443542.9765944,
+    "ast_hash": "74c1150102abc337e389a978f038cc6c",
+    "semantic_hash": "74c1150102abc337e389a978f038cc6c"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/docs/tmp/log.svg": {
+    "mtime": 1779443542.9825945,
+    "ast_hash": "68f3c12d11b135e030a34d7b31e60ae5",
+    "semantic_hash": "68f3c12d11b135e030a34d7b31e60ae5"
+  },
+  "/home/denhax/projects/personal/code/oci/backend/docs/tmp/phys.svg": {
+    "mtime": 1779443542.9635944,
+    "ast_hash": "f2e3a005c64a5c52ca6d34f16f3c6ada",
+    "semantic_hash": "f2e3a005c64a5c52ca6d34f16f3c6ada"
+  },
+  "/home/denhax/projects/personal/code/oci/docs/oci-registry-scheme.jpg": {
+    "mtime": 1779401365.2584796,
+    "ast_hash": "75976dbb29d3c78885f10cca14494a77",
+    "semantic_hash": "75976dbb29d3c78885f10cca14494a77"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/public/vite.svg": {
+    "mtime": 1773308608.0,
+    "ast_hash": "8e3a10e157f75ada21ab742c022d5430",
+    "semantic_hash": "8e3a10e157f75ada21ab742c022d5430"
+  },
+  "/home/denhax/projects/personal/code/oci/frontend/src/assets/react.svg": {
+    "mtime": 1773308608.0,
+    "ast_hash": "f0402b67b6ce880f65666bb49e841696",
+    "semantic_hash": "f0402b67b6ce880f65666bb49e841696"
+  }
+}

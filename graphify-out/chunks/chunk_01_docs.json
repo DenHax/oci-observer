@@ -1,0 +1,18 @@
+{
+  "chunk_num": 1,
+  "total_chunks": 4,
+  "files": [
+    "/home/denhax/projects/personal/code/oci/AGENTS.md",
+    "/home/denhax/projects/personal/code/oci/COMMANDS.md",
+    "/home/denhax/projects/personal/code/oci/backend/AGENTS.md",
+    "/home/denhax/projects/personal/code/oci/backend/docs/oci-jpg-to-yaml.md",
+    "/home/denhax/projects/personal/code/oci/backend/docs/uml.md",
+    "/home/denhax/projects/personal/code/oci/docker-compose.yml",
+    "/home/denhax/projects/personal/code/oci/docs/uml.md",
+    "/home/denhax/projects/personal/code/oci/frontend/AGENTS.md",
+    "/home/denhax/projects/personal/code/oci/frontend/README.md",
+    "/home/denhax/projects/personal/code/oci/frontend/endpoints.md",
+    "/home/denhax/projects/personal/code/oci/frontend/index.html",
+    "/home/denhax/projects/personal/code/oci/openapi.yaml"
+  ]
+}

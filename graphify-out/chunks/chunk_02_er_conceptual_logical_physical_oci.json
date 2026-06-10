@@ -1,0 +1,16 @@
+{
+  "chunk_num": 2,
+  "total_chunks": 4,
+  "files": [
+    "/home/denhax/projects/personal/code/oci/backend/docs/er-conceptual-dot.png",
+    "/home/denhax/projects/personal/code/oci/backend/docs/er-conceptual-dot.svg",
+    "/home/denhax/projects/personal/code/oci/backend/docs/er-conceptual.png",
+    "/home/denhax/projects/personal/code/oci/backend/docs/er-conceptual.svg",
+    "/home/denhax/projects/personal/code/oci/backend/docs/er-logical.png",
+    "/home/denhax/projects/personal/code/oci/backend/docs/er-logical.svg",
+    "/home/denhax/projects/personal/code/oci/backend/docs/er-physical.png",
+    "/home/denhax/projects/personal/code/oci/backend/docs/er-physical.svg",
+    "/home/denhax/projects/personal/code/oci/backend/docs/er-oci.png",
+    "/home/denhax/projects/personal/code/oci/backend/docs/er-oci.svg"
+  ]
+}

@@ -1,0 +1,957 @@
+{
+  "nodes": [
+    {
+      "id": "docs_er_registry",
+      "label": "Registry",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_repositoryns",
+      "label": "RepositoryNS (Repository Namespace)",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_tag",
+      "label": "Tag",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_manifest",
+      "label": "Manifest",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_imagespec",
+      "label": "ImageSpec (Image)",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_imageindex",
+      "label": "ImageIndex (Index)",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_blob",
+      "label": "Blob",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_descriptor",
+      "label": "Descriptor",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-logical.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_user",
+      "label": "User",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_session",
+      "label": "Session",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_layerstat",
+      "label": "LayerStat (Layer Statistics)",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_layerusage",
+      "label": "LayerUsage (Layer Usage)",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_topfileentry",
+      "label": "TopFileEntry",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-logical.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_cachedlayer",
+      "label": "CachedLayer",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_cachedfile",
+      "label": "CachedFile",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_fsnode",
+      "label": "FSNode (Filesystem Node)",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_physical_imagelayers",
+      "label": "image_layers (SQLite Table)",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-physical.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_physical_fileindex",
+      "label": "file_index (SQLite Table)",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-physical.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_oci_registry",
+      "label": "OCI Registry (Реестр)",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-oci.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_oci_repository",
+      "label": "OCI Repository (Репозиторий)",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-oci.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_oci_tag",
+      "label": "OCI Tag (Тег)",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-oci.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_oci_image",
+      "label": "OCI Image (Образ)",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-oci.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_oci_layer",
+      "label": "OCI Layer (Слой)",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-oci.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_oci_file",
+      "label": "OCI File (Файл)",
+      "file_type": "concept",
+      "source_file": "backend/docs/er-oci.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_conceptual_model",
+      "label": "Conceptual Data Model",
+      "file_type": "rationale",
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_logical_model",
+      "label": "Logical Data Model",
+      "file_type": "rationale",
+      "source_file": "backend/docs/er-logical.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_physical_model",
+      "label": "Physical Data Model (SQLite)",
+      "file_type": "rationale",
+      "source_file": "backend/docs/er-physical.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_oci_erd_model",
+      "label": "OCI Registry ER Diagram",
+      "file_type": "rationale",
+      "source_file": "backend/docs/er-oci.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_domain_layer",
+      "label": "OCI Domain Layer",
+      "file_type": "rationale",
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_system_layer",
+      "label": "System User & Auth Layer",
+      "file_type": "rationale",
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_analytics_layer",
+      "label": "Analytics & Statistics Layer",
+      "file_type": "rationale",
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "docs_er_cache_index_layer",
+      "label": "Cache & Index Layer",
+      "file_type": "rationale",
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "docs_er_registry",
+      "target": "docs_er_repositoryns",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_repositoryns",
+      "target": "docs_er_tag",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_tag",
+      "target": "docs_er_manifest",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_manifest",
+      "target": "docs_er_imagespec",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_imageindex",
+      "target": "docs_er_manifest",
+      "relation": "is_variant_of",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_repositoryns",
+      "target": "docs_er_imageindex",
+      "relation": "has",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_manifest",
+      "target": "docs_er_blob",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_blob",
+      "target": "docs_er_descriptor",
+      "relation": "referenced_by",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_user",
+      "target": "docs_er_session",
+      "relation": "creates",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_session",
+      "target": "docs_er_registry",
+      "relation": "connects_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_user",
+      "target": "docs_er_layerstat",
+      "relation": "participates_in",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_layerusage",
+      "target": "docs_er_layerstat",
+      "relation": "references",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_topfileentry",
+      "target": "docs_er_layerstat",
+      "relation": "belongs_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_imagespec",
+      "target": "docs_er_cachedlayer",
+      "relation": "caches_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_cachedlayer",
+      "target": "docs_er_fsnode",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_cachedfile",
+      "target": "docs_er_fsnode",
+      "relation": "transforms_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_cachedlayer",
+      "target": "docs_er_cachedfile",
+      "relation": "contains",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_oci_registry",
+      "target": "docs_er_oci_repository",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-oci.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_oci_repository",
+      "target": "docs_er_oci_tag",
+      "relation": "has",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-oci.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_oci_tag",
+      "target": "docs_er_oci_image",
+      "relation": "points_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-oci.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_oci_image",
+      "target": "docs_er_oci_layer",
+      "relation": "consists_of",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-oci.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_oci_layer",
+      "target": "docs_er_oci_file",
+      "relation": "includes",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-oci.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_oci_registry",
+      "target": "docs_er_registry",
+      "relation": "semantically_similar_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.95,
+      "source_file": "backend/docs/er-oci.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_oci_repository",
+      "target": "docs_er_repositoryns",
+      "relation": "semantically_similar_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.95,
+      "source_file": "backend/docs/er-oci.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_oci_tag",
+      "target": "docs_er_tag",
+      "relation": "semantically_similar_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.95,
+      "source_file": "backend/docs/er-oci.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_oci_image",
+      "target": "docs_er_imagespec",
+      "relation": "semantically_similar_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.95,
+      "source_file": "backend/docs/er-oci.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_oci_layer",
+      "target": "docs_er_cachedlayer",
+      "relation": "semantically_similar_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-oci.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_oci_file",
+      "target": "docs_er_cachedfile",
+      "relation": "semantically_similar_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-oci.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_physical_imagelayers",
+      "target": "docs_er_cachedlayer",
+      "relation": "implements",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-physical.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_physical_fileindex",
+      "target": "docs_er_cachedfile",
+      "relation": "implements",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-physical.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_physical_fileindex",
+      "target": "docs_er_fsnode",
+      "relation": "implements",
+      "confidence": "INFERRED",
+      "confidence_score": 0.75,
+      "source_file": "backend/docs/er-physical.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_layerstat",
+      "target": "docs_er_physical_imagelayers",
+      "relation": "references",
+      "confidence": "INFERRED",
+      "confidence_score": 0.75,
+      "source_file": "backend/docs/er-logical.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_conceptual_model",
+      "target": "docs_er_logical_model",
+      "relation": "refines",
+      "confidence": "INFERRED",
+      "confidence_score": 0.95,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_logical_model",
+      "target": "docs_er_physical_model",
+      "relation": "refines",
+      "confidence": "INFERRED",
+      "confidence_score": 0.95,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_conceptual_model",
+      "target": "docs_er_oci_erd_model",
+      "relation": "semantically_similar_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_domain_layer",
+      "target": "docs_er_registry",
+      "relation": "contains",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_domain_layer",
+      "target": "docs_er_repositoryns",
+      "relation": "contains",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_domain_layer",
+      "target": "docs_er_tag",
+      "relation": "contains",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_domain_layer",
+      "target": "docs_er_manifest",
+      "relation": "contains",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_domain_layer",
+      "target": "docs_er_imagespec",
+      "relation": "contains",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_domain_layer",
+      "target": "docs_er_imageindex",
+      "relation": "contains",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_domain_layer",
+      "target": "docs_er_blob",
+      "relation": "contains",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_domain_layer",
+      "target": "docs_er_descriptor",
+      "relation": "contains",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_system_layer",
+      "target": "docs_er_user",
+      "relation": "contains",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_system_layer",
+      "target": "docs_er_session",
+      "relation": "contains",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_analytics_layer",
+      "target": "docs_er_layerstat",
+      "relation": "contains",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_analytics_layer",
+      "target": "docs_er_layerusage",
+      "relation": "contains",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_analytics_layer",
+      "target": "docs_er_topfileentry",
+      "relation": "contains",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_cache_index_layer",
+      "target": "docs_er_cachedlayer",
+      "relation": "contains",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_cache_index_layer",
+      "target": "docs_er_cachedfile",
+      "relation": "contains",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "docs_er_cache_index_layer",
+      "target": "docs_er_fsnode",
+      "relation": "contains",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "backend/docs/er-conceptual.svg",
+      "source_location": null,
+      "weight": 1.0
+    }
+  ],
+  "hyperedges": [
+    {
+      "id": "hyper_er_domain_cluster",
+      "label": "OCI Registry Domain Entities",
+      "nodes": [
+        "docs_er_registry",
+        "docs_er_repositoryns",
+        "docs_er_tag",
+        "docs_er_manifest",
+        "docs_er_imagespec",
+        "docs_er_imageindex",
+        "docs_er_blob",
+        "docs_er_descriptor"
+      ],
+      "relation": "form",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-conceptual.svg"
+    },
+    {
+      "id": "hyper_er_system_cluster",
+      "label": "System & Auth Entities",
+      "nodes": [
+        "docs_er_user",
+        "docs_er_session"
+      ],
+      "relation": "form",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-conceptual.svg"
+    },
+    {
+      "id": "hyper_er_analytics_cluster",
+      "label": "Analytics Entities",
+      "nodes": [
+        "docs_er_layerstat",
+        "docs_er_layerusage",
+        "docs_er_topfileentry"
+      ],
+      "relation": "form",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-conceptual.svg"
+    },
+    {
+      "id": "hyper_er_cache_cluster",
+      "label": "Cache & Index Entities",
+      "nodes": [
+        "docs_er_cachedlayer",
+        "docs_er_cachedfile",
+        "docs_er_fsnode"
+      ],
+      "relation": "form",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-conceptual.svg"
+    },
+    {
+      "id": "hyper_er_data_model_abstraction",
+      "label": "Three-Level Data Model Abstraction",
+      "nodes": [
+        "docs_er_conceptual_model",
+        "docs_er_logical_model",
+        "docs_er_physical_model"
+      ],
+      "relation": "form",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-conceptual.svg"
+    },
+    {
+      "id": "hyper_er_oci_erd",
+      "label": "OCI Registry ER Diagram Entities",
+      "nodes": [
+        "docs_er_oci_registry",
+        "docs_er_oci_repository",
+        "docs_er_oci_tag",
+        "docs_er_oci_image",
+        "docs_er_oci_layer",
+        "docs_er_oci_file"
+      ],
+      "relation": "form",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "backend/docs/er-oci.svg"
+    }
+  ],
+  "input_tokens": 0,
+  "output_tokens": 0
+}
