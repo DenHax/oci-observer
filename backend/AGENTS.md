@@ -274,7 +274,7 @@ GET /api/v1/manifest/whoami/latest
 - `architecture` - архитектура (amd64, arm64, etc.)
 - `os` - операционная система
 - `os_version` - версия ОС (если доступно)
-- `layer_count` - количество слоёв
+- `layer_count` - количество слоёв (только реальные слои, влияющие на файловую систему: ADD, RUN, COPY)
 
 ---
 
@@ -394,7 +394,7 @@ GET /api/v1/artifact/whoami/latest?platform=linux/amd64
 - `architecture` - архитектура (amd64, arm64, etc.)
 - `os` - операционная система
 - `os_version` - версия ОС
-- `layer_count` - количество слоёв
+- `layer_count` - количество слоёв (только реальные слои, влияющие на файловую систему)
 - `config` - конфигурация образа (OCI config JSON)
 - `annotations` - аннотации манифеста
 - `subject` - ссылка на родительский образ (если есть)
@@ -672,9 +672,35 @@ GET /api/v1/artifact/whoami/latest/layer-stats
 ```json
 {
   "layers": [
-    {"index": 1, "size": 1024000, "percent": 32.5},
-    {"index": 2, "size": 2048000, "percent": 65.2},
-    {"index": 3, "size": 73728, "percent": 2.3}
+    {
+      "index": 1,
+      "size": 1024000,
+      "percent": 32.5,
+      "command": "ADD ...",
+      "file_stats": {
+        "total_files": 516,
+        "added_files": 516,
+        "modified_files": 0,
+        "removed_files": 0,
+        "written_bytes": 8437140,
+        "overwritten_bytes": 0,
+        "deleted_bytes": 0
+      },
+      "fs_stats": {
+        "total_files": 516,
+        "added_files": 516,
+        "modified_files": 0,
+        "removed_files": 0,
+        "written_bytes": 8437140,
+        "overwritten_bytes": 0,
+        "deleted_bytes": 0
+      },
+      "unarchived_fs_size": 8437140,
+      "top_files": [
+        {"rank": 1, "path": "/bin/busybox", "size": 1024000, "size_human": "1.0 MB"},
+        {"rank": 2, "path": "/lib/libc.so", "size": 512000, "size_human": "512.0 KB"}
+      ]
+    }
   ],
   "total_size": 3145728,
   "total_size_human": "3.0 MB"
@@ -686,9 +712,31 @@ GET /api/v1/artifact/whoami/latest/layer-stats
 - `layers` - массив слоёв
   - `index` - номер слоя
   - `size` - размер в байтах
+  - `digest` - digest слоя (sha256:...) или "empty" для пустых слоёв
   - `percent` - процент от общего размера
+  - `command` - команда Dockerfile, создавшая слой
+  - `file_stats` - статистика изменений между **сырыми тар-архивами** текущего и предыдущего слоя (показывает, какие файлы физически присутствуют в таре каждого слоя):
+    - `total_files` - общее количество файлов в слое
+    - `added_files` - добавлено файлов (относительно предыдущего сырого тара)
+    - `modified_files` - изменено файлов
+    - `removed_files` - удалено файлов
+    - `written_bytes` - записано байт
+    - `overwritten_bytes` - перезаписано байт
+    - `deleted_bytes` - удалено байт
+  - `fs_stats` - статистика изменений между **кумулятивными слепками файловой системы** (учитывает все предыдущие слои, даёт реальную картину изменений):
+    - те же поля, что и `file_stats`, но на основе полной ФС, а не отдельных таров
+  - `unarchived_fs_size` - размер файловой системы (без сжатия) для данного слоя
+  - `top_files` - топ-10 самых больших файлов в артефакте (отсортированы по убыванию размера):
+    - `rank` - порядковый номер
+    - `path` - полный путь к файлу
+    - `size` - размер в байтах
+    - `size_human` - размер в читаемом формате
 - `total_size` - общий размер всех слоёв
 - `total_size_human` - общий размер в читаемом формате
+
+**Пример для traefik:v3.6.7, слой 5 (COPY entrypoint.sh)**:
+- `file_stats`: added=1 (entrypoint.sh, 419B), removed=4 (/usr, /usr/local, /usr/local/bin, traefik — 176MB), modified=0
+- `fs_stats`: added=1 (entrypoint.sh, 419B), removed=0, modified=0 ✓
 
 ---
 
@@ -698,6 +746,22 @@ GET /api/v1/artifact/whoami/latest/layer-stats
 - **Интеграционные тесты**: в директории `integration/`, требуют подключения к реальному registry
 - **Запуск unit-тестов**: `go test ./... -v -short`
 - **Запуск интеграционных тестов**: `go test ./integration/... -v`
+
+#### Интеграционные тесты filesystem
+
+Тесты в `integration/fs_test.go` проверяют:
+- `TestFullModeChangeType` - full mode возвращает change_type для файлов
+- `TestDiffModeShowsOnlyChanged` - diff mode показывает только changed файлы с родительскими директориями
+- `TestLayerStatsDigest` - layer-stats возвращает правильные digest для реальных слоёв и "empty" для пустых
+- `TestDiffModeFilterByChangeType` - фильтрация по change_type работает корректно
+- `TestLayerStatsFsStats` - fs_stats показывает правильную статистику по кумулятивному слепку ФС (COPY entrypoint.sh: added=1, removed=0)
+- `TestLayerStatsTopFiles` - top_files содержит топ-10 файлов, отсортированных по размеру
+
+**Ожидаемые результаты для traefik:v3.6.7**:
+- 9 слоёв (4 реальных + 5 пустых)
+- Layer 4: /usr/local/bin/traefik имеет change_type="added"
+- Diff mode: показывает только changed файлы
+- Layer 5 (COPY entrypoint.sh): fs_stats.removed_files = 0
 
 ---
 
