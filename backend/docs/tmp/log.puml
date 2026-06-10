@@ -1,0 +1,130 @@
+@startuml
+title Логическая модель данных (ERD) — Viewer OCI Registry
+hide footbox
+hide circle
+skinparam linetype ortho
+
+entity "Репозиторий" as Repository {
+  * name : string
+}
+
+entity "Тег" as Tag {
+  * repo_name : string <<FK>>
+  * tag_name : string
+  --
+  manifest_digest : string <<FK>>
+}
+
+entity "Манифест" as Manifest {
+  * digest : string
+  --
+  repo_name : string <<FK>>
+  media_type : string
+  artifact_type : string
+  annotations : text
+}
+
+entity "Блоб" as Blob {
+  * digest : string
+  --
+  size : integer
+  media_type : string
+}
+
+entity "Дескриптор" as Descriptor {
+  * manifest_digest : string <<FK>>
+  * ref_digest : string <<FK>>
+  --
+  media_type : string
+  size : integer
+  purpose : string
+}
+
+entity "Использование слоёв" as LayerUsage {
+  * id : integer
+  --
+  tag_name : string
+  layer_digest : string
+  layer_index : integer
+  size : integer
+}
+
+entity "Статистика слоя" as LayerStat {
+  * id : integer
+  --
+  layer_digest : string
+  layer_index : integer
+  size_percent : float
+  command : string
+  file_stats_total : integer
+  file_stats_added : integer
+  file_stats_modified : integer
+  file_stats_removed : integer
+  file_stats_written_bytes : integer
+  file_stats_overwritten_bytes : integer
+  file_stats_deleted_bytes : integer
+}
+
+entity "Запись топа файлов" as TopFileEntry {
+  * id : integer
+  --
+  layer_stat_id : integer <<FK>>
+  rank : integer
+  path : string
+  size : integer
+}
+
+entity "Кэш слоя" as CachedLayer {
+  * id : integer
+  --
+  image : string
+  layer_digest : string <<FK>>
+  layer_order : integer
+  size : integer
+  created_at : timestamp
+}
+
+entity "Кэш файла" as CachedFile {
+  * id : integer
+  --
+  layer_digest : string <<FK>>
+  path : string
+  file_type : string
+  size : integer
+  mode : integer
+  created_at : timestamp
+}
+
+entity "Узел ФС" as FSNode {
+  * id : integer
+  --
+  cached_layer_id : integer <<FK>>
+  parent_id : integer <<FK>>
+  path : string
+  name : string
+  type : string <<file | directory | symlink>>
+  size : integer
+  mode : integer
+  change_type : string <<added | modified | removed>>
+}
+
+Repository ||--o{ Manifest : 1..*
+Repository ||--o{ Tag : 1..*
+
+Tag }o--|| Manifest : *..1
+
+Manifest ||--o{ Descriptor : 1..*
+Descriptor }o--|| Blob : *..1
+
+Tag ||--o{ LayerUsage : участвует
+Blob ||--o{ LayerUsage : используется
+
+Blob ||--o{ LayerStat : 1..*
+LayerStat ||--o{ TopFileEntry : 1..*
+
+Blob ||--o{ CachedLayer : 1..*
+CachedLayer ||--o{ CachedFile : содержит
+CachedLayer ||--o{ FSNode : строит
+FSNode ||--o{ FSNode : parent-child
+
+@enduml

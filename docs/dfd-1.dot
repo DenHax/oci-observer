@@ -1,0 +1,268 @@
+digraph DFD_1 {
+    rankdir=TB;
+    splines=ortho;
+    graph [fontname="Arial", fontsize=14, margin=0.3, pad=0.5, nodesep=1.0, ranksep=1.2];
+    node [fontname="Arial", fontsize=10, shape=box, penwidth=2];
+    edge [fontname="Arial", fontsize=9, penwidth=1, arrowsize=0.8];
+
+    // ===== External entities =====
+    e_user [label="Пользователь"];
+    e_registry [label="Реестр OCI"];
+
+    // ===== Processes: number above name, horizontal divider =====
+    node [shape=none, margin=0];
+    p1 [label=<
+        <TABLE BORDER="2" CELLBORDER="0" CELLSPACING="2" CELLPADDING="5">
+            <TR><TD>1</TD></TR>
+            <HR/>
+            <TR><TD>Построить<br/>дерево реестра</TD></TR>
+        </TABLE>
+    >];
+    p2 [label=<
+        <TABLE BORDER="2" CELLBORDER="0" CELLSPACING="2" CELLPADDING="5">
+            <TR><TD>2</TD></TR>
+            <HR/>
+            <TR><TD>Собрать информацию<br/>об артефакте</TD></TR>
+        </TABLE>
+    >];
+    p3 [label=<
+        <TABLE BORDER="2" CELLBORDER="0" CELLSPACING="2" CELLPADDING="5">
+            <TR><TD>3</TD></TR>
+            <HR/>
+            <TR><TD>Получить<br/>информацию<br/>о слоях</TD></TR>
+        </TABLE>
+    >];
+    p4 [label=<
+        <TABLE BORDER="2" CELLBORDER="0" CELLSPACING="2" CELLPADDING="5">
+            <TR><TD>4</TD></TR>
+            <HR/>
+            <TR><TD>Сформировать ФС<br/>и характеристики<br/>слоёв</TD></TR>
+        </TABLE>
+    >];
+    p5 [label=<
+        <TABLE BORDER="2" CELLBORDER="0" CELLSPACING="2" CELLPADDING="5">
+            <TR><TD>5</TD></TR>
+            <HR/>
+            <TR><TD>Проанализировать<br/>слои</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Data stores: D-number left, name right, visible vertical divider =====
+    ds1 [label=<
+        <TABLE BORDER="2" CELLSPACING="0" CELLPADDING="5">
+            <TR>
+                <TD BORDER="1" WIDTH="40">D1</TD>
+                <TD BORDER="0">Файловый<br/>кэш блобов</TD>
+            </TR>
+        </TABLE>
+    >];
+    ds2 [label=<
+        <TABLE BORDER="2" CELLSPACING="0" CELLPADDING="5">
+            <TR>
+                <TD BORDER="1" WIDTH="40">D2</TD>
+                <TD BORDER="0">Кэш<br/>манифестов</TD>
+            </TR>
+        </TABLE>
+    >];
+    ds3 [label=<
+        <TABLE BORDER="2" CELLSPACING="0" CELLPADDING="5">
+            <TR>
+                <TD BORDER="1" WIDTH="40">D3</TD>
+                <TD BORDER="0">SQLite-<br/>индекс</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    // ===== Layout ranks =====
+    {rank=source; e_registry}
+    {rank=same; p1; p2; p5}
+    {rank=same; p3}
+    {rank=same; p4}
+    {rank=sink; e_user}
+
+    // ===== User → Processes (p метка обозначает номер процесса) =====
+    e_user -> p1 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">P1: Запрос дерева</TD></TR>
+        </TABLE>
+    >];
+    e_user -> p2 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">P2: Запрос артефакта</TD></TR>
+        </TABLE>
+    >];
+    e_user -> p3 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">P3: Запрос слоёв</TD></TR>
+        </TABLE>
+    >];
+    e_user -> p4 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">P4: Запрос ФС</TD></TR>
+        </TABLE>
+    >];
+    e_user -> p5 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">P5: Запрос аналитики</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Processes → User =====
+    p1 -> e_user [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">P1: Дерево</TD></TR>
+        </TABLE>
+    >];
+    p2 -> e_user [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">P2: Характеристика<br/>артефакта</TD></TR>
+        </TABLE>
+    >];
+    p3 -> e_user [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">P3: Информация<br/>о слоях</TD></TR>
+        </TABLE>
+    >];
+    p4 -> e_user [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">P4: Файловая<br/>система</TD></TR>
+        </TABLE>
+    >];
+    p5 -> e_user [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">P5: Матрица слои×теги<br/>и статистика</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Registry → Processes (data flows down) =====
+    e_registry -> p1 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Каталог<br/>и тэги</TD></TR>
+        </TABLE>
+    >];
+    e_registry -> p2 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Манифест</TD></TR>
+        </TABLE>
+    >];
+    e_registry -> p3 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Блоб</TD></TR>
+        </TABLE>
+    >];
+    e_registry -> p5 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Манифесты</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Processes → Registry (requests go up) =====
+    p1 -> e_registry [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Запрос<br/>каталога</TD></TR>
+        </TABLE>
+    >];
+    p2 -> e_registry [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Запрос<br/>манифеста</TD></TR>
+        </TABLE>
+    >];
+    p3 -> e_registry [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Запрос<br/>блоба</TD></TR>
+        </TABLE>
+    >];
+    p5 -> e_registry [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Запрос<br/>манифестов</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Inter-process flows =====
+    p2 -> p3 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Дайджесты<br/>слоёв</TD></TR>
+        </TABLE>
+    >];
+    p3 -> p4 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Блоб</TD></TR>
+        </TABLE>
+    >];
+    p5 -> p3 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Дайджесты<br/>из всех тэгов</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Processes ↔ D2 (кэш манифестов) =====
+    p2 -> ds2 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Манифест</TD></TR>
+        </TABLE>
+    >];
+    ds2 -> p2 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Манифест</TD></TR>
+        </TABLE>
+    >];
+    p1 -> ds2 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Размер</TD></TR>
+        </TABLE>
+    >];
+    ds2 -> p5 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Манифесты</TD></TR>
+        </TABLE>
+    >];
+    p5 -> ds2 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Манифесты</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Processes ↔ D1 (файловый кэш блобов) =====
+    p3 -> ds1 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Блоб</TD></TR>
+        </TABLE>
+    >];
+    ds1 -> p3 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Блоб</TD></TR>
+        </TABLE>
+    >];
+    ds1 -> p4 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Блоб</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Processes ↔ D3 (SQLite-индекс) =====
+    p3 -> ds3 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Индекс<br/>слоя</TD></TR>
+        </TABLE>
+    >];
+    ds3 -> p3 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Индекс<br/>слоя</TD></TR>
+        </TABLE>
+    >];
+    p4 -> ds3 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Индекс<br/>файлов</TD></TR>
+        </TABLE>
+    >];
+    ds3 -> p4 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Индекс<br/>файлов</TD></TR>
+        </TABLE>
+    >];
+    ds3 -> p5 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Индекс<br/>слоя</TD></TR>
+        </TABLE>
+    >];
+}

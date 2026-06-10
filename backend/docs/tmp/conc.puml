@@ -1,0 +1,57 @@
+@startuml
+title Концептуальная модель данных (ERD) — Viewer OCI Registry
+hide footbox
+hide circle
+skinparam linetype ortho
+skinparam packagePadding 50
+skinparam packageMargin 25
+
+package "OCI Registry" {
+
+  entity "Реестр" as Registry {
+    host : string
+    port : integer
+  }
+
+  entity "Репозиторий" as Repository {
+    name : string
+  }
+
+  entity "Тег" as Tag {
+    tag_name : string
+  }
+
+  entity "Манифест" as Manifest {
+    digest : SHA
+    media_type : string
+    artifact_type : string
+  }
+
+  entity "Дескриптор" as Descriptor {
+    media_type : string
+    size : int
+    purpose : string
+  }
+
+  entity "Блоб" as Blob {
+    digest : SHA
+    size : int
+  }
+
+  entity "Образ (Image)" as ImageSpec
+  entity "Индекс (Index)" as ImageIndex
+}
+
+Registry ||--o{ Repository : содержит
+Repository ||--o{ Tag : имеет
+Repository ||--o{ Manifest : содержит
+
+Tag }o--|| Manifest : указывает
+
+Manifest ||--o{ Descriptor : включает
+Descriptor }o--|| Blob : ссылается
+
+ImageSpec --|> Manifest
+ImageIndex --|> Manifest
+
+@enduml

@@ -1,0 +1,155 @@
+digraph DFD_2_P3 {
+    rankdir=TB;
+    splines=ortho;
+    graph [fontname="Arial", fontsize=14, margin=0.3, pad=0.5, nodesep=0.8, ranksep=1.0];
+    node [fontname="Arial", fontsize=10, shape=box, penwidth=2];
+    edge [fontname="Arial", fontsize=9, penwidth=1, arrowsize=0.8];
+
+    // ===== External entities =====
+    e_user [label="Пользователь"];
+    e_registry [label="Реестр OCI"];
+
+    // ===== Subprocesses =====
+    node [shape=none, margin=0];
+    p3_1 [label=<
+        <TABLE BORDER="2" CELLBORDER="0" CELLSPACING="2" CELLPADDING="5">
+            <TR><TD>3.1</TD></TR>
+            <HR/>
+            <TR><TD>Проверить кэш<br/>блобов</TD></TR>
+        </TABLE>
+    >];
+    p3_2 [label=<
+        <TABLE BORDER="2" CELLBORDER="0" CELLSPACING="2" CELLPADDING="5">
+            <TR><TD>3.2</TD></TR>
+            <HR/>
+            <TR><TD>Загрузить блоб<br/>из реестра</TD></TR>
+        </TABLE>
+    >];
+    p3_3 [label=<
+        <TABLE BORDER="2" CELLBORDER="0" CELLSPACING="2" CELLPADDING="5">
+            <TR><TD>3.3</TD></TR>
+            <HR/>
+            <TR><TD>Распарсить<br/>информацию<br/>о слое</TD></TR>
+        </TABLE>
+    >];
+    p3_4 [label=<
+        <TABLE BORDER="2" CELLBORDER="0" CELLSPACING="2" CELLPADDING="5">
+            <TR><TD>3.4</TD></TR>
+            <HR/>
+            <TR><TD>Проиндексировать<br/>слой</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Data stores =====
+    ds2 [label=<
+        <TABLE BORDER="2" CELLSPACING="0" CELLPADDING="5">
+            <TR>
+                <TD BORDER="1" WIDTH="40">D2</TD>
+                <TD BORDER="0">Файловый<br/>кэш блобов</TD>
+            </TR>
+        </TABLE>
+    >];
+    ds4 [label=<
+        <TABLE BORDER="2" CELLSPACING="0" CELLPADDING="5">
+            <TR>
+                <TD BORDER="1" WIDTH="40">D4</TD>
+                <TD BORDER="0">SQLite-<br/>индекс</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    // ===== Layout =====
+    {rank=source; e_registry; e_user}
+    {rank=same; p3_1; p3_2}
+    {rank=same; p3_3; p3_4}
+    {rank=sink; ds2; ds4}
+
+    // ===== Input from P2 =====
+    e_user -> p3_1 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Дайджесты<br/>слоёв (от P2)</TD></TR>
+        </TABLE>
+    >];
+    e_user -> p3_2 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Дайджесты<br/>слоёв (от P2)</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Internal flows =====
+    p3_1 -> p3_2 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Нет в кэше</TD></TR>
+        </TABLE>
+    >];
+    p3_1 -> p3_3 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Есть в кэше</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Registry flows =====
+    p3_2 -> e_registry [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Запрос блоба</TD></TR>
+        </TABLE>
+    >];
+    e_registry -> p3_2 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Блоб</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Cache D2 =====
+    p3_1 -> ds2 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Запрос</TD></TR>
+        </TABLE>
+    >];
+    ds2 -> p3_1 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Есть/нет</TD></TR>
+        </TABLE>
+    >];
+    p3_2 -> ds2 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Блоб</TD></TR>
+        </TABLE>
+    >];
+    ds2 -> p3_3 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Блоб</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Internal =====
+    p3_3 -> p3_4 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Информация<br/>о слое</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Index D4 =====
+    p3_4 -> ds4 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Индекс</TD></TR>
+        </TABLE>
+    >];
+    ds4 -> p3_1 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Индекс</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Outputs =====
+    p3_3 -> e_user [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Информация<br/>о слоях</TD></TR>
+        </TABLE>
+    >];
+    p3_3 -> e_user [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Блоб<br/>(к P4)</TD></TR>
+        </TABLE>
+    >];
+}

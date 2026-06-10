@@ -1,0 +1,110 @@
+digraph ER {
+  graph [
+    rankdir=TB,
+    splines=polyline,
+    nodesep=0.5,
+    ranksep=0.9,
+    pad=0.2,
+    margin=0.2,
+    bgcolor="white"
+  ];
+
+  edge [
+    dir=none,
+    fontname="Arial",
+    fontsize=11
+  ];
+
+  node [
+    fontname="Arial",
+    fontsize=14
+  ];
+
+  // =====================
+  // СУЩНОСТИ
+  // =====================
+
+  node [
+    shape=box,
+    style="rounded",
+    penwidth=1.4
+  ];
+
+  Registry   [label="Реестр"];
+  Repository [label="Репозиторий"];
+  Tag        [label="Тег"];
+
+  File       [label="Файл"];
+  Layer      [label="Слой"];
+  Image      [label="Образ"];
+
+  // =====================
+  // СВЯЗИ
+  // =====================
+
+  node [
+    shape=diamond,
+    fontsize=11,
+    width=1.1,
+    height=0.7
+  ];
+
+  R1 [label="Содержит"];
+  R2 [label="Имеет"];
+  R3 [label="Указывает\nна"];
+  R4 [label="Состоит\nиз"];
+  R5 [label="Включает"];
+
+  // =====================
+  // ВЕРХНИЙ РЯД
+  // =====================
+
+  {
+    rank=same;
+    Registry; R1; Repository; R2; Tag;
+  }
+
+  // =====================
+  // НИЖНИЙ РЯД
+  // =====================
+
+  {
+    rank=same;
+    File; R5; Layer; R4; Image;
+  }
+
+  // =====================
+  // ВЕРТИКАЛЬНАЯ СВЯЗЬ
+  // =====================
+
+  {
+    rank=same;
+    R3;
+  }
+
+  // =====================
+  // СВЯЗИ
+  // =====================
+
+  Registry -> R1         [xlabel="1"];
+  R1       -> Repository [xlabel="N"];
+
+  Repository -> R2 [xlabel="1"];
+  R2         -> Tag [xlabel="N"];
+
+  Tag -> R3   [xlabel="N"];
+  R3  -> Image [xlabel="1"];
+
+  File -> R5  [xlabel="1"];
+  R5   -> Layer [xlabel="N"];
+
+  Layer -> R4 [xlabel="1"];
+  R4    -> Image [xlabel="N"];
+
+  // =====================
+  // ГЕОМЕТРИЯ
+  // =====================
+
+  Tag   -> Image [style=invis, weight=10];
+  Layer -> Tag   [style=invis, weight=2];
+}

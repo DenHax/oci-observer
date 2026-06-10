@@ -1,0 +1,18 @@
+digraph DFD {
+    rankdir=LR;
+
+    Customer [shape=box];
+
+    Order [
+        shape=record
+        label="{1.0|Оформить заказ}"
+    ];
+
+    Orders [
+        shape=record
+        label="D1|Заказы"
+    ];
+
+    Customer -> Order [label="Заказ"];
+    Order -> Orders;
+}

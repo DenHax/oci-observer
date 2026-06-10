@@ -1,0 +1,21 @@
+@startchen
+
+entity USER {
+  id <<key>>
+  name
+  email
+}
+
+entity ORDER {
+  id <<key>>
+  created_at
+}
+
+relationship MAKES {
+  created_at
+}
+
+USER -1- MAKES
+MAKES -N- ORDER
+
+@endchen

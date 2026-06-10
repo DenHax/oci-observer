@@ -1,0 +1,94 @@
+@startdot
+digraph Chen {
+  graph [
+    rankdir=TB,
+    splines=polyline,
+    nodesep=0.45,
+    ranksep=0.7,
+    margin=0.2,
+    pad=0.2,
+    bgcolor="white"
+  ];
+
+  node [
+    fontname="Arial",
+    fontsize=14
+  ];
+
+  edge [
+    dir=none,
+    fontname="Arial",
+    fontsize=11,
+    color="#333333"
+  ];
+
+  // =====================
+  // СУЩНОСТИ
+  // =====================
+
+  node [shape=box, style="rounded", penwidth=1.4];
+
+  Registry   [label="Реестр"];
+  Repository [label="Репозиторий"];
+  Tag        [label="Тег"];
+  Image      [label="Образ"];
+
+  Layer      [label="Слой"];
+  File       [label="Файл"];
+
+  // =====================
+  // СВЯЗИ
+  // =====================
+
+  node [shape=diamond, fontsize=11];
+
+  R1 [label="Содержит"];
+  R2 [label="Имеет"];
+  R3 [label="Указывает\nна"];
+
+  R4 [label="Состоит\nиз"];
+  R5 [label="Включает"];
+
+  R6 [label="Ссылается\nна"];
+
+  // =====================
+  // ВЕРХНИЙ РЯД
+  // =====================
+
+  {
+    rank=same;
+    Registry; R1; Repository; R2; Tag; R3; Image;
+  }
+
+  Registry   -> R1         [xlabel="1"];
+  R1         -> Repository [xlabel="N"];
+
+  Repository -> R2         [xlabel="1"];
+  R2         -> Tag        [xlabel="N"];
+
+  Tag        -> R3         [xlabel="N"];
+  R3         -> Image      [xlabel="1"];
+
+  // =====================
+  // НИЖНИЙ РЯД
+  // =====================
+
+  {
+    rank=same;
+    Image; R4; Layer; R5; File;
+  }
+
+  Image -> R4    [xlabel="1"];
+  R4    -> Layer [xlabel="N"];
+
+  Layer -> R5    [xlabel="1"];
+  R5    -> File  [xlabel="N"];
+
+  // =====================
+  // РЕКУРСИВНАЯ СВЯЗЬ
+  // =====================
+
+  Image -> R6 [constraint=false, xlabel="1"];
+  R6 -> Image [constraint=false, xlabel="N"];
+}
+@enddot

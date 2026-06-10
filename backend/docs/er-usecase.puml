@@ -1,5 +1,5 @@
 @startuml
-title Диаграмма вариантов использования — Viewer OCI Registry
+' title Диаграмма вариантов использования — Viewer OCI Registry
 hide footbox
 left to right direction
 !pragma layout smetana
@@ -15,24 +15,24 @@ package "Навигация и просмотр" as pkg_nav {
   usecase "Просмотр информации\nоб артефакте" as UC3
   usecase "Просмотр дерева артефактов" as UC2
   usecase "Поиск по ФС артефактов" as UC4
-  usecase "Сравнение артефактов\n(diff)" as UC5
+'  usecase "Сравнение артефактов\n(diff)" as UC5
 }
 
 package "Аналитика и отчёты" as pkg_analytics {
   usecase "Анализ места артефакта" as UC6
   usecase "Анализ переиспользования\nслоёв" as UC7
-  usecase "Генерация отчётов" as UC8
-  usecase "Экспорт данных\nи аналитики" as UC9
+'  usecase "Генерация отчётов" as UC8
+'  usecase "Экспорт данных\nи аналитики" as UC9
 }
 
 devops -- UC1
 devops -- UC2
 devops -- UC3
-devops -- UC5
+' devops -- UC5
 devops -- UC6
 devops -- UC7
-devops -- UC8
-devops -- UC9
+' devops -- UC8
+' devops -- UC9
 
 UC4 ..> UC3 : <<extends>>
 @enduml

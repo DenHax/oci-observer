@@ -1,0 +1,145 @@
+digraph DFD_2_P2 {
+    rankdir=TB;
+    splines=ortho;
+    graph [fontname="Arial", fontsize=14, margin=0.3, pad=0.5, nodesep=0.8, ranksep=1.0];
+    node [fontname="Arial", fontsize=10, shape=box, penwidth=2];
+    edge [fontname="Arial", fontsize=9, penwidth=1, arrowsize=0.8];
+
+    // ===== External entities =====
+    e_user [label="Пользователь"];
+    e_registry [label="Реестр OCI"];
+
+    // ===== Subprocesses =====
+    node [shape=none, margin=0];
+    p2_1 [label=<
+        <TABLE BORDER="2" CELLBORDER="0" CELLSPACING="2" CELLPADDING="5">
+            <TR><TD>2.1</TD></TR>
+            <HR/>
+            <TR><TD>Получить<br/>манифест</TD></TR>
+        </TABLE>
+    >];
+    p2_2 [label=<
+        <TABLE BORDER="2" CELLBORDER="0" CELLSPACING="2" CELLPADDING="5">
+            <TR><TD>2.2</TD></TR>
+            <HR/>
+            <TR><TD>Извлечь<br/>конфигурацию</TD></TR>
+        </TABLE>
+    >];
+    p2_3 [label=<
+        <TABLE BORDER="2" CELLBORDER="0" CELLSPACING="2" CELLPADDING="5">
+            <TR><TD>2.3</TD></TR>
+            <HR/>
+            <TR><TD>Извлечь<br/>аннотации<br/>и subject</TD></TR>
+        </TABLE>
+    >];
+    p2_4 [label=<
+        <TABLE BORDER="2" CELLBORDER="0" CELLSPACING="2" CELLPADDING="5">
+            <TR><TD>2.4</TD></TR>
+            <HR/>
+            <TR><TD>Получить<br/>тэги</TD></TR>
+        </TABLE>
+    >];
+    p2_5 [label=<
+        <TABLE BORDER="2" CELLBORDER="0" CELLSPACING="2" CELLPADDING="5">
+            <TR><TD>2.5</TD></TR>
+            <HR/>
+            <TR><TD>Извлечь<br/>дайджесты<br/>слоёв</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Data stores =====
+    ds3 [label=<
+        <TABLE BORDER="2" CELLSPACING="0" CELLPADDING="5">
+            <TR>
+                <TD BORDER="1" WIDTH="40">D3</TD>
+                <TD BORDER="0">Кэш<br/>манифестов</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    // ===== Layout =====
+    {rank=source; e_registry}
+    {rank=same; p2_1; p2_4}
+    {rank=same; p2_2; p2_3; p2_5}
+    {rank=sink; ds3; e_user}
+
+    // ===== Registry flows =====
+    e_registry -> p2_1 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Манифест</TD></TR>
+        </TABLE>
+    >];
+    p2_1 -> e_registry [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Запрос<br/>манифеста</TD></TR>
+        </TABLE>
+    >];
+    e_registry -> p2_4 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Тэги</TD></TR>
+        </TABLE>
+    >];
+    p2_4 -> e_registry [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Запрос<br/>тэгов</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== User input =====
+    e_user -> p2_1 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Запрос<br/>артефакта</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Internal flows =====
+    p2_1 -> p2_2 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Манифест</TD></TR>
+        </TABLE>
+    >];
+    p2_1 -> p2_3 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Манифест</TD></TR>
+        </TABLE>
+    >];
+    p2_1 -> p2_5 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Манифест</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Data store =====
+    p2_1 -> ds3 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Манифест</TD></TR>
+        </TABLE>
+    >];
+    ds3 -> p2_1 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Манифест</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Outputs to user =====
+    p2_2 -> e_user [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Конфигурация</TD></TR>
+        </TABLE>
+    >];
+    p2_3 -> e_user [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Аннотации</TD></TR>
+        </TABLE>
+    >];
+    p2_4 -> e_user [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Тэги</TD></TR>
+        </TABLE>
+    >];
+    p2_5 -> e_user [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Дайджесты<br/>слоёв (к P3)</TD></TR>
+        </TABLE>
+    >];
+}

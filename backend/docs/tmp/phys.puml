@@ -1,0 +1,40 @@
+@startuml
+title Физическая модель данных — SQLite
+hide footbox
+hide circle
+skinparam linetype ortho
+
+entity "image_layers" as ImageLayers {
+  * id : INTEGER <<PK>>
+  --
+  image : TEXT <<NOT NULL>>
+  layer_digest : TEXT <<NOT NULL>>
+  layer_order : INTEGER <<NOT NULL>>
+  size : INTEGER
+  created_at : TIMESTAMP <<DEFAULT CURRENT_TIMESTAMP>>
+}
+
+entity "file_index" as FileIndex {
+  * id : INTEGER <<PK>>
+  --
+  layer_digest : TEXT <<NOT NULL>>
+  path : TEXT <<NOT NULL>>
+  file_type : TEXT
+  size : INTEGER
+  mode : INTEGER
+  created_at : TIMESTAMP <<DEFAULT CURRENT_TIMESTAMP>>
+}
+
+ImageLayers ||--o{ FileIndex : layer_digest
+
+note right of ImageLayers
+  INDEX idx_image_layers_image (image)
+  INDEX idx_image_layers_digest (layer_digest)
+end note
+
+note right of FileIndex
+  INDEX idx_file_index_layer (layer_digest)
+  INDEX idx_file_index_path (path)
+end note
+
+@enduml

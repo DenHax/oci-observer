@@ -1,0 +1,178 @@
+digraph STD {
+    rankdir=TB;
+    splines=ortho;
+    graph [
+        fontname="Arial", fontsize=14, margin=0.3, pad=0.5,
+        nodesep=0.8, ranksep=1.0
+    ];
+    node [
+        fontname="Arial", fontsize=10, shape=box, style=rounded,
+        penwidth=2, margin="0.2,0.1"
+    ];
+    edge [
+        fontname="Arial", fontsize=9, penwidth=1, arrowsize=0.8
+    ];
+
+    // ===== Initial state =====
+    init [label="", shape=point, width=0.2, style=filled, fillcolor=black, penwidth=0];
+
+    // ===== Chain 1: Дерево реестра =====
+    tree_wait [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Ожидание запроса на построение<BR/>дерева реестра</TD></TR>
+        </TABLE>
+    >];
+    tree_load [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Загрузка каталога и тэгов<BR/>из реестра</TD></TR>
+        </TABLE>
+    >];
+    tree_build [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Построение дерева реестра</TD></TR>
+        </TABLE>
+    >];
+    tree_send [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Отправка дерева реестра<BR/>пользователю</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Chain 2: Информация об артефакте =====
+    art_wait [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Ожидание запроса на получение<BR/>информации об артефакте</TD></TR>
+        </TABLE>
+    >];
+    art_load [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Загрузка манифеста<BR/>артефакта</TD></TR>
+        </TABLE>
+    >];
+    art_extract [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Извлечение конфигурации,<BR/>аннотаций и subject</TD></TR>
+        </TABLE>
+    >];
+    art_send [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Отправка информации<BR/>об артефакте пользователю</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Chain 3: Информация о слоях =====
+    lay_wait [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Ожидание запроса на получение<BR/>информации о слоях</TD></TR>
+        </TABLE>
+    >];
+    lay_get [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Получение дайджестов слоёв<BR/>из манифеста артефакта</TD></TR>
+        </TABLE>
+    >];
+    lay_load [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Загрузка информации<BR/>о слоях</TD></TR>
+        </TABLE>
+    >];
+    lay_send [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Отправка информации<BR/>о слоях пользователю</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Chain 4: Дерево файловой системы =====
+    fs_wait [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Ожидание запроса на построение<BR/>дерева файловой системы</TD></TR>
+        </TABLE>
+    >];
+    fs_get [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Получение дайджестов слоёв<BR/>из манифеста артефакта</TD></TR>
+        </TABLE>
+    >];
+    fs_loadlay [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Загрузка слоёв</TD></TR>
+        </TABLE>
+    >];
+    fs_build [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Построение дерева<BR/>файловой системы</TD></TR>
+        </TABLE>
+    >];
+    fs_send [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Отправка дерева<BR/>файловой системы пользователю</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Chain 5: Аналитика =====
+    ana_wait [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Ожидание запроса на получение<BR/>аналитической информации</TD></TR>
+        </TABLE>
+    >];
+    ana_collect [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Сбор данных со всех тэгов<BR/>репозитория</TD></TR>
+        </TABLE>
+    >];
+    ana_build [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Построение аналитической<BR/>информации</TD></TR>
+        </TABLE>
+    >];
+    ana_send [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+            <TR><TD>Отправка аналитической<BR/>информации пользователю</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Rank constraints =====
+    {rank=source; init}
+    {rank=same; tree_wait; art_wait; lay_wait; fs_wait; ana_wait}
+    {rank=same; tree_load; art_load; lay_get; fs_get; ana_collect}
+    {rank=same; tree_build; art_extract; lay_load; fs_loadlay; ana_build}
+    {rank=same; tree_send; art_send; lay_send; fs_build; ana_send}
+
+    // ===== Transitions: Chain 1 (Дерево реестра) =====
+    init -> tree_wait [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Старт</TD></TR></TABLE>>];
+    tree_wait -> tree_load [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Получен запрос</TD></TR></TABLE>>];
+    tree_load -> tree_build [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Каталог и тэги загружены</TD></TR></TABLE>>];
+    tree_build -> tree_send [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Дерево реестра построено</TD></TR></TABLE>>];
+    tree_send -> tree_wait [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Ответ отправлен пользователю</TD></TR></TABLE>>];
+
+    // ===== Transitions: Chain 2 (Информация об артефакте) =====
+    init -> art_wait [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Старт</TD></TR></TABLE>>];
+    art_wait -> art_load [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Получен запрос</TD></TR></TABLE>>];
+    art_load -> art_extract [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Манифест загружен</TD></TR></TABLE>>];
+    art_extract -> art_send [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Информация извлечена</TD></TR></TABLE>>];
+    art_send -> art_wait [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Ответ отправлен пользователю</TD></TR></TABLE>>];
+
+    // ===== Transitions: Chain 3 (Информация о слоях) =====
+    init -> lay_wait [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Старт</TD></TR></TABLE>>];
+    lay_wait -> lay_get [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Получен запрос</TD></TR></TABLE>>];
+    art_load -> lay_get [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Манифест загружен,<BR/>дайджесты извлечены</TD></TR></TABLE>>];
+    lay_get -> lay_load [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Дайджесты получены</TD></TR></TABLE>>];
+    lay_load -> lay_send [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Информация о слоях загружена</TD></TR></TABLE>>];
+    lay_send -> lay_wait [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Ответ отправлен пользователю</TD></TR></TABLE>>];
+
+    // ===== Transitions: Chain 4 (Дерево файловой системы) =====
+    init -> fs_wait [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Старт</TD></TR></TABLE>>];
+    fs_wait -> fs_get [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Получен запрос</TD></TR></TABLE>>];
+    art_load -> fs_get [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Манифест загружен,<BR/>дайджесты извлечены</TD></TR></TABLE>>];
+    fs_get -> fs_loadlay [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Дайджесты получены</TD></TR></TABLE>>];
+    fs_loadlay -> fs_build [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Слои загружены</TD></TR></TABLE>>];
+    fs_build -> fs_send [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Дерево ФС построено</TD></TR></TABLE>>];
+    fs_send -> fs_wait [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Ответ отправлен пользователю</TD></TR></TABLE>>];
+
+    // ===== Transitions: Chain 5 (Аналитика) =====
+    init -> ana_wait [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Старт</TD></TR></TABLE>>];
+    ana_wait -> ana_collect [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Получен запрос</TD></TR></TABLE>>];
+    ana_collect -> ana_build [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Данные собраны</TD></TR></TABLE>>];
+    ana_build -> ana_send [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Аналитика построена</TD></TR></TABLE>>];
+    ana_send -> ana_wait [xlabel=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD BGCOLOR="white">Ответ отправлен пользователю</TD></TR></TABLE>>];
+}

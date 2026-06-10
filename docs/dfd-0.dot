@@ -1,0 +1,44 @@
+digraph DFD_0 {
+    rankdir=LR;
+    splines=ortho;
+    graph [fontname="Arial", fontsize=14, margin=0.3, nodesep=0.8, ranksep=1.2];
+    node [fontname="Arial", fontsize=11, shape=box, penwidth=2];
+    edge [fontname="Arial", fontsize=9, penwidth=1, arrowsize=0.8];
+
+    // ===== External entities =====
+    e_user [label="Пользователь"];
+    e_registry [label="Реестр OCI"];
+
+    // ===== Main process: number above name, horizontal divider =====
+    node [shape=none, margin=0];
+    p0 [label=<
+        <TABLE BORDER="2" CELLBORDER="0" CELLSPACING="2" CELLPADDING="6">
+            <TR><TD>0</TD></TR>
+            <HR/>
+            <TR><TD>Просмотреть и проанализировать<br/>реестр OCI</TD></TR>
+        </TABLE>
+    >];
+
+    // ===== Data flows =====
+    e_user -> p0 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Запросы</TD></TR>
+        </TABLE>
+    >];
+    p0 -> e_user [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Дерево артефактов<br/>Характеристика артефакта<br/>Слои<br/>Файловая система<br/>Аналитика слоёв</TD></TR>
+        </TABLE>
+    >];
+
+    p0 -> e_registry [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Запрос каталога<br/>Запрос манифеста<br/>Запрос блоба</TD></TR>
+        </TABLE>
+    >];
+    e_registry -> p0 [xlabel=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1">
+            <TR><TD BGCOLOR="white">Каталог и тэги<br/>Манифесты и конфигурации<br/>Блобы слоёв</TD></TR>
+        </TABLE>
+    >];
+}
