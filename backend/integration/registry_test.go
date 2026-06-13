@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/gorilla/mux"
 
 	"oci-backend/internal/auth"
+	"oci-backend/internal/cache"
 	"oci-backend/internal/logger"
 	"oci-backend/internal/registry"
 	"oci-backend/internal/registrytree"
@@ -65,7 +67,26 @@ func setupTestServer(t *testing.T) *httptest.Server {
 	treeTraverser := registrytree.New(client, log)
 	svc := service.NewRegistryServiceWithTree(client, treeTraverser, log, getUsername(), getPassword())
 
-	handler := transport.NewHandler(svc, nil, log)
+	tmpDir, err := os.MkdirTemp("", "oci-test-cache-*")
+	if err != nil {
+		t.Skipf("Failed to create temp dir: %v", err)
+	}
+	t.Cleanup(func() { os.RemoveAll(tmpDir) })
+
+	cacheCfg := &cache.Config{
+		BaseDir: tmpDir,
+		TTL:     30 * 24 * time.Hour,
+		BlobDir: filepath.Join(tmpDir, "blobs", "sha256"),
+		ManDir:  filepath.Join(tmpDir, "manifests"),
+		DBPath:  filepath.Join(tmpDir, "index.db"),
+	}
+	cacheInstance, err := cache.NewCache(cacheCfg, log.Logger)
+	if err != nil {
+		t.Skipf("Failed to create cache: %v", err)
+	}
+
+	artifactSvc := service.NewArtifactService(cacheInstance, log.Logger)
+	handler := transport.NewHandler(svc, artifactSvc, log)
 
 	router := mux.NewRouter()
 
@@ -579,11 +600,46 @@ func collectFSNodes(nodes []interface{}) map[string]string {
 	return result
 }
 
+func waitForIndexing(t *testing.T, server *httptest.Server, sessionID, repo, tag string) {
+	client := &http.Client{Timeout: 5 * time.Second}
+	deadline := time.Now().Add(60 * time.Second)
+
+	for time.Now().Before(deadline) {
+		req, _ := http.NewRequest("GET", server.URL+"/api/v1/artifact/"+repo+"/"+tag, nil)
+		req.Header.Set("X-Session-ID", sessionID)
+
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Fatalf("Failed to trigger indexing: %v", err)
+		}
+		resp.Body.Close()
+
+		fsReq, _ := http.NewRequest("GET", server.URL+"/api/v1/artifact/"+repo+"/"+tag+"/fs?layer=1&mode=full", nil)
+		fsReq.Header.Set("X-Session-ID", sessionID)
+
+		fsResp, err := client.Do(fsReq)
+		if err != nil {
+			t.Fatalf("Failed to check indexing: %v", err)
+		}
+		fsResp.Body.Close()
+
+		if fsResp.StatusCode == http.StatusOK {
+			return
+		}
+
+		time.Sleep(500 * time.Millisecond)
+	}
+
+	t.Fatalf("Timed out waiting for indexing to complete for %s/%s", repo, tag)
+}
+
 func TestFullDiffChangeTypeMatch(t *testing.T) {
 	server := setupTestServer(t)
 	defer server.Close()
 
 	sessionID := login(t, server)
+
+	waitForIndexing(t, server, sessionID, "traefik", "v3.6.7")
 
 	testCases := []struct {
 		repo     string

@@ -192,7 +192,7 @@ func (h *Handler) GetArtifact(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.artifactService.EnsureAndIndexImage(ctx, client, repo, tag, platform)
+	h.artifactService.StartIndexing(ctx, client, repo, tag, platform)
 
 	result, err := h.artifactService.GetArtifact(ctx, client, repo, tag, platform)
 	if err != nil {
@@ -301,15 +301,16 @@ func (h *Handler) DownloadFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	filepath, size, err := h.artifactService.DownloadFile(ctx, repo, tag, filePath, layerIndex)
+	data, size, err := h.artifactService.DownloadFile(ctx, repo, tag, filePath, layerIndex)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to download file: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	http.ServeFile(w, r, filepath)
-	_ = size
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
+	w.Write(data)
 }
 
 func (h *Handler) GetLayersUsage(w http.ResponseWriter, r *http.Request) {

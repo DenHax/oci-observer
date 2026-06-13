@@ -82,6 +82,70 @@ func ExtractFilesFromFile(filepath string) ([]FileInfo, error) {
 	return ExtractFilesFromTar(file)
 }
 
+func ReadFileFromTar(blobPath, targetPath string) ([]byte, error) {
+	file, err := os.Open(blobPath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to open tar: %w", err)
+	}
+	defer file.Close()
+
+	gr, err := gzip.NewReader(file)
+	if err != nil {
+		file.Seek(0, 0)
+		tr := tar.NewReader(file)
+		for {
+			header, err := tr.Next()
+			if err == io.EOF {
+				break
+			}
+			if err != nil {
+				return nil, fmt.Errorf("failed to read tar header: %w", err)
+			}
+			path := normalizePath("/" + header.Name)
+			if path != targetPath {
+				continue
+			}
+			if header.Typeflag == tar.TypeSymlink || header.Typeflag == tar.TypeLink {
+				return []byte(header.Linkname), nil
+			}
+			data := make([]byte, header.Size)
+			_, err = io.ReadFull(tr, data)
+			if err != nil {
+				return nil, fmt.Errorf("failed to read file content: %w", err)
+			}
+			return data, nil
+		}
+		return nil, fmt.Errorf("file not found in tar: %s", targetPath)
+	}
+	defer gr.Close()
+
+	tr := tar.NewReader(gr)
+	for {
+		header, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, fmt.Errorf("failed to read tar header: %w", err)
+		}
+		path := normalizePath("/" + header.Name)
+		if path != targetPath {
+			continue
+		}
+		if header.Typeflag == tar.TypeSymlink || header.Typeflag == tar.TypeLink {
+			return []byte(header.Linkname), nil
+		}
+		data := make([]byte, header.Size)
+		_, err = io.ReadFull(tr, data)
+		if err != nil {
+			return nil, fmt.Errorf("failed to read file content: %w", err)
+		}
+		return data, nil
+	}
+
+	return nil, fmt.Errorf("file not found in tar: %s", targetPath)
+}
+
 func BuildFileTree(files []FileInfo) []*TreeNode {
 	sortedFiles := make([]FileInfo, len(files))
 	copy(sortedFiles, files)

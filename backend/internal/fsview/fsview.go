@@ -11,11 +11,66 @@ import (
 const maxFileSize = 1024 * 1024
 
 type FSView struct {
-	cache *cache.Cache
+	cache           *cache.Cache
+	cumulativeCache *CumulativeCache
 }
 
 func NewFSView(c *cache.Cache) *FSView {
-	return &FSView{cache: c}
+	return &FSView{
+		cache:           c,
+		cumulativeCache: NewCumulativeCache(),
+	}
+}
+
+func (f *FSView) GetOrBuildCumulative(ctx context.Context, image string, layers []cache.ImageLayer, layerIndex int) ([]FileInfo, error) {
+	if cached, ok := f.cumulativeCache.Get(image, layerIndex); ok {
+		return cached, nil
+	}
+
+	baseFiles, nearestIdx, found := f.cumulativeCache.GetNearest(image, layerIndex)
+	if !found {
+		nearestIdx = 0
+		baseFiles = nil
+	}
+
+	files := make([]FileInfo, 0, len(baseFiles))
+	files = append(files, baseFiles...)
+
+	for i := nearestIdx; i < layerIndex && i < len(layers); i++ {
+		layerFiles, err := f.GetLayerFiles(ctx, layers[i])
+		if err != nil {
+			return nil, fmt.Errorf("failed to get files from layer %d: %w", i+1, err)
+		}
+		files = append(files, layerFiles...)
+		files = MergeFiles(files)
+
+		f.cumulativeCache.Set(image, i+1, files)
+	}
+
+	return files, nil
+}
+
+func (f *FSView) GetLayerFiles(ctx context.Context, layer cache.ImageLayer) ([]FileInfo, error) {
+	entries, err := f.cache.SQLite().GetFilesByLayer(ctx, layer.LayerDigest)
+	if err == nil && len(entries) > 0 {
+		return convertFileEntries(entries), nil
+	}
+	blobPath := f.cache.GetLayerBlobPath(layer.LayerDigest)
+	return ExtractFilesFromFile(blobPath)
+}
+
+func convertFileEntries(entries []cache.FileEntry) []FileInfo {
+	files := make([]FileInfo, len(entries))
+	for i, e := range entries {
+		files[i] = FileInfo{
+			Path: e.Path,
+			Type: e.FileType,
+			Size: e.Size,
+			Mode: e.Mode,
+			Name: getBaseName(e.Path),
+		}
+	}
+	return files
 }
 
 func (f *FSView) GetFilesystem(ctx context.Context, repo, tag string, layerIndex int, filter string, fileType string, page, pageSize int, mode string, changeTypeFilter string) (*FSResult, error) {
@@ -43,59 +98,21 @@ func (f *FSView) GetFilesystem(ctx context.Context, repo, tag string, layerIndex
 
 	currentLayer := layers[layerIndex-1]
 
-	var files []FileInfo
-	var nodes []*TreeNode
+	files, err := f.GetOrBuildCumulative(ctx, image, layers, layerIndex)
+	if err != nil {
+		return nil, err
+	}
 
-	if mode == "full" {
-		for i := 0; i < layerIndex; i++ {
-			layer := layers[i]
-			blobPath := f.cache.GetLayerBlobPath(layer.LayerDigest)
-			layerFiles, err := ExtractFilesFromFile(blobPath)
-			if err != nil {
-				return nil, fmt.Errorf("failed to extract files from layer %d: %w", i+1, err)
-			}
-			files = append(files, layerFiles...)
-		}
-		files = MergeFiles(files)
-		nodes = BuildFileTree(files)
+	nodes := BuildFileTree(files)
 
-		if layerIndex > 1 {
-			var previousFiles []FileInfo
-			for i := 0; i < layerIndex-1; i++ {
-				layer := layers[i]
-				blobPath := f.cache.GetLayerBlobPath(layer.LayerDigest)
-				layerFiles, _ := ExtractFilesFromFile(blobPath)
-				previousFiles = append(previousFiles, layerFiles...)
-			}
-			previousFiles = MergeFiles(previousFiles)
-			diff := ComputeDiff(previousFiles, files)
-			ApplyChangeType(nodes, diff)
+	if layerIndex > 1 {
+		prevFiles, err := f.GetOrBuildCumulative(ctx, image, layers, layerIndex-1)
+		if err != nil {
+			return nil, err
 		}
-	} else {
-		for i := 0; i < layerIndex; i++ {
-			layer := layers[i]
-			blobPath := f.cache.GetLayerBlobPath(layer.LayerDigest)
-			layerFiles, err := ExtractFilesFromFile(blobPath)
-			if err != nil {
-				return nil, fmt.Errorf("failed to extract files from layer %d: %w", i+1, err)
-			}
-			files = append(files, layerFiles...)
-		}
-		files = MergeFiles(files)
-		nodes = BuildFileTree(files)
 
-		if layerIndex > 1 {
-			var previousFiles []FileInfo
-			for i := 0; i < layerIndex-1; i++ {
-				layer := layers[i]
-				blobPath := f.cache.GetLayerBlobPath(layer.LayerDigest)
-				layerFiles, _ := ExtractFilesFromFile(blobPath)
-				previousFiles = append(previousFiles, layerFiles...)
-			}
-			previousFiles = MergeFiles(previousFiles)
-			diff := ComputeDiff(previousFiles, files)
-			ApplyChangeType(nodes, diff)
-		}
+		diff := ComputeDiff(prevFiles, files)
+		ApplyChangeType(nodes, diff)
 	}
 
 	if filter != "" || fileType != "" {
@@ -146,32 +163,61 @@ func (f *FSView) GetFileContent(ctx context.Context, repo, tag, filePath string,
 
 	for i := layerIndex - 1; i >= 0; i-- {
 		layer := layers[i]
-		blobPath := f.cache.GetLayerBlobPath(layer.LayerDigest)
 
-		files, err := ExtractFilesFromFile(blobPath)
-		if err != nil {
+		entry, sqlErr := f.cache.SQLite().GetFileByPath(ctx, layer.LayerDigest, filePath)
+		if sqlErr == nil && entry != nil {
+			blobPath := f.cache.GetLayerBlobPath(layer.LayerDigest)
+			data, readErr := ReadFileFromTar(blobPath, filePath)
+			if readErr == nil {
+				fileSize := int64(len(data))
+				contentType := "binary"
+				truncated := false
+				if fileSize > maxFileSize {
+					data = data[:maxFileSize]
+					truncated = true
+				}
+				if IsTextFile(filePath, data) {
+					contentType = "text"
+				}
+				return &FileContentResult{
+					Path:        filePath,
+					Size:        entry.Size,
+					ContentType: contentType,
+					Data:        data,
+					Truncated:   truncated,
+				}, nil
+			}
+		}
+
+		layerFiles, lErr := f.GetLayerFiles(ctx, layer)
+		if lErr != nil {
 			continue
 		}
 
-		for _, file := range files {
+		for _, file := range layerFiles {
 			if file.Path == filePath {
-				data, contentType, err := ReadFileContent(blobPath, maxFileSize)
-				if err != nil {
-					return nil, fmt.Errorf("failed to read file: %w", err)
+				blobPath := f.cache.GetLayerBlobPath(layer.LayerDigest)
+				data, readErr := ReadFileFromTar(blobPath, filePath)
+				if readErr != nil {
+					continue
 				}
-
-				result := &FileContentResult{
+				fileSize := int64(len(data))
+				contentType := "binary"
+				truncated := false
+				if fileSize > maxFileSize {
+					data = data[:maxFileSize]
+					truncated = true
+				}
+				if IsTextFile(filePath, data) {
+					contentType = "text"
+				}
+				return &FileContentResult{
 					Path:        filePath,
 					Size:        file.Size,
 					ContentType: contentType,
 					Data:        data,
-				}
-
-				if file.Size > maxFileSize {
-					result.Truncated = true
-				}
-
-				return result, nil
+					Truncated:   truncated,
+				}, nil
 			}
 		}
 	}
@@ -179,14 +225,14 @@ func (f *FSView) GetFileContent(ctx context.Context, repo, tag, filePath string,
 	return nil, fmt.Errorf("file not found: %s", filePath)
 }
 
-func (f *FSView) DownloadFile(ctx context.Context, repo, tag, filePath string, layerIndex int) (string, int64, error) {
+func (f *FSView) DownloadFile(ctx context.Context, repo, tag, filePath string, layerIndex int) ([]byte, int64, error) {
 	layers, err := f.cache.GetImageLayers(ctx, repo, tag)
 	if err != nil {
-		return "", 0, fmt.Errorf("failed to get layers: %w", err)
+		return nil, 0, fmt.Errorf("failed to get layers: %w", err)
 	}
 
 	if len(layers) == 0 {
-		return "", 0, fmt.Errorf("no layers found")
+		return nil, 0, fmt.Errorf("no layers found")
 	}
 
 	if layerIndex < 1 || layerIndex > len(layers) {
@@ -195,21 +241,34 @@ func (f *FSView) DownloadFile(ctx context.Context, repo, tag, filePath string, l
 
 	for i := layerIndex - 1; i >= 0; i-- {
 		layer := layers[i]
-		blobPath := f.cache.GetLayerBlobPath(layer.LayerDigest)
 
-		files, err := ExtractFilesFromFile(blobPath)
-		if err != nil {
+		entry, sqlErr := f.cache.SQLite().GetFileByPath(ctx, layer.LayerDigest, filePath)
+		if sqlErr == nil && entry != nil {
+			blobPath := f.cache.GetLayerBlobPath(layer.LayerDigest)
+			data, readErr := ReadFileFromTar(blobPath, filePath)
+			if readErr == nil {
+				return data, entry.Size, nil
+			}
+		}
+
+		layerFiles, lErr := f.GetLayerFiles(ctx, layer)
+		if lErr != nil {
 			continue
 		}
 
-		for _, file := range files {
+		for _, file := range layerFiles {
 			if file.Path == filePath {
-				return blobPath, file.Size, nil
+				blobPath := f.cache.GetLayerBlobPath(layer.LayerDigest)
+				data, readErr := ReadFileFromTar(blobPath, filePath)
+				if readErr != nil {
+					continue
+				}
+				return data, file.Size, nil
 			}
 		}
 	}
 
-	return "", 0, fmt.Errorf("file not found: %s", filePath)
+	return nil, 0, fmt.Errorf("file not found: %s", filePath)
 }
 
 func (f *FSView) GetLayerStats(ctx context.Context, repo, tag string) ([]LayerStat, int64, error) {
