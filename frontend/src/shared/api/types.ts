@@ -161,6 +161,13 @@ export interface LayerFileStats {
   deleted_bytes: number;
 }
 
+export interface FileSizeEntry {
+  rank?: number;
+  path: string;
+  size: number;
+  size_human: string;
+}
+
 export interface LayerStatsResponse {
   layers: {
     index: number;
@@ -170,6 +177,8 @@ export interface LayerStatsResponse {
     digest?: string;
     unarchived_fs_size?: number;
     file_stats?: LayerFileStats;
+    fs_stats?: LayerFileStats;
+    top_files?: FileSizeEntry[];
   }[];
   total_size: number;
   total_size_human: string;

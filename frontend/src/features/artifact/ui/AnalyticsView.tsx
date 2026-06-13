@@ -1,33 +1,82 @@
+import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Radar, RadarChart, PolarGrid, PolarAngleAxis, ResponsiveContainer, Tooltip } from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import type { LayerStatsResponse, LayersUsageResponse } from "../../../shared/api/types";
 import { formatBytes } from "../../../shared/lib/format";
 
+const PIE_COLORS = [
+  "#1e40af", "#2563eb", "#3b82f6", "#60a5fa", "#93c5fd",
+  "#bfdbfe", "#1d4ed8", "#1e3a8a", "#2e5090", "#3b6bc0",
+  "#4a8de0", "#5ba0f5", "#7ab4ff", "#9ac7ff", "#b8d9ff",
+];
+
 interface AnalyticsViewProps {
   layerStats: LayerStatsResponse | null;
+  layerStatsLoading: boolean;
+  layerStatsError: string | null;
   layersUsage: LayersUsageResponse | null;
+  layersUsageLoading: boolean;
+  layersUsageError: string | null;
+  onRetryLayerStats: () => void;
+  onRetryLayersUsage: () => void;
 }
 
-export function AnalyticsView({ layerStats, layersUsage }: AnalyticsViewProps) {
+export function AnalyticsView({
+  layerStats,
+  layerStatsLoading,
+  layerStatsError,
+  layersUsage,
+  layersUsageLoading,
+  layersUsageError,
+  onRetryLayerStats,
+  onRetryLayersUsage,
+}: AnalyticsViewProps) {
   const { t } = useTranslation();
+  const [sortColumn, setSortColumn] = useState<"index" | "size">("size");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
+
+  const handleSort = (column: "index" | "size") => {
+    if (sortColumn === column) {
+      setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortColumn(column);
+      setSortDirection(column === "size" ? "desc" : "asc");
+    }
+  };
+
+  const sortedLayers = useMemo(() => {
+    if (!layersUsage) return [];
+    const sorted = [...layersUsage.layers];
+    sorted.sort((a, b) => {
+      const mul = sortDirection === "asc" ? 1 : -1;
+      if (sortColumn === "size") return (a.size - b.size) * mul;
+      return (a.index - b.index) * mul;
+    });
+    return sorted;
+  }, [layersUsage, sortColumn, sortDirection]);
 
   return (
     <div className="analytics-view">
       <div className="analytics-section">
         <h3>{t("artifact.layerDistribution")}</h3>
         {layerStats ? (
-          <div className="radar-chart-container">
-            <ResponsiveContainer width="100%" height={300}>
-              <RadarChart data={layerStats.layers}>
-                <PolarGrid />
-                <PolarAngleAxis dataKey="index" />
-                <Radar
-                  name="Size"
+          <div className="pie-chart-container">
+            <ResponsiveContainer width="100%" height={350}>
+              <PieChart>
+                <Pie
+                  data={layerStats.layers}
                   dataKey="percent"
-                  stroke="#3b82f6"
-                  fill="#3b82f6"
-                  fillOpacity={0.6}
-                />
+                  nameKey="index"
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={120}
+                  innerRadius={50}
+                  paddingAngle={2}
+                >
+                  {layerStats.layers.map((_entry, index) => (
+                    <Cell key={index} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                  ))}
+                </Pie>
                 <Tooltip
                   formatter={(value, _name, props) => {
                     const numValue = typeof value === "number" ? value : 0;
@@ -39,11 +88,15 @@ export function AnalyticsView({ layerStats, layersUsage }: AnalyticsViewProps) {
                     ];
                   }}
                 />
-              </RadarChart>
+              </PieChart>
             </ResponsiveContainer>
-            <div className="radar-legend">
+            <div className="pie-legend">
               {layerStats.layers.map((layer) => (
                 <div key={layer.index} className="legend-item">
+                  <span
+                    className="legend-color"
+                    style={{ backgroundColor: PIE_COLORS[layer.index % PIE_COLORS.length] }}
+                  />
                   <span>Layer {layer.index}: {formatBytes(layer.size)} ({layer.percent.toFixed(1)}%)</span>
                   <span className="legend-command" title={layer.command}>
                     {layer.command.length > 60 ? layer.command.substring(0, 60) + "..." : layer.command}
@@ -52,8 +105,17 @@ export function AnalyticsView({ layerStats, layersUsage }: AnalyticsViewProps) {
               ))}
             </div>
           </div>
-        ) : (
+        ) : layerStatsError ? (
+          <div className="analytics-error">
+            <span>{t("common.error")}: {layerStatsError}</span>
+            <button className="retry-btn" onClick={onRetryLayerStats}>
+              {t("common.retry")}
+            </button>
+          </div>
+        ) : layerStatsLoading ? (
           <div className="analytics-loading">{t("common.loading")}</div>
+        ) : (
+          <div className="analytics-loading">{t("common.noData")}</div>
         )}
       </div>
 
@@ -64,8 +126,18 @@ export function AnalyticsView({ layerStats, layersUsage }: AnalyticsViewProps) {
             <table className="layers-usage-table">
               <thead>
                 <tr>
-                  <th>Layer</th>
-                  <th>Size</th>
+                  <th
+                    className={`sortable-th ${sortColumn === "index" ? "active" : ""}`}
+                    onClick={() => handleSort("index")}
+                  >
+                    Layer {sortColumn === "index" && <span className="sort-arrow">{sortDirection === "asc" ? " ▲" : " ▼"}</span>}
+                  </th>
+                  <th
+                    className={`sortable-th ${sortColumn === "size" ? "active" : ""}`}
+                    onClick={() => handleSort("size")}
+                  >
+                    Size {sortColumn === "size" && <span className="sort-arrow">{sortDirection === "asc" ? " ▲" : " ▼"}</span>}
+                  </th>
                   <th>Command</th>
                   {layersUsage.tags.map((tag) => (
                     <th key={tag}>{tag}</th>
@@ -73,7 +145,7 @@ export function AnalyticsView({ layerStats, layersUsage }: AnalyticsViewProps) {
                 </tr>
               </thead>
               <tbody>
-                {layersUsage.layers.map((layer) => (
+                {sortedLayers.map((layer) => (
                   <tr key={layer.index}>
                     <td className="layer-cell">Layer {layer.index}</td>
                     <td className="size-cell">{formatBytes(layer.size)}</td>
@@ -94,9 +166,16 @@ export function AnalyticsView({ layerStats, layersUsage }: AnalyticsViewProps) {
               </tbody>
             </table>
           </div>
-        ) : (
+        ) : layersUsageError ? (
+          <div className="analytics-error">
+            <span>{t("common.error")}: {layersUsageError}</span>
+            <button className="retry-btn" onClick={onRetryLayersUsage}>
+              {t("common.retry")}
+            </button>
+          </div>
+        ) : layersUsageLoading ? (
           <div className="analytics-loading">{t("common.loading")}</div>
-        )}
+        ) : null}
       </div>
     </div>
   );

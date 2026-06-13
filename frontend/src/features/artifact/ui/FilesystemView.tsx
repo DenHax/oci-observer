@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { ArtifactResponse, FilesystemLayerResponse } from "../../../shared/api/types";
+import type { ArtifactResponse, FilesystemLayerResponse, LayerStatsResponse } from "../../../shared/api/types";
 import { FsTableRows } from "./FsTable";
 
 interface ExpandedPaths {
@@ -12,6 +12,8 @@ interface FilesystemViewProps {
   fsMode: "full" | "diff";
   onFsModeChange: (mode: "full" | "diff") => void;
   fsData: FilesystemLayerResponse | null;
+  fsLoading: boolean;
+  layerStats?: LayerStatsResponse | null;
   expandedPaths: ExpandedPaths;
   filterName: string;
   filterType: "all" | "file" | "directory";
@@ -48,6 +50,8 @@ export function FilesystemView({
   fsMode,
   onFsModeChange,
   fsData,
+  fsLoading,
+  layerStats,
   expandedPaths,
   filterName,
   filterType,
@@ -59,6 +63,8 @@ export function FilesystemView({
   const { t } = useTranslation();
 
   const filteredNodes = filterTreeNodes(fsData?.nodes || [], filterName, filterType);
+
+  const statsForLayer = layerStats?.layers.find(l => l.index === selectedLayer);
 
   return (
     <div className="filesystem-view">
@@ -126,6 +132,21 @@ export function FilesystemView({
           </div>
         )}
 
+        {fsMode === "diff" && statsForLayer?.fs_stats && (
+          <div className="fs-layer-diff-summary">
+            {statsForLayer.fs_stats.added_files > 0 && (
+              <span className="change-badge change-added">+{statsForLayer.fs_stats.added_files}</span>
+            )}
+            {statsForLayer.fs_stats.modified_files > 0 && (
+              <span className="change-badge change-modified">~{statsForLayer.fs_stats.modified_files}</span>
+            )}
+            {statsForLayer.fs_stats.removed_files > 0 && (
+              <span className="change-badge change-removed">-{statsForLayer.fs_stats.removed_files}</span>
+            )}
+            <span className="fs-diff-label">{t("artifact.changesInLayer")}</span>
+          </div>
+        )}
+
         <div className="fs-table-container">
           {fsData ? (
             <table className="fs-table">
@@ -148,9 +169,9 @@ export function FilesystemView({
                 />
               </tbody>
             </table>
-          ) : (
+          ) : fsLoading ? (
             <div className="fs-loading">{t("common.loading")}</div>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

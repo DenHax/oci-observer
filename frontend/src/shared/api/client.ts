@@ -13,6 +13,44 @@ import type {
 } from "./types";
 import { authStorage } from "../lib/authStorage";
 
+const inflightMap = new Map<string, Promise<unknown>>();
+const MAX_RETRIES = 3;
+const REQUEST_TIMEOUT_MS = 30_000;
+
+function getCacheKey(endpoint: string, options: RequestInit): string {
+  return endpoint + JSON.stringify({ method: options.method, body: options.body });
+}
+
+async function fetchWithRetry(url: string, options: RequestInit, attempt = 0): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  const externalSignal = options.signal as AbortSignal | undefined;
+  const abortHandler = externalSignal
+    ? () => { controller.abort(externalSignal.reason); }
+    : null;
+  if (abortHandler) {
+    externalSignal!.addEventListener("abort", abortHandler, { once: true });
+  }
+
+  const combinedOptions = { ...options, signal: controller.signal };
+
+  try {
+    const response = await fetch(url, combinedOptions);
+    return response;
+  } catch (err) {
+    if (attempt >= MAX_RETRIES - 1) throw err;
+    if ((err as Error)?.name === "AbortError") throw err;
+    await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
+    return fetchWithRetry(url, options, attempt + 1);
+  } finally {
+    clearTimeout(timeoutId);
+    if (abortHandler) {
+      externalSignal?.removeEventListener("abort", abortHandler);
+    }
+  }
+}
+
 async function request<T>(
   endpoint: string,
   options: RequestInit = {},
@@ -29,23 +67,34 @@ async function request<T>(
     (headers as Record<string, string>)["X-Session-ID"] = sessionId;
   }
 
-  const response = await fetch(url, {
-    ...options,
-    headers,
-  });
-
-  if (!response.ok) {
-    const error = await response
-      .json()
-      .catch(() => ({ message: "Request failed" }));
-    throw new Error(error.message || `HTTP ${response.status}`);
+  const key = getCacheKey(endpoint, options);
+  if (inflightMap.has(key)) {
+    return inflightMap.get(key) as Promise<T>;
   }
 
-  if (response.status === 204) {
-    return {} as T;
-  }
+  const promise = (async () => {
+    try {
+      const response = await fetchWithRetry(url, { ...options, headers });
 
-  return response.json();
+      if (!response.ok) {
+        const error = await response
+          .json()
+          .catch(() => ({ message: "Request failed" }));
+        throw new Error(error.message || `HTTP ${response.status}`);
+      }
+
+      if (response.status === 204) {
+        return {} as T;
+      }
+
+      return response.json();
+    } finally {
+      inflightMap.delete(key);
+    }
+  })();
+
+  inflightMap.set(key, promise);
+  return promise;
 }
 
 export const api = {
@@ -107,6 +156,7 @@ export const api = {
       mode?: 'full' | 'diff',
       page = 1,
       pageSize = 50,
+      signal?: AbortSignal,
     ) => {
       const params = new URLSearchParams();
       if (layer) params.set("layer", String(layer));
@@ -117,12 +167,14 @@ export const api = {
       params.set("page_size", String(pageSize));
       return request<FilesystemLayerResponse>(
         `/v1/artifact/${encodeURIComponent(repo)}/${encodeURIComponent(tag)}/fs?${params}`,
+        signal ? { signal } : undefined,
       );
     },
 
-    getLayerStats: (repo: string, tag: string) =>
+    getLayerStats: (repo: string, tag: string, signal?: AbortSignal) =>
       request<LayerStatsResponse>(
         `/v1/artifact/${encodeURIComponent(repo)}/${encodeURIComponent(tag)}/layer-stats`,
+        signal ? { signal } : undefined,
       ),
 
     getLayersUsage: (repo: string) =>

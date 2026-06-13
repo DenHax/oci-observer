@@ -47,15 +47,23 @@
     "full": "Полный",
     "diff": "Изменения",
     "fileStats": "Статистика файлов",
+    "fileStatsFS": "Влияние на ФС",
+    "topFiles": "Крупнейшие файлы",
+    "changesInLayer": "изменений в этом слое",
+    "uncompressedSize": "Размер без сжатия",
+    "percentOfTotal": "Процент от общего",
+    "totalCompressedSize": "Общий сжатый размер",
     "addedFiles": "Добавлено",
     "modifiedFiles": "Изменено",
     "removedFiles": "Удалено",
-    "files": "файлов",
+    "filesUnit": "файлов",
     "total": "Всего"
   },
   "common": {
     "loading": "Загрузка...",
-    "error": "Ошибка"
+    "noData": "Нет данных",
+    "error": "Ошибка",
+    "retry": "Повторить"
   },
   "language": {
     "ru": "Русский",

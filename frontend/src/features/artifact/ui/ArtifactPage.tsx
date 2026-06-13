@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { api } from "../../../shared/api/client";
@@ -26,6 +26,11 @@ export function ArtifactPage() {
   const [layerStats, setLayerStats] = useState<LayerStatsResponse | null>(null);
   const [layersUsage, setLayersUsage] = useState<LayersUsageResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [layerStatsLoading, setLayerStatsLoading] = useState(false);
+  const [layerStatsError, setLayerStatsError] = useState<string | null>(null);
+  const [layersUsageLoading, setLayersUsageLoading] = useState(false);
+  const [layersUsageError, setLayersUsageError] = useState<string | null>(null);
+  const [fsLoading, setFsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedLayer, setSelectedLayer] = useState<number>(1);
   const [fsMode, setFsMode] = useState<"full" | "diff">("full");
@@ -35,6 +40,9 @@ export function ArtifactPage() {
 
   const decodedRepo = repoPath ? decodeURIComponent(repoPath) : "";
   const decodedTag = tag ? decodeURIComponent(tag) : "";
+
+  const fsAbortRef = useRef<AbortController | null>(null);
+  const layerStatsAbortRef = useRef<AbortController | null>(null);
 
   const loadArtifact = useCallback(async () => {
     if (!decodedRepo || !decodedTag) return;
@@ -52,57 +60,86 @@ export function ArtifactPage() {
 
   const loadFs = useCallback(async (layer: number) => {
     if (!decodedRepo || !decodedTag) return;
+    fsAbortRef.current?.abort();
+    const controller = new AbortController();
+    fsAbortRef.current = controller;
+    setFsLoading(true);
     try {
       const filter = filterName || undefined;
       const type = filterType === "all" ? undefined : filterType;
-      const data = await api.artifact.getFs(decodedRepo, decodedTag, layer, filter, type, fsMode, 1, 100);
+      const data = await api.artifact.getFs(decodedRepo, decodedTag, layer, filter, type, fsMode, 1, 30, controller.signal);
       setFsData(data);
     } catch (err) {
+      if ((err as Error)?.name === "AbortError") return;
       console.error("Failed to load filesystem:", err);
+    } finally {
+      setFsLoading(false);
     }
   }, [decodedRepo, decodedTag, filterName, filterType, fsMode]);
 
   const loadLayerStats = useCallback(async () => {
     if (!decodedRepo || !decodedTag) return;
+    layerStatsAbortRef.current?.abort();
+    const controller = new AbortController();
+    layerStatsAbortRef.current = controller;
+    setLayerStatsLoading(true);
+    setLayerStatsError(null);
     try {
-      const data = await api.artifact.getLayerStats(decodedRepo, decodedTag);
+      const data = await api.artifact.getLayerStats(decodedRepo, decodedTag, controller.signal);
       setLayerStats(data);
     } catch (err) {
+      if ((err as Error)?.name === "AbortError") return;
+      const message = err instanceof Error ? err.message : "Failed to load layer stats";
+      setLayerStatsError(message);
       console.error("Failed to load layer stats:", err);
+    } finally {
+      setLayerStatsLoading(false);
     }
   }, [decodedRepo, decodedTag]);
 
   const loadLayersUsage = useCallback(async () => {
     if (!decodedRepo) return;
+    setLayersUsageLoading(true);
+    setLayersUsageError(null);
     try {
       const data = await api.artifact.getLayersUsage(decodedRepo);
       setLayersUsage(data);
     } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to load layers usage";
+      setLayersUsageError(message);
       console.error("Failed to load layers usage:", err);
+    } finally {
+      setLayersUsageLoading(false);
     }
   }, [decodedRepo]);
 
   useEffect(() => {
     loadArtifact();
-  }, [loadArtifact]);
+    loadLayerStats();
+  }, [loadArtifact, loadLayerStats]);
 
   useEffect(() => {
-    if (activeTab === "filesystem") {
-      loadFs(selectedLayer);
-    }
+    if (activeTab !== "filesystem") return;
+    const timer = setTimeout(() => loadFs(selectedLayer), 300);
+    return () => clearTimeout(timer);
   }, [activeTab, selectedLayer, fsMode, loadFs]);
 
   useEffect(() => {
     if (activeTab === "analytics") {
       loadLayersUsage();
+    } else {
+      setLayersUsage(null);
+      setLayersUsageLoading(false);
+      setLayersUsageError(null);
     }
   }, [activeTab, loadLayersUsage]);
 
   useEffect(() => {
-    if (activeTab === "layers" || activeTab === "analytics") {
-      loadLayerStats();
-    }
-  }, [activeTab, loadLayerStats]);
+    return () => {
+      fsAbortRef.current?.abort();
+      layerStatsAbortRef.current?.abort();
+    };
+  }, []);
 
   const toggleExpand = (path: string) => {
     const newExpanded = { ...expandedPaths };
@@ -169,6 +206,7 @@ export function ArtifactPage() {
           <LayersView
             artifact={artifact}
             layerStats={layerStats}
+            layerStatsLoading={layerStatsLoading}
             selectedLayer={selectedLayer}
             onLayerSelect={handleLayerSelect}
           />
@@ -180,6 +218,8 @@ export function ArtifactPage() {
             fsMode={fsMode}
             onFsModeChange={setFsMode}
             fsData={fsData}
+            fsLoading={fsLoading}
+            layerStats={layerStats}
             expandedPaths={expandedPaths}
             filterName={filterName}
             filterType={filterType}
@@ -192,7 +232,13 @@ export function ArtifactPage() {
         {activeTab === "analytics" && (
           <AnalyticsView
             layerStats={layerStats}
+            layerStatsLoading={layerStatsLoading}
+            layerStatsError={layerStatsError}
             layersUsage={layersUsage}
+            layersUsageLoading={layersUsageLoading}
+            layersUsageError={layersUsageError}
+            onRetryLayerStats={loadLayerStats}
+            onRetryLayersUsage={loadLayersUsage}
           />
         )}
       </div>

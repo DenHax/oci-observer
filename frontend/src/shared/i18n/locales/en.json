@@ -47,15 +47,23 @@
     "full": "Full",
     "diff": "Changes",
     "fileStats": "File Statistics",
+    "fileStatsFS": "FS Impact",
+    "topFiles": "Top Files",
+    "changesInLayer": "changes in this layer",
+    "uncompressedSize": "Uncompressed Size",
+    "percentOfTotal": "Percent of Total",
+    "totalCompressedSize": "Total Compressed Size",
     "addedFiles": "Added",
     "modifiedFiles": "Modified",
     "removedFiles": "Removed",
-    "files": "files",
+    "filesUnit": "files",
     "total": "Total"
   },
   "common": {
     "loading": "Loading...",
-    "error": "Error"
+    "noData": "No data",
+    "error": "Error",
+    "retry": "Retry"
   },
   "language": {
     "ru": "Русский",
