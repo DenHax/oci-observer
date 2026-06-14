@@ -159,7 +159,7 @@ func BuildFileTree(files []FileInfo) []*TreeNode {
 		return sortedFiles[i].Path < sortedFiles[j].Path
 	})
 
-	nodeMap := make(map[string]*TreeNode)
+	nodeMap := make(map[string]*TreeNode, len(files))
 	var rootNodes []*TreeNode
 
 	for _, f := range sortedFiles {
@@ -196,7 +196,7 @@ func BuildFileTree(files []FileInfo) []*TreeNode {
 }
 
 func MergeFiles(files []FileInfo) []FileInfo {
-	seen := make(map[string]int)
+	seen := make(map[string]int, len(files))
 	var result []FileInfo
 
 	for _, f := range files {
@@ -265,61 +265,71 @@ func normalizePath(path string) string {
 }
 
 func calculateLevel(path string) int {
-	parts := splitPath(path)
-	return len(parts) - 1
+	if path == "/" {
+		return 0
+	}
+	count := 0
+	for i := 0; i < len(path); i++ {
+		if path[i] == '/' {
+			count++
+		}
+	}
+	return count
 }
 
 func getBaseName(path string) string {
-	if path == "/" {
+	if path == "/" || path == "" {
 		return "/"
 	}
-	parts := splitPath(path)
-	if len(parts) == 0 {
-		return path
+	for i := len(path) - 1; i >= 0; i-- {
+		if path[i] == '/' {
+			return path[i+1:]
+		}
 	}
-	return parts[len(parts)-1]
+	return path
 }
 
 func getParentPath(path string) string {
-	if path == "/" {
+	if path == "/" || path == "" {
 		return ""
 	}
-	parts := splitPath(path)
-	if len(parts) <= 1 {
-		return ""
+	for i := len(path) - 1; i >= 0; i-- {
+		if path[i] == '/' {
+			if i == 0 {
+				return ""
+			}
+			return path[:i]
+		}
 	}
-	return "/" + joinPath(parts[:len(parts)-1])
+	return ""
 }
 
 func splitPath(path string) []string {
 	if path == "" || path == "/" {
 		return []string{}
 	}
-	var result []string
-	current := ""
-	for _, c := range path {
-		if c == '/' {
-			if current != "" {
-				result = append(result, current)
-				current = ""
-			}
-		} else {
-			current += string(c)
+
+	slashCount := 0
+	for i := 0; i < len(path); i++ {
+		if path[i] == '/' {
+			slashCount++
 		}
 	}
-	if current != "" {
-		result = append(result, current)
+
+	result := make([]string, 0, slashCount+1)
+	start := 0
+	for i := 0; i < len(path); i++ {
+		if path[i] == '/' {
+			if i > start {
+				result = append(result, path[start:i])
+			}
+			start = i + 1
+		}
+	}
+	if start < len(path) {
+		result = append(result, path[start:])
 	}
 	return result
 }
 
-func joinPath(parts []string) string {
-	if len(parts) == 0 {
-		return ""
-	}
-	result := parts[0]
-	for i := 1; i < len(parts); i++ {
-		result += "/" + parts[i]
-	}
-	return result
-}
+

@@ -73,13 +73,13 @@ func convertFileEntries(entries []cache.FileEntry) []FileInfo {
 	return files
 }
 
-func (f *FSView) GetFilesystem(ctx context.Context, repo, tag string, layerIndex int, filter string, fileType string, page, pageSize int, mode string, changeTypeFilter string) (*FSResult, error) {
-	image := cache.EscapeRepo(repo) + ":" + tag
-
+func (f *FSView) getNonEmptyLayers(ctx context.Context, repo, tag string) ([]cache.ImageLayer, string, error) {
 	allLayers, err := f.cache.GetImageLayers(ctx, repo, tag)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get layers: %w", err)
+		return nil, "", fmt.Errorf("failed to get layers: %w", err)
 	}
+
+	image := cache.EscapeRepo(repo) + ":" + tag
 
 	var layers []cache.ImageLayer
 	for _, l := range allLayers {
@@ -89,18 +89,16 @@ func (f *FSView) GetFilesystem(ctx context.Context, repo, tag string, layerIndex
 	}
 
 	if len(layers) == 0 {
-		return nil, fmt.Errorf("no layers found for image %s", image)
+		return nil, "", fmt.Errorf("no layers found for image %s", image)
 	}
 
-	if layerIndex < 1 || layerIndex > len(layers) {
-		layerIndex = len(layers)
-	}
+	return layers, image, nil
+}
 
-	currentLayer := layers[layerIndex-1]
-
+func (f *FSView) buildCumulativeFS(ctx context.Context, image string, layers []cache.ImageLayer, layerIndex int) ([]FileInfo, []*TreeNode, error) {
 	files, err := f.GetOrBuildCumulative(ctx, image, layers, layerIndex)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	nodes := BuildFileTree(files)
@@ -108,13 +106,17 @@ func (f *FSView) GetFilesystem(ctx context.Context, repo, tag string, layerIndex
 	if layerIndex > 1 {
 		prevFiles, err := f.GetOrBuildCumulative(ctx, image, layers, layerIndex-1)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 
 		diff := ComputeDiff(prevFiles, files)
 		ApplyChangeType(nodes, diff)
 	}
 
+	return files, nodes, nil
+}
+
+func applyFSTreeFilters(nodes []*TreeNode, filter string, fileType string, mode string, changeTypeFilter string) []*TreeNode {
 	if filter != "" || fileType != "" {
 		nodes = FilterNodes(nodes, filter, fileType)
 	}
@@ -125,6 +127,10 @@ func (f *FSView) GetFilesystem(ctx context.Context, repo, tag string, layerIndex
 		nodes = FilterNodesByChangeType(nodes, "added,modified,removed")
 	}
 
+	return nodes
+}
+
+func computeFSTotals(files []FileInfo) (int, int, int64) {
 	totalFiles := 0
 	totalDirs := 0
 	var totalSize int64
@@ -136,6 +142,28 @@ func (f *FSView) GetFilesystem(ctx context.Context, repo, tag string, layerIndex
 		}
 		totalSize += file.Size
 	}
+	return totalFiles, totalDirs, totalSize
+}
+
+func (f *FSView) GetFilesystem(ctx context.Context, repo, tag string, layerIndex int, filter string, fileType string, page, pageSize int, mode string, changeTypeFilter string) (*FSResult, error) {
+	layers, image, err := f.getNonEmptyLayers(ctx, repo, tag)
+	if err != nil {
+		return nil, err
+	}
+
+	if layerIndex < 1 || layerIndex > len(layers) {
+		layerIndex = len(layers)
+	}
+
+	currentLayer := layers[layerIndex-1]
+
+	files, nodes, err := f.buildCumulativeFS(ctx, image, layers, layerIndex)
+	if err != nil {
+		return nil, err
+	}
+
+	nodes = applyFSTreeFilters(nodes, filter, fileType, mode, changeTypeFilter)
+	totalFiles, totalDirs, totalSize := computeFSTotals(files)
 
 	return &FSResult{
 		LayerIndex:       layerIndex,
