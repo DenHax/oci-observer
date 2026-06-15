@@ -176,6 +176,8 @@ func TestCountReposInDir(t *testing.T) {
 		"library/alpine",
 		"library/ubuntu",
 		"library/nginx",
+		"library/subdir/alpine",
+		"library/subdir/debian",
 		"nixos/nix",
 	}
 
@@ -185,9 +187,14 @@ func TestCountReposInDir(t *testing.T) {
 		expected int64
 	}{
 		{
-			name:     "count in library",
+			name:     "count in library (recursive)",
 			dirPath:  "library",
-			expected: 3,
+			expected: 5,
+		},
+		{
+			name:     "count in library/subdir",
+			dirPath:  "library/subdir",
+			expected: 2,
 		},
 		{
 			name:     "count in nixos",

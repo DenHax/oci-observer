@@ -3,6 +3,8 @@ package transport
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -69,25 +71,34 @@ func (h *Handler) GetTree(w http.ResponseWriter, r *http.Request) {
 		pageSize = 100
 	}
 
-	params := tree.TreeParams{Page: page, PageSize: pageSize}
+	search := r.URL.Query().Get("search")
+
+	params := tree.TreeParams{Page: page, PageSize: pageSize, Search: search}
 
 	sess, ok := auth.GetSessionFromContext(ctx)
 	if !ok {
-		http.Error(w, "session not found", http.StatusUnauthorized)
+		writeUnauthorized(w)
 		return
 	}
 
 	client, err := h.createClient(ctx, sess)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to create registry client: %v", err)
-		http.Error(w, "failed to create registry client", http.StatusInternalServerError)
+		writeInternalError(w)
 		return
 	}
 
 	result, err := h.service.GetTree(ctx, client, path, params)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to get tree: %v", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		switch {
+		case errors.Is(err, registry.ErrInvalidCredentials):
+			writeInvalidCredentials(w)
+		case errors.Is(err, registry.ErrRegistryUnavailable):
+			writeRegistryUnavailable(w)
+		default:
+			writeInternalError(w)
+		}
 		return
 	}
 
@@ -103,20 +114,20 @@ func (h *Handler) GetLayers(w http.ResponseWriter, r *http.Request) {
 	platform := r.URL.Query().Get("platform")
 
 	if digest == "" || repo == "" {
-		http.Error(w, "repo and digest parameters are required", http.StatusBadRequest)
+		writeBadRequest(w, "repo and digest parameters are required")
 		return
 	}
 
 	sess, ok := auth.GetSessionFromContext(ctx)
 	if !ok {
-		http.Error(w, "session not found", http.StatusUnauthorized)
+		writeUnauthorized(w)
 		return
 	}
 
 	client, err := h.createClient(ctx, sess)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to create registry client: %v", err)
-		http.Error(w, "failed to create registry client", http.StatusInternalServerError)
+		writeInternalError(w)
 		return
 	}
 
@@ -124,7 +135,16 @@ func (h *Handler) GetLayers(w http.ResponseWriter, r *http.Request) {
 	result, err := h.service.GetLayers(ctx, client, params)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to get layers: %v", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		switch {
+		case errors.Is(err, registry.ErrArtifactNotFound):
+			writeArtifactNotFound(w, repo, digest)
+		case errors.Is(err, registry.ErrInvalidCredentials):
+			writeInvalidCredentials(w)
+		case errors.Is(err, registry.ErrRegistryUnavailable):
+			writeRegistryUnavailable(w)
+		default:
+			writeInternalError(w)
+		}
 		return
 	}
 
@@ -139,27 +159,36 @@ func (h *Handler) GetManifest(w http.ResponseWriter, r *http.Request) {
 	tag := vars["tag"]
 
 	if repo == "" || tag == "" {
-		http.Error(w, "repo and tag parameters are required", http.StatusBadRequest)
+		writeBadRequest(w, "repo and tag parameters are required")
 		return
 	}
 
 	sess, ok := auth.GetSessionFromContext(ctx)
 	if !ok {
-		http.Error(w, "session not found", http.StatusUnauthorized)
+		writeUnauthorized(w)
 		return
 	}
 
 	client, err := h.createClient(ctx, sess)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to create registry client: %v", err)
-		http.Error(w, "failed to create registry client", http.StatusInternalServerError)
+		writeInternalError(w)
 		return
 	}
 
 	result, err := h.service.GetManifest(ctx, client, repo, tag)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to get manifest: %v", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		switch {
+		case errors.Is(err, registry.ErrArtifactNotFound):
+			writeArtifactNotFound(w, repo, tag)
+		case errors.Is(err, registry.ErrInvalidCredentials):
+			writeInvalidCredentials(w)
+		case errors.Is(err, registry.ErrRegistryUnavailable):
+			writeRegistryUnavailable(w)
+		default:
+			writeInternalError(w)
+		}
 		return
 	}
 
@@ -175,20 +204,20 @@ func (h *Handler) GetArtifact(w http.ResponseWriter, r *http.Request) {
 	platform := r.URL.Query().Get("platform")
 
 	if repo == "" || tag == "" {
-		http.Error(w, "repo and tag parameters are required", http.StatusBadRequest)
+		writeBadRequest(w, "repo and tag parameters are required")
 		return
 	}
 
 	sess, ok := auth.GetSessionFromContext(ctx)
 	if !ok {
-		http.Error(w, "session not found", http.StatusUnauthorized)
+		writeUnauthorized(w)
 		return
 	}
 
 	client, err := h.createClient(ctx, sess)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to create registry client: %v", err)
-		http.Error(w, "failed to create registry client", http.StatusInternalServerError)
+		writeInternalError(w)
 		return
 	}
 
@@ -197,7 +226,16 @@ func (h *Handler) GetArtifact(w http.ResponseWriter, r *http.Request) {
 	result, err := h.artifactService.GetArtifact(ctx, client, repo, tag, platform)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to get artifact: %v", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		switch {
+		case errors.Is(err, registry.ErrArtifactNotFound):
+			writeArtifactNotFound(w, repo, tag)
+		case errors.Is(err, registry.ErrInvalidCredentials):
+			writeInvalidCredentials(w)
+		case errors.Is(err, registry.ErrRegistryUnavailable):
+			writeRegistryUnavailable(w)
+		default:
+			writeInternalError(w)
+		}
 		return
 	}
 
@@ -212,20 +250,20 @@ func (h *Handler) GetFilesystem(w http.ResponseWriter, r *http.Request) {
 	tag := vars["tag"]
 
 	if repo == "" || tag == "" {
-		http.Error(w, "repo and tag parameters are required", http.StatusBadRequest)
+		writeBadRequest(w, "repo and tag parameters are required")
 		return
 	}
 
 	sess, ok := auth.GetSessionFromContext(ctx)
 	if !ok {
-		http.Error(w, "session not found", http.StatusUnauthorized)
+		writeUnauthorized(w)
 		return
 	}
 
 	client, err := h.createClient(ctx, sess)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to create registry client: %v", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		writeInternalError(w)
 		return
 	}
 
@@ -250,7 +288,18 @@ func (h *Handler) GetFilesystem(w http.ResponseWriter, r *http.Request) {
 	result, err := h.artifactService.GetFilesystem(ctx, client, repo, tag, layerIndex, filter, fileType, page, pageSize, mode, changeTypeFilter)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to get filesystem: %v", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		if errors.Is(err, service.ErrIndexingNotReady) {
+			writeIndexingNotReady(w)
+			return
+		}
+		switch {
+		case errors.Is(err, registry.ErrInvalidCredentials):
+			writeInvalidCredentials(w)
+		case errors.Is(err, registry.ErrRegistryUnavailable):
+			writeRegistryUnavailable(w)
+		default:
+			writeInternalError(w)
+		}
 		return
 	}
 
@@ -267,14 +316,18 @@ func (h *Handler) GetFileContent(w http.ResponseWriter, r *http.Request) {
 	layerIndex, _ := strconv.Atoi(r.URL.Query().Get("layer"))
 
 	if repo == "" || tag == "" || filePath == "" {
-		http.Error(w, "repo, tag and path parameters are required", http.StatusBadRequest)
+		writeBadRequest(w, "repo, tag and path parameters are required")
 		return
 	}
 
 	result, err := h.artifactService.GetFileContent(ctx, repo, tag, filePath, layerIndex)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to get file content: %v", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		if errors.Is(err, service.ErrIndexingNotReady) {
+			writeIndexingNotReady(w)
+			return
+		}
+		writeInternalError(w)
 		return
 	}
 
@@ -297,14 +350,18 @@ func (h *Handler) DownloadFile(w http.ResponseWriter, r *http.Request) {
 	layerIndex, _ := strconv.Atoi(r.URL.Query().Get("layer"))
 
 	if repo == "" || tag == "" || filePath == "" {
-		http.Error(w, "repo, tag and path parameters are required", http.StatusBadRequest)
+		writeBadRequest(w, "repo, tag and path parameters are required")
 		return
 	}
 
 	data, size, err := h.artifactService.DownloadFile(ctx, repo, tag, filePath, layerIndex)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to download file: %v", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		if errors.Is(err, service.ErrIndexingNotReady) {
+			writeIndexingNotReady(w)
+			return
+		}
+		writeInternalError(w)
 		return
 	}
 
@@ -319,27 +376,34 @@ func (h *Handler) GetLayersUsage(w http.ResponseWriter, r *http.Request) {
 	repo := vars["repo"]
 
 	if repo == "" {
-		http.Error(w, "repo parameter is required", http.StatusBadRequest)
+		writeBadRequest(w, "repo parameter is required")
 		return
 	}
 
 	sess, ok := auth.GetSessionFromContext(ctx)
 	if !ok {
-		http.Error(w, "session not found", http.StatusUnauthorized)
+		writeUnauthorized(w)
 		return
 	}
 
 	client, err := h.createClient(ctx, sess)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to create registry client: %v", err)
-		http.Error(w, "failed to create registry client", http.StatusInternalServerError)
+		writeInternalError(w)
 		return
 	}
 
 	result, err := h.artifactService.GetLayersUsage(ctx, client, repo)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to get layers usage: %v", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		switch {
+		case errors.Is(err, registry.ErrInvalidCredentials):
+			writeInvalidCredentials(w)
+		case errors.Is(err, registry.ErrRegistryUnavailable):
+			writeRegistryUnavailable(w)
+		default:
+			writeInternalError(w)
+		}
 		return
 	}
 
@@ -354,32 +418,116 @@ func (h *Handler) GetLayerStats(w http.ResponseWriter, r *http.Request) {
 	tag := vars["tag"]
 
 	if repo == "" || tag == "" {
-		http.Error(w, "repo and tag parameters are required", http.StatusBadRequest)
+		writeBadRequest(w, "repo and tag parameters are required")
 		return
 	}
 
 	sess, ok := auth.GetSessionFromContext(ctx)
 	if !ok {
-		http.Error(w, "session not found", http.StatusUnauthorized)
+		writeUnauthorized(w)
 		return
 	}
 
 	client, err := h.createClient(ctx, sess)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to create registry client: %v", err)
-		http.Error(w, "failed to create registry client", http.StatusInternalServerError)
+		writeInternalError(w)
 		return
 	}
 
 	result, err := h.artifactService.GetLayerStats(ctx, client, repo, tag)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to get layer stats: %v", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		if errors.Is(err, service.ErrIndexingNotReady) {
+			writeIndexingNotReady(w)
+			return
+		}
+		switch {
+		case errors.Is(err, registry.ErrInvalidCredentials):
+			writeInvalidCredentials(w)
+		case errors.Is(err, registry.ErrRegistryUnavailable):
+			writeRegistryUnavailable(w)
+		default:
+			writeInternalError(w)
+		}
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(result)
+}
+
+func (h *Handler) GetTags(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+	repo := vars["repo"]
+
+	if repo == "" {
+		writeBadRequest(w, "repo parameter is required")
+		return
+	}
+
+	sess, ok := auth.GetSessionFromContext(ctx)
+	if !ok {
+		writeUnauthorized(w)
+		return
+	}
+
+	client, err := h.createClient(ctx, sess)
+	if err != nil {
+		h.logger.WithContext(ctx).Errorf("Failed to create registry client: %v", err)
+		writeInternalError(w)
+		return
+	}
+
+	tagNames, err := client.GetTags(ctx, repo)
+	if err != nil {
+		h.logger.WithContext(ctx).Errorf("Failed to get tags for %s: %v", repo, err)
+		switch {
+		case errors.Is(err, registry.ErrInvalidCredentials):
+			writeInvalidCredentials(w)
+		case errors.Is(err, registry.ErrRegistryUnavailable):
+			writeRegistryUnavailable(w)
+		default:
+			writeInternalError(w)
+		}
+		return
+	}
+
+	result := tree.TagsListResult{
+		Repository: repo,
+		Tags:       make([]tree.TagsListItem, 0, len(tagNames)),
+	}
+
+	for _, tag := range tagNames {
+		manifestInfo, err := client.GetManifestDigest(ctx, repo, tag, "")
+		if err != nil {
+			h.logger.WithContext(ctx).Warnf("Failed to get manifest for %s:%s: %v", repo, tag, err)
+			continue
+		}
+		result.Tags = append(result.Tags, tree.TagsListItem{
+			Name:      tag,
+			Digest:    manifestInfo.Digest,
+			Size:      manifestInfo.Size,
+			SizeHuman: formatSizeBytes(manifestInfo.Size),
+		})
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(result)
+}
+
+func formatSizeBytes(size int64) string {
+	if size < 1024 {
+		return "< 1 KB"
+	}
+	if size < 1024*1024 {
+		return fmt.Sprintf("%.1f KB", float64(size)/1024)
+	}
+	if size < 1024*1024*1024 {
+		return fmt.Sprintf("%.1f MB", float64(size)/(1024*1024))
+	}
+	return fmt.Sprintf("%.1f GB", float64(size)/(1024*1024*1024))
 }
 
 func (h *Handler) RegisterRoutes(router *mux.Router) {
@@ -388,6 +536,7 @@ func (h *Handler) RegisterRoutes(router *mux.Router) {
 	router.HandleFunc("/layers/{repo:.*}/{digest:.*}", h.GetLayers).Methods(http.MethodGet)
 	router.HandleFunc("/manifest/{repo:.*}/{tag:.*}", h.GetManifest).Methods(http.MethodGet)
 	router.HandleFunc("/artifact/{repo:.*}/layers-usage", h.GetLayersUsage).Methods(http.MethodGet)
+	router.HandleFunc("/artifact/{repo:.*}/tags", h.GetTags).Methods(http.MethodGet)
 	router.HandleFunc("/artifact/{repo:.*}/{tag:.*}/fs", h.GetFilesystem).Methods(http.MethodGet)
 	router.HandleFunc("/artifact/{repo:.*}/{tag:.*}/file", h.GetFileContent).Methods(http.MethodGet)
 	router.HandleFunc("/artifact/{repo:.*}/{tag:.*}/download", h.DownloadFile).Methods(http.MethodGet)

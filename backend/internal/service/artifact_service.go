@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -22,6 +23,8 @@ import (
 	"oci-backend/internal/registry"
 	"oci-backend/internal/tree"
 )
+
+var ErrIndexingNotReady = errors.New("indexing not ready")
 
 type ArtifactService struct {
 	cache    *cache.Cache
@@ -123,6 +126,23 @@ func (s *ArtifactService) GetArtifact(ctx context.Context, client registry.Regis
 
 	totalSize := imageInfo.TotalSize
 
+	indexingKey := cache.EscapeRepo(repo) + ":" + tag
+	indexingStatus := "not_started"
+	var totalFileCount int
+	if _, loading := s.indexing.Load(indexingKey); loading {
+		indexingStatus = "indexing"
+	} else if cachedLayers, err := s.cache.GetImageLayers(ctx, repo, tag); err == nil && len(cachedLayers) > 0 {
+		indexingStatus = "ready"
+		for _, cl := range cachedLayers {
+			if cl.LayerDigest == "" {
+				continue
+			}
+			if count, err := s.cache.CountFilesByLayer(ctx, cl.LayerDigest); err == nil {
+				totalFileCount += count
+			}
+		}
+	}
+
 	return &tree.ArtifactResult{
 		Repository:       repo,
 		Tag:              tag,
@@ -138,8 +158,10 @@ func (s *ArtifactService) GetArtifact(ctx context.Context, client registry.Regis
 		Subject:          man.Subject,
 		Tags:             allTags,
 		LayerSizes:       layerSizes,
+		TotalFileCount:   totalFileCount,
 		OverwrittenBytes: overwrittenBytes,
 		Layers:           layers,
+		IndexingStatus:   indexingStatus,
 	}, nil
 }
 
@@ -152,7 +174,7 @@ func (s *ArtifactService) GetFilesystem(ctx context.Context, client registry.Reg
 	cachedLayers, err := s.cache.GetImageLayers(ctx, repo, tag)
 	if err != nil || len(cachedLayers) == 0 {
 		s.StartIndexing(ctx, client, repo, tag, "")
-		return nil, fmt.Errorf("image is being indexed, try again later")
+		return nil, fmt.Errorf("%w: image is being indexed, try again later", ErrIndexingNotReady)
 	}
 
 	if layerIndex > 0 && layerIndex <= len(imageInfo.Layers) && isEmptyLayer(imageInfo.Layers[layerIndex-1].Command) {
@@ -395,7 +417,7 @@ func (s *ArtifactService) GetLayerStats(ctx context.Context, client registry.Reg
 
 	if len(cachedLayers) == 0 {
 		s.StartIndexing(ctx, client, repo, tag, "")
-		return nil, fmt.Errorf("image is being indexed, try again later")
+		return nil, fmt.Errorf("%w: image is being indexed, try again later", ErrIndexingNotReady)
 	}
 
 	result := s.computeLayerStats(ctx, repo, tag, imageInfo, cachedLayers)

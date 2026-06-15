@@ -48,6 +48,17 @@ func (rt *RegistryTree) GetTree(ctx context.Context, client registry.RegistryCli
 	allNodes = append(allNodes, directories...)
 	allNodes = append(allNodes, repositoryNodes...)
 
+	if params.Search != "" {
+		searchLower := strings.ToLower(params.Search)
+		var filtered []tree.Node
+		for _, n := range allNodes {
+			if strings.Contains(strings.ToLower(n.Name), searchLower) {
+				filtered = append(filtered, n)
+			}
+		}
+		allNodes = filtered
+	}
+
 	sort.Slice(allNodes, func(i, j int) bool {
 		if allNodes[i].Type != allNodes[j].Type {
 			return allNodes[i].Type == tree.NodeTypeDirectory
@@ -196,10 +207,7 @@ func countReposInDir(repos []string, dirPath string) int64 {
 	count := 0
 	for _, repo := range repos {
 		if strings.HasPrefix(repo, prefix) {
-			relPath := strings.TrimPrefix(repo, prefix)
-			if !strings.Contains(relPath, "/") {
-				count++
-			}
+			count++
 		}
 	}
 	return int64(count)

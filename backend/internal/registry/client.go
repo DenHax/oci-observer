@@ -2,6 +2,7 @@ package registry
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -10,6 +11,12 @@ import (
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/sirupsen/logrus"
+)
+
+var (
+	ErrArtifactNotFound    = errors.New("artifact not found")
+	ErrRegistryUnavailable = errors.New("registry unavailable")
+	ErrInvalidCredentials  = errors.New("invalid credentials")
 )
 
 type LayerInfo struct {
@@ -100,6 +107,16 @@ func (c *registryClient) ListRepositories(ctx context.Context) ([]string, error)
 	repos, err := remote.Catalog(ctx, reg, remote.WithAuth(c.auth))
 	if err != nil {
 		c.logger.WithContext(ctx).Errorf("Failed to list repositories: %v", err)
+
+		if ctx.Err() == context.DeadlineExceeded {
+			return nil, ErrRegistryUnavailable
+		}
+
+		errStr := err.Error()
+		if strings.Contains(errStr, "UNAUTHORIZED") || strings.Contains(errStr, "401") {
+			return nil, ErrInvalidCredentials
+		}
+
 		return nil, fmt.Errorf("failed to list repositories: %w", err)
 	}
 

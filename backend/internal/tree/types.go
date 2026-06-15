@@ -32,6 +32,7 @@ type TagInfo struct {
 type TreeParams struct {
 	Page     int
 	PageSize int
+	Search   string
 }
 
 type TreeResult struct {
@@ -108,6 +109,7 @@ type ArtifactResult struct {
 	TotalFileCount   int                    `json:"total_file_count,omitempty"`
 	OverwrittenBytes int64                  `json:"overwritten_bytes,omitempty"`
 	Layers           []ConfigLayer          `json:"layers,omitempty"`
+	IndexingStatus   string                 `json:"indexing_status,omitempty"`
 }
 
 type ConfigLayer struct {
@@ -161,6 +163,18 @@ type LayerUsageItem struct {
 	Size    int64    `json:"size"`
 	Command string   `json:"command,omitempty"`
 	UsedBy  []string `json:"used_by"`
+}
+
+type TagsListItem struct {
+	Name      string `json:"name"`
+	Digest    string `json:"digest"`
+	Size      int64  `json:"size"`
+	SizeHuman string `json:"size_human"`
+}
+
+type TagsListResult struct {
+	Repository string        `json:"repository"`
+	Tags       []TagsListItem `json:"tags"`
 }
 
 type LayerStatsResult struct {

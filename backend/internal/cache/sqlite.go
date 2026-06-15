@@ -230,6 +230,15 @@ func (s *SQLite) InsertFileEntriesBatch(ctx context.Context, digest string, entr
 	return tx.Commit()
 }
 
+func (s *SQLite) CountFilesByLayer(ctx context.Context, digest string) (int, error) {
+	var count int
+	err := s.db.QueryRowContext(ctx, `
+		SELECT COUNT(*) FROM file_index
+		WHERE layer_digest = ? AND file_type != 'directory'
+	`, digest).Scan(&count)
+	return count, err
+}
+
 func (s *SQLite) GetFilesByLayer(ctx context.Context, digest string) ([]FileEntry, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT id, layer_digest, path, file_type, size, mode, linkname, uid, gid, created_at

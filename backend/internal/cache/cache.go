@@ -164,6 +164,10 @@ func (c *Cache) GetImageLayers(ctx context.Context, repo, tag string) ([]ImageLa
 	return c.sqlite.GetImageLayers(ctx, image)
 }
 
+func (c *Cache) CountFilesByLayer(ctx context.Context, digest string) (int, error) {
+	return c.sqlite.CountFilesByLayer(ctx, digest)
+}
+
 func (c *Cache) GetLayerBlobPath(digest string) string {
 	return BlobPath(c.config.BlobDir, digest)
 }
