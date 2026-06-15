@@ -2,6 +2,28 @@
   "nav": {
     "logout": "Выйти"
   },
+  "auth": {
+    "title": "OCI Registry Viewer",
+    "subtitle": "Войдите, чтобы получить доступ к реестру",
+    "registryLabel": "Адрес реестра",
+    "username": "Имя пользователя",
+    "password": "Пароль",
+    "signIn": "Войти",
+    "signingIn": "Вход..."
+  },
+  "errors": {
+    "default": "Произошла ошибка. Попробуйте снова.",
+    "invalidRegistry": "Неверный адрес реестра. Проверьте URL и попробуйте снова.",
+    "invalidCredentials": "Неверные данные для входа.",
+    "artifactNotFound": "Артефакт не найден.",
+    "indexingNotReady": "Данные ещё обрабатываются. Попробуйте позже.",
+    "registryUnreachable": "Реестр недоступен. Проверьте подключение.",
+    "loginFailed": "Ошибка входа. Проверьте данные.",
+    "noMatchingFiles": "Файлы не найдены.",
+    "emptyRegistry": "Реестр пуст.",
+    "fsNotReady": "Слепок файловой системы ещё не готов.",
+    "analyticsNotReady": "Данные аналитики ещё не готовы."
+  },
   "tree": {
     "title": "Дерево реестра",
     "name": "Название",
@@ -16,7 +38,7 @@
     "configuration": "Конфигурация",
     "analytics": "Аналитика",
     "annotations": "Аннотации",
-    "subject": "Subject",
+    "subject": "Субъект",
     "digest": "Digest",
     "noLayers": "Нет слоёв",
     "noFiles": "Нет файлов",
@@ -57,7 +79,15 @@
     "modifiedFiles": "Изменено",
     "removedFiles": "Удалено",
     "filesUnit": "файлов",
-    "total": "Всего"
+    "total": "Всего",
+    "layerLabel": "Слой {{index}}",
+    "tags": "Теги",
+    "tagName": "Тег",
+    "filterAdded": "Добавленные",
+    "filterModified": "Изменённые",
+    "filterRemoved": "Удалённые",
+    "filterByChangeType": "Тип изменения",
+    "noMatchingFiles": "Файлы не найдены"
   },
   "common": {
     "loading": "Загрузка...",

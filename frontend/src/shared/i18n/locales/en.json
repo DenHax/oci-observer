@@ -2,6 +2,28 @@
   "nav": {
     "logout": "Logout"
   },
+  "auth": {
+    "title": "OCI Registry Viewer",
+    "subtitle": "Sign in to access your registry",
+    "registryLabel": "Registry URL",
+    "username": "Username",
+    "password": "Password",
+    "signIn": "Sign in",
+    "signingIn": "Signing in..."
+  },
+  "errors": {
+    "default": "An error occurred. Please try again.",
+    "invalidRegistry": "Invalid registry URL. Check the address and try again.",
+    "invalidCredentials": "Invalid username or password.",
+    "artifactNotFound": "Artifact not found.",
+    "indexingNotReady": "Data is still being processed. Try again later.",
+    "registryUnreachable": "Registry is unreachable. Check your connection.",
+    "loginFailed": "Login failed. Check your credentials.",
+    "noMatchingFiles": "No matching files found.",
+    "emptyRegistry": "Registry is empty.",
+    "fsNotReady": "Filesystem snapshot is still being prepared.",
+    "analyticsNotReady": "Analytics data is still being prepared."
+  },
   "tree": {
     "title": "Registry Tree",
     "name": "Name",
@@ -57,7 +79,15 @@
     "modifiedFiles": "Modified",
     "removedFiles": "Removed",
     "filesUnit": "files",
-    "total": "Total"
+    "total": "Total",
+    "layerLabel": "Layer {{index}}",
+    "tags": "Tags",
+    "tagName": "Tag",
+    "filterAdded": "Added",
+    "filterModified": "Modified",
+    "filterRemoved": "Removed",
+    "filterByChangeType": "Change type",
+    "noMatchingFiles": "No matching files"
   },
   "common": {
     "loading": "Loading...",

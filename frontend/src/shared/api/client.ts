@@ -10,8 +10,22 @@ import type {
   FilesystemLayerResponse,
   LayerStatsResponse,
   LayersUsageResponse,
+  TagsResponse,
+  ApiErrorResponse,
 } from "./types";
 import { authStorage } from "../lib/authStorage";
+
+export class ApiError extends Error {
+  code: string | null;
+  status: number;
+
+  constructor(code: string | null, status: number, message: string) {
+    super(message);
+    this.name = "ApiError";
+    this.code = code;
+    this.status = status;
+  }
+}
 
 const inflightMap = new Map<string, Promise<unknown>>();
 const MAX_RETRIES = 3;
@@ -77,10 +91,14 @@ async function request<T>(
       const response = await fetchWithRetry(url, { ...options, headers });
 
       if (!response.ok) {
-        const error = await response
+        const errorBody: ApiErrorResponse = await response
           .json()
           .catch(() => ({ message: "Request failed" }));
-        throw new Error(error.message || `HTTP ${response.status}`);
+        throw new ApiError(
+          errorBody.code ?? null,
+          response.status,
+          errorBody.message || `HTTP ${response.status}`,
+        );
       }
 
       if (response.status === 204) {
@@ -180,6 +198,11 @@ export const api = {
     getLayersUsage: (repo: string) =>
       request<LayersUsageResponse>(
         `/v1/artifact/${encodeURIComponent(repo)}/layers-usage`,
+      ),
+
+    getTags: (repo: string) =>
+      request<TagsResponse>(
+        `/v1/artifact/${encodeURIComponent(repo)}/tags`,
       ),
   },
 };

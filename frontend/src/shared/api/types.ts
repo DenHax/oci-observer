@@ -195,3 +195,20 @@ export interface LayersUsageResponse {
     used_by: string[];
   }[];
 }
+
+export interface TagInfo {
+  name: string;
+  digest: string;
+  size: number;
+  size_human: string;
+}
+
+export interface TagsResponse {
+  repository: string;
+  tags: TagInfo[];
+}
+
+export interface ApiErrorResponse {
+  code?: string;
+  message?: string;
+}
