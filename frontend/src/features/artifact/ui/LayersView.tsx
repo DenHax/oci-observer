@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ArtifactResponse, LayerStatsResponse } from "../../../shared/api/types";
 import { formatBytes } from "../../../shared/lib/format";
@@ -25,6 +26,16 @@ export function LayersView({
   const fsStats = statsForLayer?.fs_stats;
   const topFiles = statsForLayer?.top_files;
 
+  const totalFileCount = artifact.total_file_count ?? layerStats?.layers.reduce(
+    (sum, l) => sum + (l.file_stats?.total_files ?? 0), 0
+  ) ?? 0;
+
+  const [topFilesSort, setTopFilesSort] = useState<"asc" | "desc">("desc");
+
+  const sortedTopFiles = !topFiles ? [] : [...topFiles].sort((a, b) => {
+    return topFilesSort === "desc" ? b.size - a.size : a.size - b.size;
+  });
+
   return (
     <div className="layers-view">
       <div className="layers-left">
@@ -41,7 +52,7 @@ export function LayersView({
                 className={`layer-item ${selectedLayer === layer.index ? "selected" : ""}`}
                 onClick={() => onLayerSelect(layer.index)}
               >
-                <div className="layer-index">Layer {layer.index}</div>
+                <div className="layer-index">{t("artifact.layerLabel", { index: layer.index })}</div>
                 <div className="layer-command" title={layer.command}>
                   {layer.command.length > 50 ? layer.command.substring(0, 50) + "..." : layer.command}
                 </div>
@@ -79,7 +90,7 @@ export function LayersView({
           </div>
           <div className="summary-item">
             <span className="summary-label">{t("artifact.fileCount")}</span>
-            <span className="summary-value">{artifact.total_file_count ?? "-"}</span>
+            <span className="summary-value">{totalFileCount > 0 ? totalFileCount : "-"}</span>
           </div>
           <div className="summary-item">
             <span className="summary-label">{t("artifact.totalSize")}</span>
@@ -91,7 +102,7 @@ export function LayersView({
       <div className="layers-right">
         {selectedLayerData ? (
           <div className="layer-details">
-            <h3>Layer {selectedLayerData.index}</h3>
+            <h3>{t("artifact.layerLabel", { index: selectedLayerData.index })}</h3>
             <div className="detail-row">
               <span className="detail-label">{t("artifact.size")}</span>
               <span className="detail-value">{selectedLayerData.size_human}</span>
@@ -101,7 +112,7 @@ export function LayersView({
               <span className="detail-value command-full">{selectedLayerData.command}</span>
             </div>
             <div className="detail-row">
-              <span className="detail-label">Digest</span>
+              <span className="detail-label">{t("artifact.digest")}</span>
               <span className="detail-value digest">{selectedLayerData.digest}</span>
             </div>
 
@@ -228,15 +239,29 @@ export function LayersView({
                 {topFiles && topFiles.length > 0 && (
                   <div className="file-stats-section">
                     <h4 className="file-stats-title">{t("artifact.topFiles")}</h4>
-                    <ol className="top-files-list">
-                      {topFiles.map((entry, i) => (
-                        <li key={i} className="top-file-item">
-                          <span className="top-file-rank">#{entry.rank ?? i + 1}</span>
-                          <span className="top-file-path">{entry.path}</span>
-                          <span className="top-file-size">{entry.size_human}</span>
-                        </li>
-                      ))}
-                    </ol>
+                    <table className="top-files-table">
+                      <thead>
+                        <tr>
+                          <th>#</th>
+                          <th>{t("artifact.name")}</th>
+                          <th
+                            className="sortable-th"
+                            onClick={() => setTopFilesSort(topFilesSort === "desc" ? "asc" : "desc")}
+                          >
+                            {t("artifact.size")} {topFilesSort === "desc" ? "▼" : "▲"}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {sortedTopFiles.map((entry, i) => (
+                          <tr key={i}>
+                            <td className="top-file-rank">#{entry.rank ?? i + 1}</td>
+                            <td className="top-file-path">{entry.path}</td>
+                            <td className="top-file-size">{entry.size_human}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 )}
 

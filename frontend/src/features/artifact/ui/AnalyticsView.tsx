@@ -4,6 +4,8 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import type { LayerStatsResponse, LayersUsageResponse } from "../../../shared/api/types";
 import { formatBytes } from "../../../shared/lib/format";
 import { AccordionSection } from "./AccordionSection";
+import { ApiError } from "../../../shared/api/client";
+import { getErrorMessage } from "../../../shared/lib/errors";
 
 const PIE_COLORS = [
   "#1e40af", "#2563eb", "#3b82f6", "#60a5fa", "#93c5fd",
@@ -36,6 +38,8 @@ export function AnalyticsView({
   const [sortColumn, setSortColumn] = useState<string>("size");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const [legendOpen, setLegendOpen] = useState(false);
+  const [legendSortColumn, setLegendSortColumn] = useState<string>("index");
+  const [legendSortDir, setLegendSortDir] = useState<"asc" | "desc">("asc");
 
   const handleSort = (column: string) => {
     if (sortColumn === column) {
@@ -47,6 +51,15 @@ export function AnalyticsView({
       } else {
         setSortDirection("asc");
       }
+    }
+  };
+
+  const handleLegendSort = (column: string) => {
+    if (legendSortColumn === column) {
+      setLegendSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setLegendSortColumn(column);
+      setLegendSortDir(column === "size" || column === "percent" ? "desc" : "asc");
     }
   };
 
@@ -63,6 +76,41 @@ export function AnalyticsView({
     });
     return sorted;
   }, [layersUsage, sortColumn, sortDirection]);
+
+  const sortedLegendLayers = useMemo(() => {
+    if (!layerStats) return [];
+    const sorted = [...layerStats.layers];
+    sorted.sort((a, b) => {
+      const mul = legendSortDir === "asc" ? 1 : -1;
+      if (legendSortColumn === "index") return (a.index - b.index) * mul;
+      if (legendSortColumn === "size") return (a.size - b.size) * mul;
+      if (legendSortColumn === "percent") return (a.percent - b.percent) * mul;
+      return 0;
+    });
+    return sorted;
+  }, [layerStats, legendSortColumn, legendSortDir]);
+
+  const renderLayerStatsError = () => {
+    if (!layerStatsError) return null;
+    if (layerStatsError.includes("indexing_not_ready")) {
+      return (
+        <div className="analytics-not-ready">
+          <span>{t("errors.indexingNotReady")}</span>
+          <button className="retry-btn" onClick={onRetryLayerStats}>
+            {t("common.retry")}
+          </button>
+        </div>
+      );
+    }
+    return (
+      <div className="analytics-error">
+        <span>{getErrorMessage(t, new ApiError(null, 0, layerStatsError))}</span>
+        <button className="retry-btn" onClick={onRetryLayerStats}>
+          {t("common.retry")}
+        </button>
+      </div>
+    );
+  };
 
   return (
     <div className="analytics-view">
@@ -90,47 +138,73 @@ export function AnalyticsView({
                   formatter={(value, _name, props) => {
                     const numValue = typeof value === "number" ? value : 0;
                     const layer = props?.payload;
-                    if (!layer) return [`${numValue.toFixed(1)}%`, "Size"];
+                    if (!layer) return [`${numValue.toFixed(1)}%`, t("artifact.size")];
                     return [
                       `${numValue.toFixed(1)}% (${formatBytes(layer.size)})`,
-                      `Layer ${layer.index}: ${layer.command}`,
+                      `${t("artifact.layerLabel", { index: layer.index })}: ${layer.command}`,
                     ];
                   }}
                 />
               </PieChart>
             </ResponsiveContainer>
             <AccordionSection
-              title={legendOpen ? "Hide layers" : `Show layers (${layerStats.layers.length})`}
+              title={legendOpen
+                ? t("common.noData")
+                : `${t("artifact.layers")} (${layerStats.layers.length})`}
               isOpen={legendOpen}
               onToggle={() => setLegendOpen((v) => !v)}
             >
-              <div className="pie-legend">
-                {layerStats.layers.map((layer) => (
-                  <div key={layer.index} className="legend-item">
-                    <span
-                      className="legend-color"
-                      style={{ backgroundColor: PIE_COLORS[layer.index % PIE_COLORS.length] }}
-                    />
-                    <span>Layer {layer.index}: {formatBytes(layer.size)} ({layer.percent.toFixed(1)}%)</span>
-                    <span className="legend-command" title={layer.command}>
-                      {layer.command.length > 60 ? layer.command.substring(0, 60) + "..." : layer.command}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <table className="pie-legend-table">
+                <thead>
+                  <tr>
+                    <th
+                      className={`sortable-th ${legendSortColumn === "index" ? "active" : ""}`}
+                      onClick={() => handleLegendSort("index")}
+                    >
+                      # {legendSortColumn === "index" && <span className="sort-arrow">{legendSortDir === "asc" ? "▲" : "▼"}</span>}
+                    </th>
+                    <th
+                      className={`sortable-th ${legendSortColumn === "size" ? "active" : ""}`}
+                      onClick={() => handleLegendSort("size")}
+                    >
+                      {t("artifact.size")} {legendSortColumn === "size" && <span className="sort-arrow">{legendSortDir === "asc" ? "▲" : "▼"}</span>}
+                    </th>
+                    <th
+                      className={`sortable-th ${legendSortColumn === "percent" ? "active" : ""}`}
+                      onClick={() => handleLegendSort("percent")}
+                    >
+                      % {legendSortColumn === "percent" && <span className="sort-arrow">{legendSortDir === "asc" ? "▲" : "▼"}</span>}
+                    </th>
+                    <th>{t("artifact.command")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedLegendLayers.map((layer) => (
+                    <tr key={layer.index}>
+                      <td>
+                        <span
+                          className="legend-color"
+                          style={{ backgroundColor: PIE_COLORS[layer.index % PIE_COLORS.length] }}
+                        />
+                        <span>{t("artifact.layerLabel", { index: layer.index })}</span>
+                      </td>
+                      <td>{formatBytes(layer.size)}</td>
+                      <td>{layer.percent.toFixed(1)}%</td>
+                      <td className="legend-command" title={layer.command}>
+                        {layer.command.length > 60 ? layer.command.substring(0, 60) + "..." : layer.command}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </AccordionSection>
           </div>
         ) : layerStatsError ? (
-          <div className="analytics-error">
-            <span>{t("common.error")}: {layerStatsError}</span>
-            <button className="retry-btn" onClick={onRetryLayerStats}>
-              {t("common.retry")}
-            </button>
-          </div>
+          renderLayerStatsError()
         ) : layerStatsLoading ? (
           <div className="analytics-loading">{t("common.loading")}</div>
         ) : (
-          <div className="analytics-loading">{t("common.noData")}</div>
+          <div className="analytics-loading">{t("errors.analyticsNotReady")}</div>
         )}
       </div>
 
@@ -145,15 +219,15 @@ export function AnalyticsView({
                     className={`sortable-th ${sortColumn === "index" ? "active" : ""}`}
                     onClick={() => handleSort("index")}
                   >
-                    Layer {sortColumn === "index" && <span className="sort-arrow">{sortDirection === "asc" ? " ▲" : " ▼"}</span>}
+                    {t("artifact.layers")} {sortColumn === "index" && <span className="sort-arrow">{sortDirection === "asc" ? "▲" : "▼"}</span>}
                   </th>
                   <th
                     className={`sortable-th ${sortColumn === "size" ? "active" : ""}`}
                     onClick={() => handleSort("size")}
                   >
-                    Size {sortColumn === "size" && <span className="sort-arrow">{sortDirection === "asc" ? " ▲" : " ▼"}</span>}
+                    {t("artifact.size")} {sortColumn === "size" && <span className="sort-arrow">{sortDirection === "asc" ? "▲" : "▼"}</span>}
                   </th>
-                  <th>Command</th>
+                  <th>{t("artifact.command")}</th>
                   {layersUsage.tags.map((tag) => (
                     <th
                       key={tag}
@@ -161,7 +235,7 @@ export function AnalyticsView({
                       onClick={() => handleSort(tag)}
                     >
                       {tag}
-                      {sortColumn === tag && <span className="sort-arrow">{sortDirection === "asc" ? " ▲" : " ▼"}</span>}
+                      {sortColumn === tag && <span className="sort-arrow">{sortDirection === "asc" ? "▲" : "▼"}</span>}
                     </th>
                   ))}
                 </tr>
@@ -169,7 +243,7 @@ export function AnalyticsView({
               <tbody>
                 {sortedLayers.map((layer) => (
                   <tr key={layer.index}>
-                    <td className="layer-cell">Layer {layer.index}</td>
+                    <td className="layer-cell">{t("artifact.layerLabel", { index: layer.index })}</td>
                     <td className="size-cell">{formatBytes(layer.size)}</td>
                     <td className="command-cell" title={layer.command}>
                       {layer.command.length > 40 ? layer.command.substring(0, 40) + "..." : layer.command}
@@ -190,7 +264,7 @@ export function AnalyticsView({
           </div>
         ) : layersUsageError ? (
           <div className="analytics-error">
-            <span>{t("common.error")}: {layersUsageError}</span>
+            <span>{getErrorMessage(t, new ApiError(null, 0, layersUsageError))}</span>
             <button className="retry-btn" onClick={onRetryLayersUsage}>
               {t("common.retry")}
             </button>

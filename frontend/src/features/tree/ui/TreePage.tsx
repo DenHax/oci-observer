@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback, type ReactElement } from 'react';
+import { useState, useEffect, useCallback, useRef, type ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../../shared/api/client';
+import { getErrorMessage } from '../../../shared/lib/errors';
 import type { TreeNode, TreeResponse } from '../../../shared/api/types';
 import './TreePage.css';
 
@@ -20,29 +21,43 @@ export function TreePage() {
   const [error, setError] = useState<string | null>(null);
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 300);
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, [searchQuery]);
 
   const loadRoot = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data: TreeResponse = await api.tree.getRoot();
+      const data: TreeResponse = await api.tree.getRoot(1, 20, debouncedSearch || undefined);
       setTreeData(data.nodes);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load tree');
+      setError(getErrorMessage(t, err));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [debouncedSearch, t]);
 
   const loadChildren = useCallback(async (path: string) => {
     try {
-      const data: TreeResponse = await api.tree.getChildren(path);
+      const data: TreeResponse = await api.tree.getChildren(path, 1, 20, debouncedSearch || undefined);
       return data.nodes;
     } catch (err) {
       console.error('Failed to load children:', err);
       return [];
     }
-  }, []);
+  }, [debouncedSearch]);
 
   useEffect(() => {
     loadRoot();
@@ -199,6 +214,16 @@ export function TreePage() {
       <div className="tree-header">
         <h1>{t('tree.title')}</h1>
       </div>
+
+      <div className="tree-search">
+        <input
+          type="text"
+          className="tree-search-input"
+          placeholder={t('artifact.filterByName')}
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+        />
+      </div>
       
       <div className="tree-table">
         <div className="tree-row header">
@@ -239,6 +264,7 @@ function ChildrenLoader({
   setExpandedPaths: (paths: ExpandedPaths) => void;
   renderTags: (tags?: { name: string }[], repoPath?: string) => ReactElement;
 }) {
+  const { t } = useTranslation();
   const [children, setChildren] = useState<TreeNode[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -272,7 +298,7 @@ function ChildrenLoader({
   if (loading) {
     return (
       <div className="children-loader" style={{ paddingLeft: '40px' }}>
-        Loading...
+        {t('common.loading')}
       </div>
     );
   }

@@ -17,16 +17,19 @@ interface FilesystemViewProps {
   expandedPaths: ExpandedPaths;
   filterName: string;
   filterType: "all" | "file" | "directory";
+  filterChangeType: string;
   onLayerSelect: (index: number) => void;
   onToggleExpand: (path: string) => void;
   onFilterNameChange: (value: string) => void;
   onFilterTypeChange: (value: "all" | "file" | "directory") => void;
+  onFilterChangeTypeChange: (value: string) => void;
 }
 
 function filterTreeNodes(
   nodes: FilesystemLayerResponse["nodes"],
   filterName: string,
-  filterType: "all" | "file" | "directory"
+  filterType: "all" | "file" | "directory",
+  filterChangeType: string,
 ): FilesystemLayerResponse["nodes"] {
   if (!nodes) return [];
 
@@ -34,13 +37,14 @@ function filterTreeNodes(
     .filter((node) => {
       const nameMatch = !filterName || node.name.toLowerCase().includes(filterName.toLowerCase());
       const typeMatch = filterType === "all" || node.type === filterType;
-      const hasMatchingChildren = node.children && filterTreeNodes(node.children, filterName, filterType).length > 0;
+      const changeTypeMatch = filterChangeType === "all" || node.change_type === filterChangeType;
+      const hasMatchingChildren = node.children && filterTreeNodes(node.children, filterName, filterType, filterChangeType).length > 0;
 
-      return (nameMatch && typeMatch) || hasMatchingChildren;
+      return (nameMatch && typeMatch && changeTypeMatch) || hasMatchingChildren;
     })
     .map((node) => ({
       ...node,
-      children: node.children ? filterTreeNodes(node.children, filterName, filterType) : undefined,
+      children: node.children ? filterTreeNodes(node.children, filterName, filterType, filterChangeType) : undefined,
     }));
 }
 
@@ -55,14 +59,16 @@ export function FilesystemView({
   expandedPaths,
   filterName,
   filterType,
+  filterChangeType,
   onLayerSelect,
   onToggleExpand,
   onFilterNameChange,
   onFilterTypeChange,
+  onFilterChangeTypeChange,
 }: FilesystemViewProps) {
   const { t } = useTranslation();
 
-  const filteredNodes = filterTreeNodes(fsData?.nodes || [], filterName, filterType);
+  const filteredNodes = filterTreeNodes(fsData?.nodes || [], filterName, filterType, filterChangeType);
 
   const statsForLayer = layerStats?.layers.find(l => l.index === selectedLayer);
 
@@ -79,7 +85,7 @@ export function FilesystemView({
               className={`fs-layer-item ${selectedLayer === layer.index ? "selected" : ""}`}
               onClick={() => onLayerSelect(layer.index)}
             >
-              <div className="fs-layer-index">Layer {layer.index}</div>
+              <div className="fs-layer-index">{t("artifact.layerLabel", { index: layer.index })}</div>
               <div className="fs-layer-command" title={layer.command}>
                 {layer.command.length > 35 ? layer.command.substring(0, 35) + "..." : layer.command}
               </div>
@@ -121,6 +127,16 @@ export function FilesystemView({
               <option value="file">{t("artifact.filterFiles")}</option>
               <option value="directory">{t("artifact.filterDirectories")}</option>
             </select>
+            <select
+              value={filterChangeType}
+              onChange={(e) => onFilterChangeTypeChange(e.target.value)}
+              className="filter-select"
+            >
+              <option value="all">{t("artifact.filterAll")}</option>
+              <option value="added">{t("artifact.filterAdded")}</option>
+              <option value="modified">{t("artifact.filterModified")}</option>
+              <option value="removed">{t("artifact.filterRemoved")}</option>
+            </select>
           </div>
         </div>
 
@@ -149,30 +165,40 @@ export function FilesystemView({
 
         <div className="fs-table-container">
           {fsData ? (
-            <table className="fs-table">
-              <thead>
-                <tr>
-                  <th className="col-icon"></th>
-                  <th className="col-name">{t("artifact.name")}</th>
-                  <th className="col-mode">{t("artifact.mode")}</th>
-                  <th className="col-uidgid">UID:GID</th>
-                  <th className="col-size">{t("artifact.size")}</th>
-                  <th className="col-change">{t("artifact.change")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <FsTableRows
-                  nodes={filteredNodes}
-                  depth={0}
-                  fsMode={fsMode}
-                  expandedPaths={expandedPaths}
-                  onToggleExpand={onToggleExpand}
-                />
-              </tbody>
-            </table>
+            filteredNodes.length > 0 ? (
+              <table className="fs-table">
+                <thead>
+                  <tr>
+                    <th className="col-icon"></th>
+                    <th className="col-name">{t("artifact.name")}</th>
+                    <th className="col-mode">{t("artifact.mode")}</th>
+                    <th className="col-uidgid">UID:GID</th>
+                    <th className="col-size">{t("artifact.size")}</th>
+                    <th className="col-change">{t("artifact.change")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <FsTableRows
+                    nodes={filteredNodes}
+                    depth={0}
+                    fsMode={fsMode}
+                    expandedPaths={expandedPaths}
+                    onToggleExpand={onToggleExpand}
+                  />
+                </tbody>
+              </table>
+            ) : (
+              <div className="fs-no-results">
+                {filterName || filterChangeType !== "all"
+                  ? t("artifact.noMatchingFiles")
+                  : t("artifact.noFiles")}
+              </div>
+            )
           ) : fsLoading ? (
             <div className="fs-loading">{t("common.loading")}</div>
-          ) : null}
+          ) : (
+            <div className="fs-not-ready">{t("errors.fsNotReady")}</div>
+          )}
         </div>
       </div>
     </div>

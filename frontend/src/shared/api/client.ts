@@ -132,13 +132,23 @@ export const api = {
   },
 
   tree: {
-    getRoot: (page = 1, pageSize = 20) =>
-      request<TreeResponse>(`/v1/tree?page=${page}&page_size=${pageSize}`),
+    getRoot: (page = 1, pageSize = 20, search?: string) => {
+      const params = new URLSearchParams();
+      params.set("page", String(page));
+      params.set("page_size", String(pageSize));
+      if (search) params.set("search", search);
+      return request<TreeResponse>(`/v1/tree?${params}`);
+    },
 
-    getChildren: (path: string, page = 1, pageSize = 20) =>
-      request<TreeResponse>(
-        `/v1/tree/${encodeURIComponent(path)}?page=${page}&page_size=${pageSize}`,
-      ),
+    getChildren: (path: string, page = 1, pageSize = 20, search?: string) => {
+      const params = new URLSearchParams();
+      params.set("page", String(page));
+      params.set("page_size", String(pageSize));
+      if (search) params.set("search", search);
+      return request<TreeResponse>(
+        `/v1/tree/${encodeURIComponent(path)}?${params}`,
+      );
+    },
   },
 
   layers: {
@@ -175,12 +185,14 @@ export const api = {
       page = 1,
       pageSize = 50,
       signal?: AbortSignal,
+      changeType?: string,
     ) => {
       const params = new URLSearchParams();
       if (layer) params.set("layer", String(layer));
       if (filter) params.set("filter", filter);
       if (type) params.set("type", type);
       if (mode) params.set("mode", mode);
+      if (changeType) params.set("change_type", changeType);
       params.set("page", String(page));
       params.set("page_size", String(pageSize));
       return request<FilesystemLayerResponse>(
