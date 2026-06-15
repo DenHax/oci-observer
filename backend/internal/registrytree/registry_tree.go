@@ -136,7 +136,8 @@ func extractDirectories(repos []string, treePath string, client registry.Registr
 func calculateDirSize(repos []string, dirPath string, client registry.RegistryClient, ctx context.Context) int64 {
 	prefix := dirPath + "/"
 	var totalSize int64
-	seen := make(map[string]bool)
+	layerSeen := make(map[string]bool)
+	subDirs := make(map[string]bool)
 
 	for _, repo := range repos {
 		if !strings.HasPrefix(repo, prefix) {
@@ -145,7 +146,13 @@ func calculateDirSize(repos []string, dirPath string, client registry.RegistryCl
 
 		relPath := strings.TrimPrefix(repo, dirPath)
 		relPath = strings.TrimPrefix(relPath, "/")
-		if strings.Contains(relPath, "/") {
+
+		slashIdx := strings.Index(relPath, "/")
+		if slashIdx >= 0 {
+			subDir := relPath[:slashIdx]
+			if !subDirs[subDir] {
+				subDirs[subDir] = true
+			}
 			continue
 		}
 
@@ -159,11 +166,26 @@ func calculateDirSize(repos []string, dirPath string, client registry.RegistryCl
 			if err != nil {
 				continue
 			}
-			if !seen[manifestInfo.Digest] {
-				seen[manifestInfo.Digest] = true
-				totalSize += manifestInfo.Size
+
+			imageInfo, _, err := client.GetLayersByManifestDigest(ctx, repo, tag, "", false)
+			if err != nil {
+				if !layerSeen[manifestInfo.Digest] {
+					layerSeen[manifestInfo.Digest] = true
+					totalSize += manifestInfo.Size
+				}
+				continue
+			}
+			for _, layer := range imageInfo.Layers {
+				if layer.Digest != "" && !layerSeen[layer.Digest] {
+					layerSeen[layer.Digest] = true
+					totalSize += layer.Size
+				}
 			}
 		}
+	}
+
+	for sub := range subDirs {
+		totalSize += calculateDirSize(repos, prefix+sub, client, ctx)
 	}
 
 	return totalSize
@@ -211,6 +233,7 @@ func extractRepositories(repos []string, treePath string, client registry.Regist
 
 		tagInfos := make([]tree.TagInfo, 0, len(tags))
 		var totalSize int64
+		layerSeen := make(map[string]bool)
 		for _, tag := range tags {
 			manifestInfo, err := client.GetManifestDigest(ctx, repo, tag, "")
 			if err != nil {
@@ -220,7 +243,18 @@ func extractRepositories(repos []string, treePath string, client registry.Regist
 				Name:   tag,
 				Digest: manifestInfo.Digest,
 			})
-			totalSize += manifestInfo.Size
+
+			imageInfo, _, err := client.GetLayersByManifestDigest(ctx, repo, tag, "", false)
+			if err != nil {
+				totalSize += manifestInfo.Size
+				continue
+			}
+			for _, layer := range imageInfo.Layers {
+				if layer.Digest != "" && !layerSeen[layer.Digest] {
+					layerSeen[layer.Digest] = true
+					totalSize += layer.Size
+				}
+			}
 		}
 
 		if len(tagInfos) == 0 {

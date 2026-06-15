@@ -44,7 +44,15 @@ func (m *mockRegistryClient) GetManifestDigest(ctx context.Context, repo, tag, p
 }
 
 func (m *mockRegistryClient) GetLayersByManifestDigest(ctx context.Context, repo, tag, platform string, includeEmptyLayers bool) (*registry.ImageInfo, *registry.ManifestInfo, error) {
-	return nil, nil, nil
+	return &registry.ImageInfo{
+		Layers: []registry.LayerInfo{
+			{Digest: "sha256:" + tag + "_layer1", Size: 512 * 1024},
+			{Digest: "sha256:" + tag + "_layer2", Size: 512 * 1024},
+		},
+	}, &registry.ManifestInfo{
+		Digest: "sha256:" + tag,
+		Size:   1024 * 1024,
+	}, nil
 }
 
 func (m *mockRegistryClient) GetLayersByDigest(ctx context.Context, registry, repo, digest string, includeEmptyLayers bool) (*registry.ImageInfo, *registry.ManifestInfo, error) {

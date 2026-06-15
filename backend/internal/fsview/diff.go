@@ -28,7 +28,7 @@ func ComputeDiff(previousFiles, currentFiles []FileInfo) *DiffResult {
 	for path, currFile := range currMap {
 		normalizedPath := normalizePath(path)
 		if prevFile, exists := prevMap[normalizedPath]; exists {
-			if prevFile.Size != currFile.Size || prevFile.Mode != currFile.Mode {
+			if prevFile.Size != currFile.Size || prevFile.Mode != currFile.Mode || prevFile.Linkname != currFile.Linkname {
 				result.Modified[normalizedPath] = currFile
 			}
 		} else {
@@ -103,6 +103,7 @@ func filterNode(node *TreeNode, filter string, fileType string) *TreeNode {
 			Gid:        node.Gid,
 			Level:      node.Level,
 			ChangeType: node.ChangeType,
+			Linkname:   node.Linkname,
 			Children:   filteredChildren,
 		}
 		return result
@@ -119,6 +120,7 @@ func filterNode(node *TreeNode, filter string, fileType string) *TreeNode {
 			Gid:        node.Gid,
 			Level:      node.Level,
 			ChangeType: node.ChangeType,
+			Linkname:   node.Linkname,
 			Children:   filteredChildren,
 		}
 	}
@@ -202,6 +204,7 @@ func filterByChangeType(node *TreeNode, changeTypes string) *TreeNode {
 			Gid:        node.Gid,
 			Level:      node.Level,
 			ChangeType: node.ChangeType,
+			Linkname:   node.Linkname,
 			Children:   filteredChildren,
 		}
 		return result

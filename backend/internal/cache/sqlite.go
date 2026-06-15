@@ -56,6 +56,9 @@ func (s *SQLite) initSchema() error {
 		file_type TEXT,
 		size INTEGER,
 		mode INTEGER,
+		linkname TEXT DEFAULT '',
+		uid INTEGER DEFAULT 0,
+		gid INTEGER DEFAULT 0,
 		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	);
 	CREATE INDEX IF NOT EXISTS idx_file_index_layer ON file_index(layer_digest);
@@ -178,14 +181,17 @@ type FileEntry struct {
 	FileType    string
 	Size        int64
 	Mode        int64
+	Linkname    string
+	Uid         int
+	Gid         int
 	CreatedAt   time.Time
 }
 
-func (s *SQLite) InsertFileEntry(ctx context.Context, digest, path, fileType string, size, mode int64) error {
+func (s *SQLite) InsertFileEntry(ctx context.Context, digest, path, fileType string, size, mode int64, linkname string, uid, gid int) error {
 	_, err := s.db.ExecContext(ctx, `
-		INSERT INTO file_index (layer_digest, path, file_type, size, mode)
-		VALUES (?, ?, ?, ?, ?)
-	`, digest, path, fileType, size, mode)
+		INSERT INTO file_index (layer_digest, path, file_type, size, mode, linkname, uid, gid)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+	`, digest, path, fileType, size, mode, linkname, uid, gid)
 	return err
 }
 
@@ -194,6 +200,9 @@ type FileEntryInput struct {
 	FileType string
 	Size     int64
 	Mode     int64
+	Linkname string
+	Uid      int
+	Gid      int
 }
 
 func (s *SQLite) InsertFileEntriesBatch(ctx context.Context, digest string, entries []FileEntryInput) error {
@@ -204,8 +213,8 @@ func (s *SQLite) InsertFileEntriesBatch(ctx context.Context, digest string, entr
 	defer tx.Rollback()
 
 	stmt, err := tx.PrepareContext(ctx, `
-		INSERT INTO file_index (layer_digest, path, file_type, size, mode)
-		VALUES (?, ?, ?, ?, ?)
+		INSERT INTO file_index (layer_digest, path, file_type, size, mode, linkname, uid, gid)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 	`)
 	if err != nil {
 		return err
@@ -213,7 +222,7 @@ func (s *SQLite) InsertFileEntriesBatch(ctx context.Context, digest string, entr
 	defer stmt.Close()
 
 	for _, e := range entries {
-		if _, err := stmt.ExecContext(ctx, digest, e.Path, e.FileType, e.Size, e.Mode); err != nil {
+		if _, err := stmt.ExecContext(ctx, digest, e.Path, e.FileType, e.Size, e.Mode, e.Linkname, e.Uid, e.Gid); err != nil {
 			return err
 		}
 	}
@@ -223,7 +232,7 @@ func (s *SQLite) InsertFileEntriesBatch(ctx context.Context, digest string, entr
 
 func (s *SQLite) GetFilesByLayer(ctx context.Context, digest string) ([]FileEntry, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, layer_digest, path, file_type, size, mode, created_at
+		SELECT id, layer_digest, path, file_type, size, mode, linkname, uid, gid, created_at
 		FROM file_index
 		WHERE layer_digest = ?
 		ORDER BY path
@@ -236,7 +245,7 @@ func (s *SQLite) GetFilesByLayer(ctx context.Context, digest string) ([]FileEntr
 	var files []FileEntry
 	for rows.Next() {
 		var f FileEntry
-		if err := rows.Scan(&f.ID, &f.LayerDigest, &f.Path, &f.FileType, &f.Size, &f.Mode, &f.CreatedAt); err != nil {
+		if err := rows.Scan(&f.ID, &f.LayerDigest, &f.Path, &f.FileType, &f.Size, &f.Mode, &f.Linkname, &f.Uid, &f.Gid, &f.CreatedAt); err != nil {
 			return nil, err
 		}
 		files = append(files, f)
@@ -247,10 +256,10 @@ func (s *SQLite) GetFilesByLayer(ctx context.Context, digest string) ([]FileEntr
 func (s *SQLite) GetFileByPath(ctx context.Context, digest, path string) (*FileEntry, error) {
 	var f FileEntry
 	err := s.db.QueryRowContext(ctx, `
-		SELECT id, layer_digest, path, file_type, size, mode, created_at
+		SELECT id, layer_digest, path, file_type, size, mode, linkname, uid, gid, created_at
 		FROM file_index
 		WHERE layer_digest = ? AND path = ?
-	`, digest, path).Scan(&f.ID, &f.LayerDigest, &f.Path, &f.FileType, &f.Size, &f.Mode, &f.CreatedAt)
+	`, digest, path).Scan(&f.ID, &f.LayerDigest, &f.Path, &f.FileType, &f.Size, &f.Mode, &f.Linkname, &f.Uid, &f.Gid, &f.CreatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -259,7 +268,7 @@ func (s *SQLite) GetFileByPath(ctx context.Context, digest, path string) (*FileE
 
 func (s *SQLite) GetFilesByPathPrefix(ctx context.Context, digest, prefix string) ([]FileEntry, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, layer_digest, path, file_type, size, mode, created_at
+		SELECT id, layer_digest, path, file_type, size, mode, linkname, uid, gid, created_at
 		FROM file_index
 		WHERE layer_digest = ? AND path LIKE ?
 		ORDER BY path
@@ -272,7 +281,7 @@ func (s *SQLite) GetFilesByPathPrefix(ctx context.Context, digest, prefix string
 	var files []FileEntry
 	for rows.Next() {
 		var f FileEntry
-		if err := rows.Scan(&f.ID, &f.LayerDigest, &f.Path, &f.FileType, &f.Size, &f.Mode, &f.CreatedAt); err != nil {
+		if err := rows.Scan(&f.ID, &f.LayerDigest, &f.Path, &f.FileType, &f.Size, &f.Mode, &f.Linkname, &f.Uid, &f.Gid, &f.CreatedAt); err != nil {
 			return nil, err
 		}
 		files = append(files, f)

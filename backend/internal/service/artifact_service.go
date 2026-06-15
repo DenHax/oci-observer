@@ -155,6 +155,14 @@ func (s *ArtifactService) GetFilesystem(ctx context.Context, client registry.Reg
 		return nil, fmt.Errorf("image is being indexed, try again later")
 	}
 
+	if layerIndex > 0 && layerIndex <= len(imageInfo.Layers) && isEmptyLayer(imageInfo.Layers[layerIndex-1].Command) {
+		return &tree.FSResult{
+			LayerIndex:  layerIndex,
+			LayerDigest: "",
+			Nodes:       []*tree.FSNode{},
+		}, nil
+	}
+
 	realLayerIndex := mapToRealLayer(imageInfo.Layers, layerIndex)
 
 	result, err := s.fsview.GetFilesystem(ctx, repo, tag, realLayerIndex, filter, fileType, page, pageSize, mode, changeTypeFilter)
@@ -324,6 +332,13 @@ func (s *ArtifactService) GetLayersUsage(ctx context.Context, client registry.Re
 
 func isEmptyLayer(command string) bool {
 	upperCmd := strings.ToUpper(command)
+
+	// OCI manifest format: "/bin/sh -c #(nop) ARG RELEASE"
+	// Extract the instruction after #(nop) if present
+	if nopIdx := strings.Index(upperCmd, "#(NOP)"); nopIdx >= 0 {
+		upperCmd = strings.TrimSpace(upperCmd[nopIdx+6:])
+	}
+
 	emptyPrefixes := []string{
 		"ENV ",
 		"CMD ",
@@ -734,6 +749,9 @@ func (s *ArtifactService) indexLayerFiles(ctx context.Context, layerDigest strin
 			FileType: f.Type,
 			Size:     f.Size,
 			Mode:     f.Mode,
+			Linkname: f.Linkname,
+			Uid:      f.Uid,
+			Gid:      f.Gid,
 		}
 	}
 	if err := s.cache.SQLite().InsertFileEntriesBatch(ctx, layerDigest, entries); err != nil {
@@ -781,6 +799,12 @@ func (s *ArtifactService) ensureAndIndexImage(ctx context.Context, client regist
 		return err
 	}
 
+	if err := s.cache.InvalidateLayerStatsCache(ctx, repo, tag); err != nil {
+		s.logger.Warnf("failed to invalidate layer stats cache for %s/%s: %v", repo, tag, err)
+	}
+	if err := s.cache.InvalidateLayersUsageCache(ctx, repo); err != nil {
+		s.logger.Warnf("failed to invalidate layers usage cache for %s: %v", repo, err)
+	}
 	s.precomputeAndCacheLayerStats(ctx, client, repo, tag)
 
 	return nil

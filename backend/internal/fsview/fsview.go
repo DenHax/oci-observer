@@ -63,11 +63,14 @@ func convertFileEntries(entries []cache.FileEntry) []FileInfo {
 	files := make([]FileInfo, len(entries))
 	for i, e := range entries {
 		files[i] = FileInfo{
-			Path: e.Path,
-			Type: e.FileType,
-			Size: e.Size,
-			Mode: e.Mode,
-			Name: getBaseName(e.Path),
+			Path:     e.Path,
+			Type:     e.FileType,
+			Size:     e.Size,
+			Mode:     e.Mode,
+			Name:     getBaseName(e.Path),
+			Linkname: e.Linkname,
+			Uid:      e.Uid,
+			Gid:      e.Gid,
 		}
 	}
 	return files
@@ -103,7 +106,7 @@ func (f *FSView) buildCumulativeFS(ctx context.Context, image string, layers []c
 
 	nodes := BuildFileTree(files)
 
-	if layerIndex > 1 {
+	if layerIndex >= 1 {
 		prevFiles, err := f.GetOrBuildCumulative(ctx, image, layers, layerIndex-1)
 		if err != nil {
 			return nil, nil, err

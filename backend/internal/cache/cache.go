@@ -194,6 +194,15 @@ func (c *Cache) SetCachedLayersUsage(ctx context.Context, repo string, data []by
 	return c.sqlite.SetLayersUsageCache(ctx, repo, data)
 }
 
+func (c *Cache) InvalidateLayerStatsCache(ctx context.Context, repo, tag string) error {
+	image := EscapeRepo(repo) + ":" + tag
+	return c.sqlite.DeleteLayerStatsCache(ctx, image)
+}
+
+func (c *Cache) InvalidateLayersUsageCache(ctx context.Context, repo string) error {
+	return c.sqlite.DeleteLayersUsageCache(ctx, repo)
+}
+
 func (c *Cache) Cleanup(ttl time.Duration) error {
 	ctx := context.Background()
 	threshold := time.Now().Add(-ttl)

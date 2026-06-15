@@ -109,12 +109,12 @@ func TestInsertAndGetFileEntries(t *testing.T) {
 	ctx := context.Background()
 	digest := "sha256:abc123"
 
-	err = db.InsertFileEntry(ctx, digest, "/etc/nginx/nginx.conf", "file", 4096, 0644)
+	err = db.InsertFileEntry(ctx, digest, "/etc/nginx/nginx.conf", "file", 4096, 0644, "", 0, 0)
 	if err != nil {
 		t.Fatalf("InsertFileEntry() error = %v", err)
 	}
 
-	err = db.InsertFileEntry(ctx, digest, "/etc", "directory", 4096, 0755)
+	err = db.InsertFileEntry(ctx, digest, "/etc", "directory", 4096, 0755, "", 0, 0)
 	if err != nil {
 		t.Fatalf("InsertFileEntry() error = %v", err)
 	}
@@ -142,7 +142,7 @@ func TestGetFileByPath(t *testing.T) {
 	ctx := context.Background()
 	digest := "sha256:abc123"
 
-	db.InsertFileEntry(ctx, digest, "/etc/nginx/nginx.conf", "file", 4096, 0644)
+	db.InsertFileEntry(ctx, digest, "/etc/nginx/nginx.conf", "file", 4096, 0644, "", 0, 0)
 
 	file, err := db.GetFileByPath(ctx, digest, "/etc/nginx/nginx.conf")
 	if err != nil {
@@ -169,9 +169,9 @@ func TestGetFilesByPathPrefix(t *testing.T) {
 	ctx := context.Background()
 	digest := "sha256:abc123"
 
-	db.InsertFileEntry(ctx, digest, "/etc/nginx/nginx.conf", "file", 4096, 0644)
-	db.InsertFileEntry(ctx, digest, "/etc/nginx/sites/default.conf", "file", 1024, 0644)
-	db.InsertFileEntry(ctx, digest, "/etc/passwd", "file", 512, 0644)
+	db.InsertFileEntry(ctx, digest, "/etc/nginx/nginx.conf", "file", 4096, 0644, "", 0, 0)
+	db.InsertFileEntry(ctx, digest, "/etc/nginx/sites/default.conf", "file", 1024, 0644, "", 0, 0)
+	db.InsertFileEntry(ctx, digest, "/etc/passwd", "file", 512, 0644, "", 0, 0)
 
 	files, err := db.GetFilesByPathPrefix(ctx, digest, "/etc/nginx")
 	if err != nil {
