@@ -1,4 +1,5 @@
+.direnv
+oci-cache
 out
-.direnv/
-oci-cache/
-
+.env
+config.ini
