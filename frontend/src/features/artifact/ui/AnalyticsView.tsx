@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import type { LayerStatsResponse, LayersUsageResponse } from "../../../shared/api/types";
 import { formatBytes } from "../../../shared/lib/format";
+import { AccordionSection } from "./AccordionSection";
 
 const PIE_COLORS = [
   "#1e40af", "#2563eb", "#3b82f6", "#60a5fa", "#93c5fd",
@@ -32,15 +33,20 @@ export function AnalyticsView({
   onRetryLayersUsage,
 }: AnalyticsViewProps) {
   const { t } = useTranslation();
-  const [sortColumn, setSortColumn] = useState<"index" | "size">("size");
+  const [sortColumn, setSortColumn] = useState<string>("size");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
+  const [legendOpen, setLegendOpen] = useState(false);
 
-  const handleSort = (column: "index" | "size") => {
+  const handleSort = (column: string) => {
     if (sortColumn === column) {
       setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
     } else {
       setSortColumn(column);
-      setSortDirection(column === "size" ? "desc" : "asc");
+      if (column === "size") {
+        setSortDirection("desc");
+      } else {
+        setSortDirection("asc");
+      }
     }
   };
 
@@ -50,7 +56,10 @@ export function AnalyticsView({
     sorted.sort((a, b) => {
       const mul = sortDirection === "asc" ? 1 : -1;
       if (sortColumn === "size") return (a.size - b.size) * mul;
-      return (a.index - b.index) * mul;
+      if (sortColumn === "index") return (a.index - b.index) * mul;
+      const aUsed = a.used_by.includes(sortColumn) ? 1 : 0;
+      const bUsed = b.used_by.includes(sortColumn) ? 1 : 0;
+      return (bUsed - aUsed) * mul;
     });
     return sorted;
   }, [layersUsage, sortColumn, sortDirection]);
@@ -90,20 +99,26 @@ export function AnalyticsView({
                 />
               </PieChart>
             </ResponsiveContainer>
-            <div className="pie-legend">
-              {layerStats.layers.map((layer) => (
-                <div key={layer.index} className="legend-item">
-                  <span
-                    className="legend-color"
-                    style={{ backgroundColor: PIE_COLORS[layer.index % PIE_COLORS.length] }}
-                  />
-                  <span>Layer {layer.index}: {formatBytes(layer.size)} ({layer.percent.toFixed(1)}%)</span>
-                  <span className="legend-command" title={layer.command}>
-                    {layer.command.length > 60 ? layer.command.substring(0, 60) + "..." : layer.command}
-                  </span>
-                </div>
-              ))}
-            </div>
+            <AccordionSection
+              title={legendOpen ? "Hide layers" : `Show layers (${layerStats.layers.length})`}
+              isOpen={legendOpen}
+              onToggle={() => setLegendOpen((v) => !v)}
+            >
+              <div className="pie-legend">
+                {layerStats.layers.map((layer) => (
+                  <div key={layer.index} className="legend-item">
+                    <span
+                      className="legend-color"
+                      style={{ backgroundColor: PIE_COLORS[layer.index % PIE_COLORS.length] }}
+                    />
+                    <span>Layer {layer.index}: {formatBytes(layer.size)} ({layer.percent.toFixed(1)}%)</span>
+                    <span className="legend-command" title={layer.command}>
+                      {layer.command.length > 60 ? layer.command.substring(0, 60) + "..." : layer.command}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </AccordionSection>
           </div>
         ) : layerStatsError ? (
           <div className="analytics-error">
@@ -140,7 +155,14 @@ export function AnalyticsView({
                   </th>
                   <th>Command</th>
                   {layersUsage.tags.map((tag) => (
-                    <th key={tag}>{tag}</th>
+                    <th
+                      key={tag}
+                      className={`sortable-th ${sortColumn === tag ? "active" : ""}`}
+                      onClick={() => handleSort(tag)}
+                    >
+                      {tag}
+                      {sortColumn === tag && <span className="sort-arrow">{sortDirection === "asc" ? " ▲" : " ▼"}</span>}
+                    </th>
                   ))}
                 </tr>
               </thead>

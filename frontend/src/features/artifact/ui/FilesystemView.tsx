@@ -164,6 +164,7 @@ export function FilesystemView({
                 <FsTableRows
                   nodes={filteredNodes}
                   depth={0}
+                  fsMode={fsMode}
                   expandedPaths={expandedPaths}
                   onToggleExpand={onToggleExpand}
                 />

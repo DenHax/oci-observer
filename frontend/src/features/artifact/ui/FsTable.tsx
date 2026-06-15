@@ -9,6 +9,7 @@ interface FsTableRowsProps {
   depth: number;
   expandedPaths: ExpandedPaths;
   onToggleExpand: (path: string) => void;
+  fsMode?: "full" | "diff";
 }
 
 export function FsTableRows({
@@ -16,6 +17,7 @@ export function FsTableRows({
   depth,
   expandedPaths,
   onToggleExpand,
+  fsMode,
 }: FsTableRowsProps) {
   if (!nodes || nodes.length === 0) return null;
 
@@ -28,6 +30,7 @@ export function FsTableRows({
           depth={depth}
           expandedPaths={expandedPaths}
           onToggleExpand={onToggleExpand}
+          fsMode={fsMode}
         />
       ))}
     </>
@@ -39,6 +42,7 @@ interface FsTableRowProps {
   depth: number;
   expandedPaths: ExpandedPaths;
   onToggleExpand: (path: string) => void;
+  fsMode?: "full" | "diff";
 }
 
 export function FsTableRow({
@@ -46,10 +50,12 @@ export function FsTableRow({
   depth,
   expandedPaths,
   onToggleExpand,
+  fsMode,
 }: FsTableRowProps) {
   const isExpanded = expandedPaths[node.path];
   const isDirectory = node.type === "directory";
   const isSymlink = node.type === "symlink";
+  const effectiveChangeType = node.change_type || (fsMode === "diff" ? "added" : "");
 
   const getChangeTypeClass = (changeType: string) => {
     switch (changeType) {
@@ -86,7 +92,7 @@ export function FsTableRow({
 
   return (
     <>
-      <tr className={`fs-row ${getChangeTypeClass(node.change_type)}`}>
+      <tr className={`fs-row ${getChangeTypeClass(effectiveChangeType)}`}>
         <td className="col-icon">
           {isDirectory ? (
             <span
@@ -110,17 +116,20 @@ export function FsTableRow({
         <td className="col-uidgid">{formatUidGid(node.uid, node.gid)}</td>
         <td className="col-size">{formatSize(node)}</td>
         <td className="col-change">
-          <span
-            className={`change-badge ${getChangeTypeClass(node.change_type)}`}
-          >
-            {node.change_type}
-          </span>
+          {effectiveChangeType && (
+            <span
+              className={`change-badge ${getChangeTypeClass(effectiveChangeType)}`}
+            >
+              {effectiveChangeType}
+            </span>
+          )}
         </td>
       </tr>
       {isDirectory && isExpanded && node.children && (
         <FsTableRows
           nodes={node.children}
           depth={depth + 1}
+          fsMode={fsMode}
           expandedPaths={expandedPaths}
           onToggleExpand={onToggleExpand}
         />

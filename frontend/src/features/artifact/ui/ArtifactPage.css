@@ -258,7 +258,8 @@
 /* Layers View */
 .layers-view {
   display: flex;
-  min-height: 500px;
+  height: calc(100vh - 250px);
+  min-height: 400px;
 }
 
 .layers-left {
@@ -486,7 +487,8 @@
 /* Filesystem View */
 .filesystem-view {
   display: flex;
-  height: 90vh;
+  height: calc(100vh - 250px);
+  min-height: 400px;
 }
 
 .fs-left-panel {
@@ -816,6 +818,11 @@
   margin: 0 0 1rem;
 }
 
+.analytics-section .accordion-content {
+  max-height: none;
+  overflow-y: visible;
+}
+
 .radar-chart-container {
   max-width: 500px;
   margin: 0 auto;
@@ -950,4 +957,23 @@
 
 .retry-btn:hover {
   background: #2563eb;
+}
+
+.artifact-content ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.artifact-content ::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 4px;
+}
+
+.artifact-content ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+.artifact-content ::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }
