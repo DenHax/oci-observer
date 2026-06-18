@@ -1,0 +1,78 @@
+@startuml
+title Физическая модель данных — SQLite
+hide footbox
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam DefaultFontSize 13
+skinparam ArrowFontSize 11
+
+entity "image_layers" as ImageLayers {
+  * id : INTEGER <<PK>>
+  --
+  * image : TEXT <<NOT NULL>>
+  * layer_digest : TEXT <<NOT NULL>>
+  * layer_order : INTEGER <<NOT NULL>>
+  size : INTEGER
+  created_at : TIMESTAMP <<DEFAULT CURRENT_TIMESTAMP>>
+  --
+  index : idx_image_layers_image ON (image)
+  index : idx_image_layers_digest ON (layer_digest)
+}
+
+entity "file_index" as FileIndex {
+  * id : INTEGER <<PK>>
+  --
+  * layer_digest : TEXT <<NOT NULL>>
+  * path : TEXT <<NOT NULL>>
+  file_type : TEXT
+  size : INTEGER
+  mode : INTEGER
+  linkname : TEXT <<DEFAULT ''>>
+  uid : INTEGER <<DEFAULT 0>>
+  gid : INTEGER <<DEFAULT 0>>
+  created_at : TIMESTAMP <<DEFAULT CURRENT_TIMESTAMP>>
+  --
+  index : idx_file_index_layer ON (layer_digest)
+  index : idx_file_index_path ON (path)
+}
+
+entity "layer_stats_cache" as LayerStatsCache {
+  * id : INTEGER <<PK>>
+  --
+  * image : TEXT <<NOT NULL, UNIQUE>>
+  * layer_digest_hash : TEXT <<NOT NULL>>
+  * result_json : TEXT <<NOT NULL>>
+  created_at : TIMESTAMP <<DEFAULT CURRENT_TIMESTAMP>>
+}
+
+entity "layers_usage_cache" as LayersUsageCache {
+  * id : INTEGER <<PK>>
+  --
+  * repo : TEXT <<NOT NULL, UNIQUE>>
+  * result_json : TEXT <<NOT NULL>>
+  created_at : TIMESTAMP <<DEFAULT CURRENT_TIMESTAMP>>
+}
+
+' =====================
+' СВЯЗИ
+' =====================
+
+ImageLayers ||--o{ FileIndex : "layer_digest\n(логическая)"
+
+' layer_stats_cache связана с image_layers по полю image
+' layers_usage_cache связана с репозиторием по полю repo
+
+note top of ImageLayers
+  **Файловое хранилище (вне SQLite):**
+  blobs/sha256/{xx}/{hash} — сжатые tar-слои
+  manifests/{repo}/{tag}.json — манифесты
+end note
+
+note bottom of ImageLayers
+  **In-memory:**
+  Session — map[string]*Session
+  (сессии пользователей)
+end note
+
+@enduml

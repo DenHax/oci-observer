@@ -1,0 +1,91 @@
+@startuml
+title Концептуальная модель данных — OCI Registry Viewer
+hide footbox
+hide circle
+
+skinparam linetype polyline
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam nodesep 110
+skinparam ranksep 140
+skinparam ArrowFontSize 11
+skinparam DefaultFontSize 14
+
+top to bottom direction
+
+' =====================
+' СУЩНОСТИ
+' =====================
+
+entity "Реестр" as Registry {
+  * host : string <<PK>>
+  --
+  name : string
+}
+
+entity "Репозиторий" as Repository {
+  * name : string <<PK>>
+  --
+  size : integer
+}
+
+entity "Тег" as Tag {
+  * name : string <<PK>>
+  --
+  digest : SHA <<FK>>
+}
+
+entity "Файл" as File {
+  * path : string <<PK>>
+  --
+  type : string
+  size : integer
+  mode : integer
+}
+
+entity "Слой" as Layer {
+  * digest : SHA <<PK>>
+  --
+  size : integer
+  command : string
+}
+
+entity "Образ" as Image {
+  * digest : SHA <<PK>>
+  --
+  size : integer
+  architecture : string
+  os : string
+}
+
+' =====================
+' СВЯЗИ (Crow's Foot)
+' =====================
+
+Registry ||--o{ Repository : содержит
+Repository ||--o{ Tag : имеет
+Tag }o--|| Image : указывает на
+
+Image ||--o{ Layer : состоит из
+Layer ||--o{ File : включает
+
+
+' =====================
+' ЖЁСТКАЯ КОЛОННАЯ КОМПОНОВКА
+' =====================
+
+' верхний ряд
+Registry -[hidden]right- Repository
+Repository -[hidden]right- Tag
+
+' нижний ряд
+File -[hidden]right- Layer
+Layer -[hidden]right- Image
+
+' фиксация вертикали
+Repository -[hidden]down- Layer
+Tag -[hidden]down- Image
+Registry -[hidden]down- File
+
+@enduml
