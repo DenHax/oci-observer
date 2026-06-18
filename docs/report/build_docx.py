@@ -245,6 +245,8 @@ def main():
         ('output_package.md', 'output_package.docx'),
         ('output_flow.md', 'output_flow.docx'),
         ('output_deploy_test.md', 'output_deploy_test.docx'),
+        ('output_user_guide.md', 'output_user_guide.docx'),
+        ('output_operator_messages.md', 'output_operator_messages.docx'),
     ]
 
     for md_file, docx_file in files:
