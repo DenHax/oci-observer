@@ -1,0 +1,18 @@
+digraph {
+    rankdir=TB;
+    splines=false;
+    nodesep=3;
+    bgcolor="white";
+
+    node [shape=box, fontname="Arial", fontsize=16, penwidth=2, height=1.5, width=3];
+    edge [fontname="Arial", fontsize=11, color="black", fontcolor="black"];
+
+    { rank=same; User; System; }
+
+    User   [label="Пользователь"];
+    System [label="Система"];
+
+    System:ne -> User:nw [label=<<B>/</B> Архитектуры и платформы<BR/><B>/</B> Слои с digest и размером<BR/><B>/</B> OCI-конфигурация<BR/><B>/</B> Аннотации<BR/>>];
+
+    User:se -> System:sw [label=<<B>Выбор артефакта в дереве</B><BR/>Переключение архитектуры<BR/>Переключение вкладки<BR/>>];
+}

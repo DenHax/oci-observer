@@ -1,0 +1,34 @@
+sequenceDiagram
+    actor User as Пользователь
+    participant WebUI as Веб-интерфейс
+    participant Server as Сервер приложения
+    participant SQLite as База данных (SQLite)
+    participant Registry as Реестр OCI
+
+    User->>WebUI: Открывает вкладку «Файловая система»
+    WebUI->>Server: Запрос дерева файлов для слоя N
+
+    Server->>SQLite: Проверка кэша файловых слоёв
+
+    alt Кэш промах — слои не проиндексированы
+        Server->>Registry: Загрузка tar-архивов слоёв (до N)
+        Registry-->>Server: Поток tar-данных слоёв
+        Server->>Server: Распаковка tar и построение дерева файлов
+        Server->>Server: Вычисление diff между последовательными слоями
+        Server->>SQLite: Индексация файлов и слепков ФС
+    else Кэш попадание
+        SQLite-->>Server: Сохранённое дерево файлов
+    end
+
+    Server-->>WebUI: Дерево файлов и директорий (имя, права, размер, тип изменений)
+    WebUI-->>User: Отображение файловой иерархии
+
+    User->>WebUI: Раскрывает директорию
+    WebUI-->>User: Дочерние файлы/директории
+
+    User->>WebUI: Кликает на файл
+    WebUI->>Server: Запрос содержимого файла
+    Server->>Registry: Получение данных файла из слоя
+    Registry-->>Server: Данные файла
+    Server-->>WebUI: Содержимое файла (текст или бинарный поток)
+    WebUI-->>User: Отображение содержимого файла

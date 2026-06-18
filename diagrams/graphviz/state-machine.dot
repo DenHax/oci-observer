@@ -1,0 +1,57 @@
+digraph state_machine {
+    rankdir=TB;
+    splines=ortho;
+    nodesep=0.6;
+    ranksep=0.7;
+    fontname="Arial";
+    fontsize=14;
+    bgcolor="white";
+
+    node [shape=box, style=rounded, fontname="Arial", fontsize=11, penwidth=1.5];
+    edge [fontname="Arial", fontsize=9, color="#333333", fontcolor="#333333"];
+
+    start [shape=point, width=0.1, label="", color="#333333"];
+
+    Unauthorized [label="Неавторизован"];
+
+    Tree        [label="Просмотр дерева\nреестра"];
+    Loading     [label="Загрузка\nартефакта"];
+    Artifact    [label="Просмотр\nартефакта"];
+
+    FS          [label="Просмотр файловой\nсистемы"];
+    File        [label="Просмотр\nфайла"];
+    Layers      [label="Просмотр\nслоёв"];
+    LayerStats  [label="Детальная статистика\nслоя"];
+    Config      [label="Просмотр\nконфигурации"];
+    Analytics   [label="Просмотр\nаналитики"];
+    Error       [label="Ошибка"];
+
+    start -> Unauthorized;
+
+    Unauthorized -> Tree [label="Успешный вход"];
+
+    Tree -> Loading [label="Выбор артефакта"];
+    Loading -> Artifact [label="Данные получены"];
+    Loading -> Error [label="Ошибка загрузки"];
+    Error -> Tree [label="Назад к дереву"];
+    Error -> Artifact [label="Повтор"];
+
+    Artifact -> FS [label="Вкладка «ФС»"];
+    Artifact -> Layers [label="Вкладка «Слои»"];
+    Artifact -> Config [label="Вкладка «Конфиг»"];
+    Artifact -> Tree [label="Назад к дереву"];
+
+    FS -> File [label="Клик на файл"];
+    File -> FS [label="Закрытие файла"];
+    FS -> Tree [label="Навигация наверх"];
+
+    Layers -> LayerStats [label="Выбор слоя"];
+    LayerStats -> Layers [label="Назад"];
+    Layers -> Analytics [label="Аналитика"];
+    Layers -> Tree [label="Навигация наверх"];
+
+    Config -> Tree [label="Навигация наверх"];
+    Analytics -> Tree [label="Навигация наверх"];
+
+    Tree -> Unauthorized [label="Выход из системы"];
+}

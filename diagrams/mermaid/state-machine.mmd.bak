@@ -1,0 +1,43 @@
+---
+title: Диаграмма состояний системы просмотра OCI-реестра
+---
+stateDiagram-v2
+    state "Просмотр дерева реестра" as Tree
+    state "Загрузка артефакта" as LoadingArtifact
+    state "Просмотр артефакта" as Artifact
+    state "Просмотр файловой системы" as FS
+    state "Просмотр файла" as File
+    state "Просмотр слоёв" as Layers
+    state "Детальная статистика слоя" as LayerStats
+    state "Просмотр конфигурации" as Config
+    state "Просмотр аналитики" as Analytics
+    state "Ошибка" as Error
+
+    [*] --> Неавторизован
+    Неавторизован --> Tree : Успешный вход
+
+    Tree --> Tree : Раскрытие / сворачивание веток
+    Tree --> LoadingArtifact : Выбор артефакта
+    LoadingArtifact --> Artifact : Данные получены
+    LoadingArtifact --> Error : Ошибка загрузки
+    Error --> Tree : Назад к дереву
+    Error --> Artifact : Повтор
+
+    Artifact --> FS : Вкладка «Файловая система»
+    Artifact --> Layers : Вкладка «Слои»
+    Artifact --> Config : Вкладка «Конфигурация»
+
+    FS --> File : Клик на файл
+    File --> FS : Закрытие файла
+
+    Layers --> LayerStats : Выбор слоя
+    LayerStats --> Layers : Назад к списку слоёв
+    Layers --> Analytics : Прокрутка к аналитике
+
+    FS --> Tree : Навигация наверх
+    Layers --> Tree : Навигация наверх
+    Config --> Tree : Навигация наверх
+    Analytics --> Tree : Навигация наверх
+    Artifact --> Tree : Назад к дереву
+
+    Tree --> Неавторизован : Выход из системы

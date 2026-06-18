@@ -1,0 +1,29 @@
+sequenceDiagram
+    actor User as Пользователь
+    participant WebUI as Веб-интерфейс
+    participant Server as Сервер приложения
+    participant SQLite as База данных (SQLite)
+    participant Registry as Реестр OCI
+
+    User->>WebUI: Открывает аналитику слоёв
+    WebUI->>Server: Запрос использования слоёв в тегах репозитория
+
+    Server->>Registry: Получение всех тегов репозитория
+    Registry-->>Server: Список тегов
+
+    loop Для каждого тега
+        Server->>Registry: Получение манифеста тега
+        Registry-->>Server: Манифест со списком digest слоёв
+    end
+
+    Server->>SQLite: Сохранение данных для анализа
+    Server->>Server: Построение матрицы «слои × теги»
+    Server-->>WebUI: Матрица: строки — слои, столбцы — теги, ячейки — использование
+    WebUI-->>User: Таблица переиспользования слоёв
+
+    User->>WebUI: Выбирает слой для детальной статистики
+    WebUI->>Server: Запрос статистики выбранного слоя
+    Server->>SQLite: Чтение индексированных данных слоя
+    SQLite-->>Server: Размер и diff слоя
+    Server-->>WebUI: Детальная статистика слоя
+    WebUI-->>User: Отчёт: размер, добавлено/удалено/изменено

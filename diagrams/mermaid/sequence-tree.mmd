@@ -1,0 +1,31 @@
+sequenceDiagram
+    actor User as Пользователь
+    participant WebUI as Веб-интерфейс
+    participant Server as Сервер приложения
+    participant SQLite as База данных (SQLite)
+    participant Registry as Реестр OCI
+
+    User->>WebUI: Открывает приложение
+    WebUI->>Server: Запрос корневого дерева
+    Server->>SQLite: Проверка кэша
+    SQLite-->>Server: Данные из кэша
+
+    alt Кэш пуст или устарел
+        Server->>Registry: Обход каталога реестра
+        Registry-->>Server: Список репозиториев
+        Server->>SQLite: Сохранение в кэш
+    end
+
+    Server-->>WebUI: Дерево реестра (директории, репозитории, размеры, теги)
+    WebUI-->>User: Отображение корневых узлов
+
+    User->>WebUI: Раскрывает директорию
+    WebUI->>Server: Запрос дочерних узлов
+    Server->>Registry: Получение тегов репозиториев
+    Registry-->>Server: Теги, манифесты и размеры
+    Server->>SQLite: Кэширование метаданных
+    Server-->>WebUI: Дочерние узлы с тегами
+    WebUI-->>User: Обновление дерева
+
+    User->>WebUI: Сворачивает директорию
+    WebUI-->>User: Скрытие дочерних узлов

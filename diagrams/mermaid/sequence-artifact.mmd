@@ -1,0 +1,29 @@
+sequenceDiagram
+    actor User as Пользователь
+    participant WebUI as Веб-интерфейс
+    participant Server as Сервер приложения
+    participant SQLite as База данных (SQLite)
+    participant Registry as Реестр OCI
+
+    User->>WebUI: Выбирает артефакт в дереве
+    WebUI->>Server: Запрос деталей артефакта
+    Server->>Registry: Получение манифеста (Image Index)
+    Registry-->>Server: Манифест со ссылками на архитектуры
+
+    Server->>Registry: Получение конфигурации выбранной архитектуры
+    Registry-->>Server: OCI-конфиг: команды, переменные, порты
+
+    Server->>Registry: Получение списка слоёв
+    Registry-->>Server: Слои с digest и размером
+
+    Server->>SQLite: Сохранение метаданных в кэш
+    Server-->>WebUI: Архитектуры, слои, конфиг, аннотации
+
+    WebUI-->>User: Панель переключения архитектур
+    WebUI-->>User: Три вкладки: ФС / Слои / Конфигурация
+
+    User->>WebUI: Переключает вкладку на «Слои»
+    WebUI-->>User: Список слоёв с digest и размером
+
+    User->>WebUI: Переключает вкладку на «Конфигурация»
+    WebUI-->>User: Структурированный OCI-конфиг

@@ -1,0 +1,18 @@
+digraph {
+    rankdir=TB;
+    splines=false;
+    nodesep=3;
+    bgcolor="white";
+
+    node [shape=box, fontname="Arial", fontsize=16, penwidth=2, height=1.5, width=3];
+    edge [fontname="Arial", fontsize=11, color="black", fontcolor="black"];
+
+    { rank=same; User; System; }
+
+    User   [label="Пользователь"];
+    System [label="Система"];
+
+    System:ne -> User:nw [label=<<B>/</B> Дерево реестра<BR/><B>/</B> Дочерние узлы<BR/><B>/</B> Теги и размеры<BR/>>];
+
+    User:se -> System:sw [label=<<B>Запрос корневого дерева</B><BR/>Раскрытие директории<BR/>>];
+}

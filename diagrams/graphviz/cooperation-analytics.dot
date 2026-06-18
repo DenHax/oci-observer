@@ -1,0 +1,18 @@
+digraph {
+    rankdir=TB;
+    splines=false;
+    nodesep=3;
+    bgcolor="white";
+
+    node [shape=box, fontname="Arial", fontsize=16, penwidth=2, height=1.5, width=3];
+    edge [fontname="Arial", fontsize=11, color="black", fontcolor="black"];
+
+    { rank=same; User; System; }
+
+    User   [label="Пользователь"];
+    System [label="Система"];
+
+    System:ne -> User:nw [label=<<B>/</B> Матрица переиспользования слоёв<BR/><B>/</B> Статистика слоя<BR/><B>/</B> Размер и diff изменений<BR/>>];
+
+    User:se -> System:sw [label=<<B>Запрос использования слоёв</B><BR/>Выбор слоя для детализации<BR/>>];
+}
