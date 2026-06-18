@@ -22,12 +22,23 @@ paths:
             type: integer
             default: 20
             maximum: 100
+        - name: search
+          in: query
+          description: "Filter by name (case-insensitive substring)"
+          schema:
+            type: string
       responses:
         '200':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/TreeResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/InvalidRegistryURL'
+        '503':
+          $ref: '#/components/responses/RegistryUnavailable'
 
   /tree/{path}:
     get:
@@ -49,12 +60,23 @@ paths:
             type: integer
             default: 20
             maximum: 100
+        - name: search
+          in: query
+          description: "Filter by name (case-insensitive substring)"
+          schema:
+            type: string
       responses:
         '200':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/TreeResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/InvalidRegistryURL'
+        '503':
+          $ref: '#/components/responses/RegistryUnavailable'
 
   /artifact/{repo}/{tag}:
     get:
@@ -81,6 +103,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ArtifactResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/ArtifactNotFound'
+        '422':
+          $ref: '#/components/responses/InvalidRegistryURL'
+        '503':
+          $ref: '#/components/responses/RegistryUnavailable'
 
   /artifact/{repo}/{tag}/fs:
     get:
@@ -123,17 +153,30 @@ paths:
             default: 50
         - name: mode
           in: query
-          description: "Response mode: full (complete snapshot) or diff (change_type)"
+          description: "Response mode: full (complete snapshot with change_type) or diff (only changed files)"
           schema:
             type: string
             enum: [full, diff]
             default: full
+        - name: change_type
+          in: query
+          description: "Filter by change type (only in diff mode). Default: all"
+          schema:
+            type: string
+            enum: [added, modified, removed, all]
+            default: all
       responses:
         '200':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/FilesystemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/ArtifactNotFound'
+        '409':
+          $ref: '#/components/responses/IndexingNotReady'
 
   /artifact/{repo}/{tag}/file:
     get:
@@ -162,6 +205,10 @@ paths:
       responses:
         '200':
           description: File content (text/plain or application/octet-stream)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/ArtifactNotFound'
 
   /artifact/{repo}/{tag}/download:
     get:
@@ -189,6 +236,10 @@ paths:
       responses:
         '200':
           description: Binary file stream (application/octet-stream)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/ArtifactNotFound'
 
   /artifact/{repo}/layers-usage:
     get:
@@ -205,6 +256,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LayersUsageResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/ArtifactNotFound'
 
   /artifact/{repo}/{tag}/layer-stats:
     get:
@@ -226,11 +281,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LayerStatsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/ArtifactNotFound'
+        '409':
+          $ref: '#/components/responses/IndexingNotReady'
 
-  /layers/{digest}:
+  /artifact/{repo}/tags:
+    get:
+      summary: Get tags list with digest and size
+      parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagsListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/InvalidRegistryURL'
+
+  /layers/{repo}/{digest}:
     get:
       summary: Get layers by manifest digest
       parameters:
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
         - name: digest
           in: path
           required: true
@@ -248,6 +334,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LayersResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /manifest/{repo}/{tag}:
     get:
@@ -269,6 +357,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ManifestResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/ArtifactNotFound'
+        '422':
+          $ref: '#/components/responses/InvalidRegistryURL'
+        '503':
+          $ref: '#/components/responses/RegistryUnavailable'
 
   /auth/login:
     post:
@@ -292,6 +388,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/InvalidCredentials'
+        '503':
+          $ref: '#/components/responses/RegistryUnavailable'
 
   /auth/status:
     get:
@@ -299,6 +401,7 @@ paths:
       parameters:
         - name: X-Session-ID
           in: header
+          required: false
           schema:
             type: string
       responses:
@@ -314,14 +417,74 @@ paths:
       parameters:
         - name: X-Session-ID
           in: header
+          required: true
           schema:
             type: string
       responses:
         '200':
           description: Logged out
+        '400':
+          $ref: '#/components/responses/BadRequest'
 
 components:
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InvalidCredentials:
+      description: Invalid registry credentials
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InvalidRegistryURL:
+      description: Registry is not reachable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ArtifactNotFound:
+      description: Artifact not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    IndexingNotReady:
+      description: Data is still being processed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    RegistryUnavailable:
+      description: Registry is not available
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
   schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+          description: "Error code (e.g. BAD_REQUEST, INVALID_CREDENTIALS, ARTIFACT_NOT_FOUND, INDEXING_NOT_READY, REGISTRY_UNAVAILABLE)"
+        message:
+          type: string
+          description: "Human-readable error message"
+        details:
+          type: string
+          description: "Optional details (e.g. which field is missing)"
+
     TreeNode:
       type: object
       properties:
@@ -427,6 +590,27 @@ components:
           type: integer
         overwritten_bytes:
           type: integer
+        layers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConfigLayer'
+        indexing_status:
+          type: string
+          enum: [ready, indexing, not_started]
+
+    ConfigLayer:
+      type: object
+      properties:
+        index:
+          type: integer
+        command:
+          type: string
+        size:
+          type: integer
+        size_human:
+          type: string
+        digest:
+          type: string
 
     FSNode:
       type: object
@@ -499,10 +683,34 @@ components:
                 type: string
               size:
                 type: integer
+              command:
+                type: string
               used_by:
                 type: array
                 items:
                   type: string
+
+    TagsListResponse:
+      type: object
+      properties:
+        repository:
+          type: string
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagItem'
+
+    TagItem:
+      type: object
+      properties:
+        name:
+          type: string
+        digest:
+          type: string
+        size:
+          type: integer
+        size_human:
+          type: string
 
     LayerStatsResponse:
       type: object
@@ -542,9 +750,42 @@ components:
                     type: integer
                   deleted_bytes:
                     type: integer
+              fs_stats:
+                type: object
+                properties:
+                  total_files:
+                    type: integer
+                  added_files:
+                    type: integer
+                  modified_files:
+                    type: integer
+                  removed_files:
+                    type: integer
+                  written_bytes:
+                    type: integer
+                  overwritten_bytes:
+                    type: integer
+                  deleted_bytes:
+                    type: integer
+              top_files:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FileSizeEntry'
         total_size:
           type: integer
         total_size_human:
+          type: string
+
+    FileSizeEntry:
+      type: object
+      properties:
+        rank:
+          type: integer
+        path:
+          type: string
+        size:
+          type: integer
+        size_human:
           type: string
 
     LayerInfo:
