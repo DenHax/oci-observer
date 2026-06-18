@@ -959,6 +959,206 @@
   background: #2563eb;
 }
 
+.artifact-tags-section {
+  margin-bottom: 1.5rem;
+}
+
+.artifact-tags-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+  margin: 0 0 0.75rem;
+}
+
+.artifact-tags-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  background: #f8fafc;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.artifact-tags-table th,
+.artifact-tags-table td {
+  padding: 0.625rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.artifact-tags-table th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  background: #f1f5f9;
+}
+
+.artifact-tags-table tr:last-child td {
+  border-bottom: none;
+}
+
+.artifact-tags-table tr.row-current {
+  background: #eff6ff;
+}
+
+.tag-link {
+  color: #3b82f6;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.tag-link:hover {
+  text-decoration: underline;
+}
+
+.tag-current-label {
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.tag-size {
+  font-family: monospace;
+  color: #64748b;
+}
+
+.fs-no-results,
+.fs-not-ready {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.analytics-not-ready {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  height: 200px;
+  color: #d97706;
+  font-size: 0.875rem;
+}
+
+.top-files-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.top-files-table th,
+.top-files-table td {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.top-files-table th {
+  background: #f8fafc;
+  font-weight: 600;
+  color: #374151;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.top-files-table .sortable-th {
+  cursor: pointer;
+  user-select: none;
+}
+
+.top-files-table .sortable-th:hover {
+  background: #e2e8f0;
+}
+
+.top-file-rank {
+  width: 48px;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.top-file-path {
+  font-family: monospace;
+  font-size: 0.75rem;
+  color: #374151;
+  word-break: break-all;
+}
+
+.top-file-size {
+  text-align: right;
+  font-family: monospace;
+  font-size: 0.75rem;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.pie-legend-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.pie-legend-table th,
+.pie-legend-table td {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.pie-legend-table th {
+  background: #f8fafc;
+  font-weight: 600;
+  color: #374151;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.pie-legend-table th.sortable-th {
+  cursor: pointer;
+  user-select: none;
+}
+
+.pie-legend-table th.sortable-th:hover {
+  background: #e2e8f0;
+}
+
+.pie-legend-table th.sortable-th.active {
+  color: #3b82f6;
+}
+
+.pie-legend-table .sort-arrow {
+  font-size: 0.6875rem;
+}
+
+.pie-legend-table td:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.legend-color {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.pie-legend-table .legend-command {
+  font-family: monospace;
+  font-size: 0.75rem;
+  color: #94a3b8;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .artifact-content ::-webkit-scrollbar {
   width: 8px;
   height: 8px;

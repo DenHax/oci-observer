@@ -86,7 +86,7 @@ export function TreePage() {
     }
   };
 
-  const sortedData = [...treeData].sort((a, b) => {
+  const sortedData = (Array.isArray(treeData) ? [...treeData] : []).sort((a, b) => {
     let comparison = 0;
     
     if (sortField === 'name') {

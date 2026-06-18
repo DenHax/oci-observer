@@ -15,6 +15,25 @@
   margin: 0;
 }
 
+.tree-search {
+  margin-bottom: 1rem;
+}
+
+.tree-search-input {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  width: 100%;
+  max-width: 400px;
+  box-sizing: border-box;
+}
+
+.tree-search-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+}
+
 .tree-table {
   background: white;
   border-radius: 8px;

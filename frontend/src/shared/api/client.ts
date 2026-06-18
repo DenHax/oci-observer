@@ -105,7 +105,11 @@ async function request<T>(
         return {} as T;
       }
 
-      return response.json();
+      const result = await response.json();
+      if (result === null || result === undefined) {
+        throw new ApiError(null, response.status, "Empty response");
+      }
+      return result;
     } finally {
       inflightMap.delete(key);
     }

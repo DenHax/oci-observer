@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import type { ArtifactResponse } from "../../../shared/api/types";
+import type { ArtifactResponse, TagInfo } from "../../../shared/api/types";
 import { AccordionSection } from "./AccordionSection";
 import { ConfigContent } from "./ConfigContent";
 
@@ -9,9 +9,10 @@ interface ArtifactHeaderProps {
   artifact: ArtifactResponse | null;
   decodedRepo: string;
   decodedTag: string;
+  tags?: TagInfo[] | null;
 }
 
-export function ArtifactHeader({ artifact, decodedRepo, decodedTag }: ArtifactHeaderProps) {
+export function ArtifactHeader({ artifact, decodedRepo, decodedTag, tags }: ArtifactHeaderProps) {
   const { t } = useTranslation();
   const [openSection, setOpenSection] = useState<string | null>("config");
 
@@ -44,6 +45,39 @@ export function ArtifactHeader({ artifact, decodedRepo, decodedTag }: ArtifactHe
           <span className="meta-value">{artifact.layer_count}</span>
         </div>
       </div>
+
+      {tags && tags.length > 0 && (
+        <div className="artifact-tags-section">
+          <h3 className="artifact-tags-title">{t("artifact.tags")}</h3>
+          <table className="artifact-tags-table">
+            <thead>
+              <tr>
+                <th>{t("artifact.tagName")}</th>
+                <th>{t("artifact.size")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tags.map((tagInfo) => (
+                <tr key={tagInfo.name} className={tagInfo.name === decodedTag ? "row-current" : ""}>
+                  <td>
+                    {tagInfo.name === decodedTag ? (
+                      <span className="tag-current-label">{tagInfo.name}</span>
+                    ) : (
+                      <Link
+                        to={`/artifact/${encodeURIComponent(decodedRepo)}/${encodeURIComponent(tagInfo.name)}`}
+                        className="tag-link"
+                      >
+                        {tagInfo.name}
+                      </Link>
+                    )}
+                  </td>
+                  <td className="tag-size">{tagInfo.size_human || tagInfo.size}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <div className="artifact-accordions">
         <AccordionSection

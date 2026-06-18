@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { api } from "../../../shared/api/client";
 import { getErrorMessage } from "../../../shared/lib/errors";
-import type { ArtifactResponse, FilesystemLayerResponse, LayerStatsResponse, LayersUsageResponse, TagsResponse } from "../../../shared/api/types";
+import type { ArtifactResponse, FilesystemLayerResponse, LayerStatsResponse, LayersUsageResponse, TagInfo } from "../../../shared/api/types";
 import "./ArtifactPage.css";
 
 import { ArtifactHeader } from "./ArtifactHeader";
@@ -11,7 +11,7 @@ import { LayersView } from "./LayersView";
 import { FilesystemView } from "./FilesystemView";
 import { AnalyticsView } from "./AnalyticsView";
 
-type TabType = "layers" | "filesystem" | "analytics" | "tags";
+type TabType = "layers" | "filesystem" | "analytics";
 
 interface ExpandedPaths {
   [path: string]: boolean;
@@ -26,14 +26,12 @@ export function ArtifactPage() {
   const [fsData, setFsData] = useState<FilesystemLayerResponse | null>(null);
   const [layerStats, setLayerStats] = useState<LayerStatsResponse | null>(null);
   const [layersUsage, setLayersUsage] = useState<LayersUsageResponse | null>(null);
-  const [tags, setTags] = useState<TagsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [layerStatsLoading, setLayerStatsLoading] = useState(false);
   const [layerStatsError, setLayerStatsError] = useState<string | null>(null);
   const [layersUsageLoading, setLayersUsageLoading] = useState(false);
   const [layersUsageError, setLayersUsageError] = useState<string | null>(null);
-  const [tagsLoading, setTagsLoading] = useState(false);
-  const [tagsError, setTagsError] = useState<string | null>(null);
+  const [tagsData, setTagsData] = useState<TagInfo[] | null>(null);
   const [fsLoading, setFsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedLayer, setSelectedLayer] = useState<number>(1);
@@ -119,23 +117,19 @@ export function ArtifactPage() {
 
   const loadTags = useCallback(async () => {
     if (!decodedRepo) return;
-    setTagsLoading(true);
-    setTagsError(null);
     try {
       const data = await api.artifact.getTags(decodedRepo);
-      setTags(data);
+      setTagsData(Array.isArray(data.tags) ? data.tags : []);
     } catch (err) {
-      setTagsError(getErrorMessage(t, err));
       console.error("Failed to load tags:", err);
-    } finally {
-      setTagsLoading(false);
     }
-  }, [decodedRepo, t]);
+  }, [decodedRepo]);
 
   useEffect(() => {
     loadArtifact();
     loadLayerStats();
-  }, [loadArtifact, loadLayerStats]);
+    loadTags();
+  }, [loadArtifact, loadLayerStats, loadTags]);
 
   useEffect(() => {
     if (activeTab !== "filesystem") return;
@@ -152,16 +146,6 @@ export function ArtifactPage() {
       setLayersUsageError(null);
     }
   }, [activeTab, loadLayersUsage]);
-
-  useEffect(() => {
-    if (activeTab === "tags") {
-      loadTags();
-    } else {
-      setTags(null);
-      setTagsLoading(false);
-      setTagsError(null);
-    }
-  }, [activeTab, loadTags]);
 
   useEffect(() => {
     return () => {
@@ -183,18 +167,6 @@ export function ArtifactPage() {
   const handleLayerSelect = (layerIndex: number) => {
     setSelectedLayer(layerIndex);
     setExpandedPaths({});
-  };
-
-  const [tagsSortField, setTagsSortField] = useState<"name" | "size">("name");
-  const [tagsSortDir, setTagsSortDir] = useState<"asc" | "desc">("asc");
-
-  const handleTagsSort = (field: "name" | "size") => {
-    if (tagsSortField === field) {
-      setTagsSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
-    } else {
-      setTagsSortField(field);
-      setTagsSortDir("asc");
-    }
   };
 
   if (loading) {
@@ -219,6 +191,7 @@ export function ArtifactPage() {
         artifact={artifact}
         decodedRepo={decodedRepo}
         decodedTag={decodedTag}
+        tags={tagsData}
       />
 
       <div className="artifact-tabs">
@@ -239,12 +212,6 @@ export function ArtifactPage() {
           onClick={() => setActiveTab("analytics")}
         >
           {t("artifact.analytics")}
-        </button>
-        <button
-          className={`tab-button ${activeTab === "tags" ? "active" : ""}`}
-          onClick={() => setActiveTab("tags")}
-        >
-          {t("artifact.tags")}
         </button>
       </div>
 
@@ -278,7 +245,7 @@ export function ArtifactPage() {
             onFilterChangeTypeChange={setFilterChangeType}
           />
         )}
-        {activeTab === "analytics" && (
+        {activeTab === "analytics" && artifact && (
           <AnalyticsView
             layerStats={layerStats}
             layerStatsLoading={layerStatsLoading}
@@ -289,61 +256,6 @@ export function ArtifactPage() {
             onRetryLayerStats={loadLayerStats}
             onRetryLayersUsage={loadLayersUsage}
           />
-        )}
-        {activeTab === "tags" && (
-          <div className="tags-view">
-            {tagsLoading ? (
-              <div className="tags-loading">{t("common.loading")}</div>
-            ) : tagsError ? (
-              <div className="tags-error">{tagsError}</div>
-            ) : tags && tags.tags.length > 0 ? (
-              <div className="tags-table-container">
-                <table className="tags-table">
-                  <thead>
-                    <tr>
-                      <th
-                        className={`sortable-th ${tagsSortField === "name" ? "active" : ""}`}
-                        onClick={() => handleTagsSort("name")}
-                      >
-                        {t("artifact.tagName")} {tagsSortField === "name" && <span className="sort-arrow">{tagsSortDir === "asc" ? "▲" : "▼"}</span>}
-                      </th>
-                      <th>{t("artifact.digest")}</th>
-                      <th
-                        className={`sortable-th ${tagsSortField === "size" ? "active" : ""}`}
-                        onClick={() => handleTagsSort("size")}
-                      >
-                        {t("artifact.size")} {tagsSortField === "size" && <span className="sort-arrow">{tagsSortDir === "asc" ? "▲" : "▼"}</span>}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[...tags.tags]
-                      .sort((a, b) => {
-                        const mul = tagsSortDir === "asc" ? 1 : -1;
-                        if (tagsSortField === "name") return a.name.localeCompare(b.name) * mul;
-                        return (a.size - b.size) * mul;
-                      })
-                      .map((tagInfo) => (
-                        <tr key={tagInfo.name}>
-                          <td>
-                            <Link
-                              to={`/artifact/${encodeURIComponent(decodedRepo)}/${encodeURIComponent(tagInfo.name)}`}
-                              className="tag-link"
-                            >
-                              {tagInfo.name}
-                            </Link>
-                          </td>
-                          <td className="tag-digest">{tagInfo.digest}</td>
-                          <td>{tagInfo.size_human || tagInfo.size}</td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : tags && tags.tags.length === 0 ? (
-              <div className="tags-empty">{t("common.noData")}</div>
-            ) : null}
-          </div>
         )}
       </div>
     </div>
