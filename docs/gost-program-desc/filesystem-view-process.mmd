@@ -1,0 +1,77 @@
+stateDiagram-v2
+    [*] --> ReceiveRequest: GET /api/v1/artifact/{repo}/{tag}/fs
+
+    state ReceiveRequest {
+        [*] --> ParseParams: layer, mode, name_filter, type_filter, change_filter
+        ParseParams --> [*]
+    }
+
+    ReceiveRequest --> CheckIndexing: Проверка завершённости индексации
+
+    state CheckIndexing {
+        [*] --> QueryLayers: SELECT FROM image_layers WHERE image=?
+        QueryLayers --> IndexingComplete: Записи найдены
+        QueryLayers --> IndexingNotReady: Записей нет
+        IndexingNotReady --> [*]: 409 Conflict
+        IndexingComplete --> [*]
+    }
+
+    CheckIndexing --> MapLayerToReal: Маппинг запрошенного layer на non-empty layer
+    MapLayerToReal --> BuildCumulativeFS: Построение кумулятивной ФС
+
+    state BuildCumulativeFS {
+        [*] --> FindNearestCache: Поиск ближайшего кэшированного слоя в CumulativeCache
+        FindNearestCache --> StartFromCache: Найден кэш layer N
+        FindNearestCache --> StartFromScratch: Кэш не найден
+        StartFromCache --> MergeRemainingLayers: Объединение слоёв N+1..requested
+        StartFromScratch --> MergeAllLayers: Объединение всех слоёв 0..requested
+
+        state MergeAllLayers {
+            [*] --> ForEachLayer: Для каждого non-empty слоя
+            ForEachLayer --> ReadFileIndex: SELECT FROM file_index WHERE layer_digest=?
+            ReadFileIndex --> MergeFiles: Union-merge (поздние перезаписывают ранние)
+            MergeFiles --> ForEachLayer: Следующий слой
+            ForEachLayer --> [*]: []FileInfo готов
+        }
+
+        MergeAllLayers --> [*]
+        MergeRemainingLayers --> [*]
+    }
+
+    BuildCumulativeFS --> CacheResult: Сохранение в in-memory CumulativeCache
+    CacheResult --> ComputeDiff: Сравнение с предыдущим слоем
+
+    state ComputeDiff {
+        [*] --> GetPreviousFS: Получение кумулятивной ФС layer-1
+        GetPreviousFS --> CompareFiles: Вычисление diff
+        CompareFiles --> CheckAdded: Файл только в текущем = added
+        CheckAdded --> CheckModified: В обоих, но разный size/mode/linkname = modified
+        CheckModified --> CheckRemoved: Файл только в предыдущем = removed
+        CheckRemoved --> [*]: DiffResult{added[], modified[], removed[]}
+    }
+
+    ComputeDiff --> BuildFileTree: Построение иерархии
+
+    state BuildFileTree {
+        [*] --> SortByDepth: Сортировка по глубине пути (shallowest first)
+        SortByDepth --> CreateNodes: Создание TreeNode для каждого FileInfo
+        CreateNodes --> AttachToParent: Прикрепление к родительскому узлу
+        AttachToParent --> ApplyChangeType: Применение change_type к узлам
+        ApplyChangeType --> [*]: Дерево TreeNode с change_type
+    }
+
+    BuildFileTree --> ApplyFilters: Фильтрация
+
+    state ApplyFilters {
+        [*] --> FilterByName: name_filter (case-insensitive substring)
+        FilterByName --> FilterByType: type_filter (file/directory/symlink)
+        FilterByType --> FilterByChange: change_filter (added/modified/removed)
+        FilterByChange --> FilterModeCheck: mode (full/diff)
+        FilterModeCheck --> FullMode: mode=full, полное дерево с change_type
+        FilterModeCheck --> DiffMode: mode=diff, только изменённые файлы с родительскими путями
+        FullMode --> [*]
+        DiffMode --> [*]
+    }
+
+    ApplyFilters --> ReturnResponse: FSResult{layer_index, layer_digest, nodes[], total_files, total_dirs, total_size}
+    ReturnResponse --> [*]

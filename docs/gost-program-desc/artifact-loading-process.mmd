@@ -1,0 +1,66 @@
+stateDiagram-v2
+    [*] --> ReceiveRequest: GET /api/v1/artifact/{repo}/{tag}
+
+    state ReceiveRequest {
+        [*] --> ParseRepoTag: Извлечение repo, tag
+        ParseRepoTag --> ParsePlatform: platform (linux/amd64)
+        ParsePlatform --> [*]
+    }
+
+    ReceiveRequest --> FetchManifest: Запрос манифеста к реестру
+
+    state FetchManifest {
+        [*] --> CallRegistry: HTTP GET /v2/{repo}/manifests/{tag}
+        CallRegistry --> ManifestReceived: манифест + config
+        CallRegistry --> Error: 404 Not Found
+        Error --> [*]
+        ManifestReceived --> [*]
+    }
+
+    FetchManifest --> CacheManifest: Сохранение в ~/.cache/oci-cache/manifests/{repo}/{tag}.json
+    CacheManifest --> GetImageLayers: Извлечение списка слоёв
+
+    state GetImageLayers {
+        [*] --> ParseManifest: Разбор манифеста (manifest.mediaType)
+        ParseManifest --> ExtractConfig: Извлечение конфигурации (ImageConfig)
+        ExtractConfig --> MapHistoryToLayers: Маппинг history на layer digests
+
+        state MapHistoryToLayers {
+            [*] --> IterateHistory: Обход истории configFile.History
+            IterateHistory --> CheckLayer: Для каждой записи истории
+            CheckLayer --> SkipEmpty: empty_layer = true (ENV, CMD, LABEL, EXPOSE, ENTRYPOINT, VOLUME, USER, WORKDIR, ARG, STOPSIGNAL, HEALTHCHECK, SHELL, MAINTAINER, ONBUILD)
+            CheckLayer --> MapLayer: empty_layer = false (RUN, COPY, ADD)
+            SkipEmpty --> NextHistory: Пропуск слоя
+            MapLayer --> NextHistory: digest из manifests[n].layers[m]
+            NextHistory --> IterateHistory: Следующая запись
+            IterateHistory --> [*]: Список LayerInfo[]
+        }
+
+        MapHistoryToLayers --> [*]: ImageInfo{layers[], total_size}
+    }
+
+    GetImageLayers --> StartIndexing: Запуск фоновой индексации
+
+    state StartIndexing {
+        [*] --> CheckCache: Проверка наличия в SQLite
+        CheckCache --> SkipIndexing: Уже проиндексировано
+        CheckCache --> AcquireLock: sync.Map.LoadOrStore
+        AcquireLock --> IndexImage: Запуск ensureAndIndexImage()
+        IndexImage --> [*]
+        SkipIndexing --> [*]
+    }
+
+    StartIndexing --> BuildResponse: Построение ArtifactResult
+
+    state BuildResponse {
+        [*] --> ExtractAnnotations: Из raw manifest JSON
+        ExtractAnnotations --> ExtractSubject: subject (referrer)
+        ExtractSubject --> ExtractConfigMap: Из ImageConfig (cmd, env, labels, ports, volumes, entrypoint)
+        ExtractConfigMap --> FetchAllTags: GET /v2/{repo}/tags/list
+        FetchAllTags --> CalculateOverwrittenBytes: Разность размеров
+        CalculateOverwrittenBytes --> BuildLayerInfo: Массив слоёв с index, digest, size, command
+        BuildLayerInfo --> [*]: ArtifactResult{repo, tag, digest, size, architecture, os, config, layers, tags, indexing_status}
+    }
+
+    BuildResponse --> ReturnResponse: 200 OK JSON
+    ReturnResponse --> [*]

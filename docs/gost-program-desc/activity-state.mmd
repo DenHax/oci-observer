@@ -1,0 +1,37 @@
+stateDiagram-v2
+    [*] --> Authenticated: User provides registry credentials
+    Authenticated --> Browsing: Tree loaded
+
+    state Browsing {
+        [*] --> ChoosingAction
+        ChoosingAction --> ExpandingDirectory: Expand/collapse directory
+        ChoosingAction --> SelectingArtifact: Select artifact tag
+        ExpandingDirectory --> ChoosingAction
+        SelectingArtifact --> [*]
+    }
+
+    Browsing --> LoadingArtifact: Artifact selected
+
+    state LoadingArtifact {
+        [*] --> FetchingManifest
+        FetchingManifest --> CachingLayers: Manifest received
+        CachingLayers --> IndexingFiles: Layers cached
+        IndexingFiles --> [*]: Indexing complete
+    }
+
+    LoadingArtifact --> ViewingArtifact: Artifact ready
+
+    state ViewingArtifact {
+        [*] --> SwitchingTab
+        SwitchingTab --> BrowsingLayers: Layers tab
+        SwitchingTab --> BrowsingFilesystem: Filesystem tab
+        SwitchingTab --> BrowsingConfig: Configuration tab
+        SwitchingTab --> ComputingAnalytics: Analytics tab
+        BrowsingLayers --> SwitchingTab
+        BrowsingFilesystem --> SwitchingTab
+        BrowsingConfig --> SwitchingTab
+        ComputingAnalytics --> SwitchingTab
+    }
+
+    ViewingArtifact --> Browsing: Navigate back
+    Browsing --> [*]: Logout

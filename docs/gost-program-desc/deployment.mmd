@@ -1,0 +1,54 @@
+graph TB
+    classDef browser fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+    classDef module fill:#f3e5f5,stroke:#6a1b9a,stroke-width:2px
+    classDef storage fill:#fff8e1,stroke:#f57f17,stroke-width:2px
+    classDef registry fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+
+    subgraph Browser["[Browser] User / DevOps"]
+        SPA["Web Application (React SPA)"]
+    end
+
+    subgraph System["[System] Developed Module"]
+        direction TB
+
+        subgraph APILayer["HTTP Layer"]
+            Router["HTTP Router"]
+            AuthMW["Auth Middleware"]
+        end
+
+        subgraph LogicLayer["Business Logic Layer"]
+            TreeSvc["Registry Tree Service"]
+            ArtSvc["Artifact Service"]
+            FSView["Filesystem View"]
+        end
+
+        subgraph StorageLayer["Storage Layer"]
+            BlobFS["File System: Blob Cache"]
+            ManFS["File System: Manifest Cache"]
+            SQLite["SQLite: Index Database"]
+        end
+    end
+
+    subgraph Registry["[OCI Registry] External OCI Registry"]
+        RegAPI["Registry HTTP API (OCI Distribution Spec)"]
+    end
+
+    SPA -->|"HTTP/HTTPS (JSON API)"| Router
+    Router --> AuthMW
+    AuthMW --> TreeSvc
+    AuthMW --> ArtSvc
+    TreeSvc -->|"File read/write"| BlobFS
+    TreeSvc -->|"File read/write"| ManFS
+    ArtSvc -->|"File read/write"| BlobFS
+    ArtSvc -->|"File read/write"| ManFS
+    ArtSvc -->|"SQL queries"| SQLite
+    ArtSvc --> FSView
+    FSView -->|"File read"| BlobFS
+    FSView -->|"SQL queries"| SQLite
+    TreeSvc -->|"HTTP (OCI Distribution API)"| RegAPI
+    ArtSvc -->|"HTTP (OCI Distribution API)"| RegAPI
+
+    class SPA,Router,AuthMW browser
+    class TreeSvc,ArtSvc,FSView module
+    class BlobFS,ManFS,SQLite storage
+    class RegAPI registry

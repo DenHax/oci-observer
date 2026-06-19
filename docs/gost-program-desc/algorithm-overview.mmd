@@ -1,0 +1,17 @@
+stateDiagram-v2
+    [*] --> Authenticate: Пользователь вводит учётные данные
+    Authenticate --> NavigateTree: Аутентификация успешна
+
+    NavigateTree --> NavigateTree: Разворачивание директорий
+    NavigateTree --> SelectArtifact: Выбор тега артефакта
+
+    SelectArtifact --> IndexArtifact: Загрузка манифеста
+
+    IndexArtifact --> IndexArtifact: Кэширование слоёв на диск
+    IndexArtifact --> IndexArtifact: Индексация файлов в SQLite
+    IndexArtifact --> ViewArtifact: Индексация завершена
+
+    ViewArtifact --> ViewArtifact: Переключение вкладок (слои / ФС / конфиг / аналитика)
+    ViewArtifact --> NavigateTree: Назад к дереву
+
+    NavigateTree --> [*]: Выход из системы

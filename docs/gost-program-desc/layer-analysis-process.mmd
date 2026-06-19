@@ -1,0 +1,75 @@
+stateDiagram-v2
+    [*] --> ReceiveRequest: GET /api/v1/artifact/{repo}/layers-usage
+
+    state ReceiveRequest {
+        [*] --> ParseRepo: Извлечение repo
+        ParseRepo --> [*]
+    }
+
+    ReceiveRequest --> CheckCache: Проверка кэша (layers_usage_cache)
+
+    state CheckCache {
+        [*] --> QueryCache: SELECT FROM layers_usage_cache WHERE repo=?
+        QueryCache --> CacheValid: Запись найдена и TTL не истёк
+        QueryCache --> CacheMiss: Записи нет или TTL истёк
+        CacheValid --> [*]: Возврат кэшированного result_json
+        CacheMiss --> [*]
+    }
+
+    CheckCache --> FetchAllTags: Получение всех тегов репозитория
+
+    state FetchAllTags {
+        [*] --> CallRegistry: GET /v2/{repo}/tags/list
+        CallRegistry --> TagsReceived: tags[]
+        CallRegistry --> Error: Реестр недоступен
+        Error --> [*]: 503 Service Unavailable
+        TagsReceived --> [*]
+    }
+
+    FetchAllTags --> ParallelManifestFetch: Параллельный обход манифестов
+
+    state ParallelManifestFetch {
+        [*] --> PrepareSemaphore: Инициализация semaphore=5
+        PrepareSemaphore --> SpawnGoroutines: Запуск errgroup для каждого тега
+
+        state SpawnGoroutines {
+            [*] --> ForEachTag: Цикл по тегам
+            ForEachTag --> AcquireSem: Захват semaphore (макс. 5 конкурентных)
+            AcquireSem --> FetchManifest: HTTP GET /v2/{repo}/manifests/{tag}
+            FetchManifest --> ExtractLayerDigests: Извлечение digest слоёв
+            ExtractLayerDigests --> ReleaseSem: Освобождение semaphore
+            ReleaseSem --> ForEachTag: Следующий тег
+            ForEachTag --> [*]: Все теги обработаны
+        }
+
+        SpawnGoroutines --> [*]
+    }
+
+    ParallelManifestFetch --> BuildUsageMatrix: Построение матрицы слои x теги
+
+    state BuildUsageMatrix {
+        [*] --> InitLayerMap: Инициализация map digest -> tags
+        InitLayerMap --> IterateResults: Для каждого tag и его digest слоёв
+
+        state IterateResults {
+            [*] --> ForEachLayer: Для каждого digest в манифесте
+            ForEachLayer --> AddTag: Добавление tag в used_by[digerest]
+            AddTag --> ForEachLayer: Следующий слой
+            ForEachLayer --> [*]
+        }
+
+        IterateResults --> SortLayers: Сортировка слоёв по индексу
+        SortLayers --> PopulateCommands: Извлечение команд из первого встреченного манифеста
+        PopulateCommands --> [*]: LayersUsageResult c repo, tags, layers
+    }
+
+    BuildUsageMatrix --> CacheResult: Сохранение в layers_usage_cache (TTL 5 мин)
+
+    state CacheResult {
+        [*] --> UPSERT: INSERT OR REPLACE INTO layers_usage_cache
+        UPSERT --> SetCreatedAt: created_at = NOW
+        SetCreatedAt --> [*]
+    }
+
+    CacheResult --> ReturnResponse: 200 OK JSON
+    ReturnResponse --> [*]

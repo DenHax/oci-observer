@@ -1,0 +1,67 @@
+stateDiagram-v2
+    [*] --> ReceiveRequest: GET /api/v1/tree/{path}
+
+    state ReceiveRequest {
+        [*] --> ParsePath: Извлечение path из URL
+        ParsePath --> ParsePagination: page, page_size
+        ParsePagination --> ParseSort: sort_by, order
+        ParseSort --> ParseFilter: name_filter
+        ParseFilter --> [*]
+    }
+
+    ReceiveRequest --> ListRepos: Запрос к реестру
+
+    state ListRepos {
+        [*] --> CallRegistry: HTTP GET /v2/_catalog
+        CallRegistry --> ReposReceived: Список репозиториев
+        CallRegistry --> Error: Реестр недоступен
+        Error --> [*]
+        ReposReceived --> [*]
+    }
+
+    ListRepos --> FilterByPath: Фильтрация по path-префиксу
+    FilterByPath --> ExtractDirectories: Выделение директорий
+
+    state ExtractDirectories {
+        [*] --> ParseCommonPrefixes: Разбор общих префиксов пути
+        ParseCommonPrefixes --> BuildDirNodes: Создание Node{type=directory}
+        BuildDirNodes --> CalculateDirSize: Рекурсивный подсчёт размера
+
+        state CalculateDirSize {
+            [*] --> CollectRepos: Сбор репозиториев директории
+            CollectRepos --> FetchTags: Для каждого репозитория
+            FetchTags --> SumUniqueLayerDigests: Суммирование уникальных digest слоёв
+            SumUniqueLayerDigests --> [*]
+        }
+
+        CalculateDirSize --> [*]: Node с repo_count, size
+    }
+
+    ExtractDirectories --> ExtractRepositories: Выделение репозиториев
+
+    state ExtractRepositories {
+        [*] --> BuildRepoNodes: Создание Node{type=repository}
+        BuildRepoNodes --> FetchTags: Получение тегов (макс. 5)
+        FetchTags --> CalculateSize: Суммирование размеров
+        CalculateSize --> [*]: Node с tags[], size
+    }
+
+    ExtractRepositories --> ApplyFilter: Фильтр по имени (case-insensitive)
+    ApplyFilter --> Sort: Сортировка (директории -> репозитории, по имени)
+
+    state Sort {
+        [*] --> SortDirectories: Директории по алфавиту
+        SortDirectories --> SortRepositories: Репозитории по алфавиту
+        SortRepositories --> [*]
+    }
+
+    Sort --> Paginate: Пагинация
+
+    state Paginate {
+        [*] --> SliceNodes: Вычисление offset = (page - 1) * page_size
+        SliceNodes --> SetHasNext: has_next = (offset + page_size < total)
+        SetHasNext --> [*]
+    }
+
+    Paginate --> ReturnResponse: TreeResult{nodes[], total_count, page, page_size, has_next}
+    ReturnResponse --> [*]
