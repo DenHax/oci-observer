@@ -78,7 +78,7 @@ digraph Chen {
     Image; R4; Layer; R5; File;
   }
 
-  Image -> R4    [xlabel="1"];
+  Image -> R4    [xlabel="M"];
   R4    -> Layer [xlabel="N"];
 
   Layer -> R5    [xlabel="1"];

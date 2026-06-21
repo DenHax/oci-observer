@@ -98,8 +98,8 @@ digraph ER {
   File -> R5  [xlabel="1"];
   R5   -> Layer [xlabel="N"];
 
-  Layer -> R4 [xlabel="1"];
-  R4    -> Image [xlabel="N"];
+  Layer -> R4 [xlabel="N"];
+  R4    -> Image [xlabel="M"];
 
   // =====================
   // ГЕОМЕТРИЯ

@@ -3,3 +3,4 @@ oci-cache
 out
 .env
 config.ini
+*.docx

@@ -1,38 +1,14 @@
-stateDiagram-v2
-    [*] --> InputCredentials: Пользователь вводит registry, username, password
-    InputCredentials --> ValidateFields: Отправка POST /auth/login
-
-    state ValidateFields {
-        [*] --> CheckRegistry
-        CheckRegistry --> CheckUsername: Registry указан
-        CheckRegistry --> MissingField: Registry пуст
-        CheckUsername --> CheckPassword: Username указан
-        CheckUsername --> MissingField: Username пуст
-        CheckPassword --> FieldsOk: Password указан
-        CheckPassword --> MissingField: Password пуст
-        MissingField --> [*]
-        FieldsOk --> [*]
-    }
-
-    ValidateFields --> CredentialsTest: Поля заполнены
-    ValidateFields --> [*]: Ошибка - поля не заполнены
-
-    state CredentialsTest {
-        [*] --> ListRepositories: Проверка через ListRepositories
-        ListRepositories --> Success: Реестр ответил
-        ListRepositories --> Fail: Ошибка соединения
-        Fail --> [*]
-        Success --> [*]
-    }
-
-    CredentialsTest --> CreateSession: Учётные данные верны
-    CredentialsTest --> [*]: Ошибка - реестр недоступен
-
-    state CreateSession {
-        [*] --> GenerateSessionId: Генерация UUID (64 hex)
-        GenerateSessionId --> StoreSession: Сохранение в map[string]*Session
-        StoreSession --> [*]: Сессия создана (TTL 24ч)
-    }
-
-    CreateSession --> ReturnSuccess: session_id, username, registry, expires_at
-    ReturnSuccess --> [*]
+graph TB
+    Start([Старт]) --> Ввод["Ввод учётных данных"]
+    Ввод --> Адрес["Проверка адреса реестра"]
+    Адрес -->|Указан| Имя["Проверка имени пользователя"]
+    Адрес -->|Не указан| Ошибка["Возврат ошибки"]
+    Имя -->|Указано| Пароль["Проверка пароля"]
+    Имя -->|Не указано| Ошибка
+    Пароль -->|Указан| Доступ["Проверка доступности реестра"]
+    Пароль -->|Не указан| Ошибка
+    Доступ -->|Отвечает| Сессия["Создание сессии"]
+    Доступ -->|Не отвечает| Ошибка
+    Сессия --> Ответ["Формирование ответа аутентификации"]
+    Ответ --> End([Конец])
+    Ошибка --> End

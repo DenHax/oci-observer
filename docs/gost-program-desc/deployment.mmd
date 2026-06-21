@@ -1,54 +1,45 @@
 graph TB
-    classDef browser fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
-    classDef module fill:#f3e5f5,stroke:#6a1b9a,stroke-width:2px
-    classDef storage fill:#fff8e1,stroke:#f57f17,stroke-width:2px
-    classDef registry fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    classDef pool fill:#f0f0f0,stroke:#333,stroke-width:2px
+    classDef lane fill:#fff,stroke:#999,stroke-width:1px
+    classDef task fill:#e3f2fd,stroke:#1565c0,stroke-width:1px
+    classDef datastore fill:#fff8e1,stroke:#e65100,stroke-width:2px
 
-    subgraph Browser["[Browser] User / DevOps"]
-        SPA["Web Application (React SPA)"]
+    subgraph BrowserPool["[Browser] Пользователь / DevOps"]
+        SPA("Веб-приложение (React)")
     end
 
-    subgraph System["[System] Developed Module"]
-        direction TB
-
-        subgraph APILayer["HTTP Layer"]
-            Router["HTTP Router"]
-            AuthMW["Auth Middleware"]
+    subgraph SystemPool["[System] Разработанный модуль"]
+        subgraph APILane["Шлюз API"]
+            Router["Маршрутизатор запросов"]
+            AuthMW["Фильтр проверки сессии"]
         end
-
-        subgraph LogicLayer["Business Logic Layer"]
-            TreeSvc["Registry Tree Service"]
-            ArtSvc["Artifact Service"]
-            FSView["Filesystem View"]
+        subgraph LogicLane["Бизнес-логика"]
+            TreeSvc["Рендер дерева реестра"]
+            ArtSvc["Сервис обработки артефактов"]
+            FSView["Обозреватель файловой системы"]
         end
-
-        subgraph StorageLayer["Storage Layer"]
-            BlobFS["File System: Blob Cache"]
-            ManFS["File System: Manifest Cache"]
-            SQLite["SQLite: Index Database"]
+        subgraph StorageLane["Хранилище"]
+            BlobCache[("Файловое хранилище кэша блобов и манифестов")]
+            SQLiteDB[("Индексная база данных SQLite")]
         end
     end
 
-    subgraph Registry["[OCI Registry] External OCI Registry"]
-        RegAPI["Registry HTTP API (OCI Distribution Spec)"]
+    subgraph RegistryPool["[OCI Registry] Внешний реестр"]
+        RegAPI("API реестра (OCI Distribution)")
     end
 
-    SPA -->|"HTTP/HTTPS (JSON API)"| Router
+    SPA -.->|"HTTP / HTTPS (JSON)"| Router
     Router --> AuthMW
     AuthMW --> TreeSvc
     AuthMW --> ArtSvc
-    TreeSvc -->|"File read/write"| BlobFS
-    TreeSvc -->|"File read/write"| ManFS
-    ArtSvc -->|"File read/write"| BlobFS
-    ArtSvc -->|"File read/write"| ManFS
-    ArtSvc -->|"SQL queries"| SQLite
-    ArtSvc --> FSView
-    FSView -->|"File read"| BlobFS
-    FSView -->|"SQL queries"| SQLite
-    TreeSvc -->|"HTTP (OCI Distribution API)"| RegAPI
-    ArtSvc -->|"HTTP (OCI Distribution API)"| RegAPI
+    TreeSvc --- BlobCache
+    ArtSvc --- BlobCache
+    ArtSvc --- SQLiteDB
+    ArtSvc --- FSView
+    FSView --- BlobCache
+    FSView --- SQLiteDB
+    TreeSvc -.->|"HTTP"| RegAPI
+    ArtSvc -.->|"HTTP"| RegAPI
 
-    class SPA,Router,AuthMW browser
-    class TreeSvc,ArtSvc,FSView module
-    class BlobFS,ManFS,SQLite storage
-    class RegAPI registry
+    class SPA,Router,AuthMW,TreeSvc,ArtSvc,FSView,RegAPI task
+    class BlobCache,SQLiteDB datastore

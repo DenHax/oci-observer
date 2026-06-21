@@ -67,7 +67,7 @@ Registry ||--o{ Repository : содержит
 Repository ||--o{ Tag : имеет
 Tag }o--|| Image : указывает на
 
-Image ||--o{ Layer : состоит из
+Image }o--o{ Layer : состоит из
 Layer ||--o{ File : включает
 
 
