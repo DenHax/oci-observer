@@ -92,16 +92,6 @@ export function AnalyticsView({
 
   const renderLayerStatsError = () => {
     if (!layerStatsError) return null;
-    if (layerStatsError.includes("indexing_not_ready")) {
-      return (
-        <div className="analytics-not-ready">
-          <span>{t("errors.indexingNotReady")}</span>
-          <button className="retry-btn" onClick={onRetryLayerStats}>
-            {t("common.retry")}
-          </button>
-        </div>
-      );
-    }
     return (
       <div className="analytics-error">
         <span>{getErrorMessage(t, new ApiError(null, 0, layerStatsError))}</span>

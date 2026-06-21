@@ -63,21 +63,6 @@ func (s *SQLite) initSchema() error {
 	);
 	CREATE INDEX IF NOT EXISTS idx_file_index_layer ON file_index(layer_digest);
 	CREATE INDEX IF NOT EXISTS idx_file_index_path ON file_index(path);
-
-	CREATE TABLE IF NOT EXISTS layer_stats_cache (
-		id INTEGER PRIMARY KEY,
-		image TEXT NOT NULL UNIQUE,
-		layer_digest_hash TEXT NOT NULL,
-		result_json TEXT NOT NULL,
-		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-	);
-
-	CREATE TABLE IF NOT EXISTS layers_usage_cache (
-		id INTEGER PRIMARY KEY,
-		repo TEXT NOT NULL UNIQUE,
-		result_json TEXT NOT NULL,
-		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-	);
 	`
 
 	_, err := s.db.Exec(schema)
@@ -301,105 +286,6 @@ func (s *SQLite) GetFilesByPathPrefix(ctx context.Context, digest, prefix string
 func (s *SQLite) GetOldImages(ctx context.Context, threshold time.Time) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT DISTINCT image FROM image_layers
-		WHERE created_at < ?
-	`, threshold)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var images []string
-	for rows.Next() {
-		var i string
-		if err := rows.Scan(&i); err != nil {
-			return nil, err
-		}
-		images = append(images, i)
-	}
-	return images, nil
-}
-
-type CachedLayerStats struct {
-	ID              int64
-	Image           string
-	LayerDigestHash string
-	ResultJSON      string
-	CreatedAt       time.Time
-}
-
-func (s *SQLite) GetLayerStatsCache(ctx context.Context, image string) (*CachedLayerStats, error) {
-	row := s.db.QueryRowContext(ctx, `
-		SELECT id, image, layer_digest_hash, result_json, created_at
-		FROM layer_stats_cache
-		WHERE image = ?
-	`, image)
-	var c CachedLayerStats
-	err := row.Scan(&c.ID, &c.Image, &c.LayerDigestHash, &c.ResultJSON, &c.CreatedAt)
-	if err != nil {
-		return nil, err
-	}
-	return &c, nil
-}
-
-func (s *SQLite) SetLayerStatsCache(ctx context.Context, image, digestHash, resultJSON string) error {
-	_, err := s.db.ExecContext(ctx, `
-		INSERT INTO layer_stats_cache (image, layer_digest_hash, result_json)
-		VALUES (?, ?, ?)
-		ON CONFLICT(image) DO UPDATE SET
-			layer_digest_hash = excluded.layer_digest_hash,
-			result_json = excluded.result_json,
-			created_at = CURRENT_TIMESTAMP
-	`, image, digestHash, resultJSON)
-	return err
-}
-
-func (s *SQLite) DeleteLayerStatsCache(ctx context.Context, image string) error {
-	_, err := s.db.ExecContext(ctx, `DELETE FROM layer_stats_cache WHERE image = ?`, image)
-	return err
-}
-
-func (s *SQLite) GetLayersUsageCache(ctx context.Context, repo string) ([]byte, error) {
-	var result string
-	err := s.db.QueryRowContext(ctx, `SELECT result_json FROM layers_usage_cache WHERE repo = ? AND created_at > datetime('now', '-5 minutes')`, repo).Scan(&result)
-	if err != nil {
-		return nil, err
-	}
-	return []byte(result), nil
-}
-
-func (s *SQLite) SetLayersUsageCache(ctx context.Context, repo string, data []byte) error {
-	_, err := s.db.ExecContext(ctx, `
-		INSERT INTO layers_usage_cache (repo, result_json) VALUES (?, ?)
-		ON CONFLICT(repo) DO UPDATE SET result_json = excluded.result_json, created_at = CURRENT_TIMESTAMP
-	`, repo, string(data))
-	return err
-}
-
-func (s *SQLite) DeleteLayersUsageCache(ctx context.Context, repo string) error {
-	_, err := s.db.ExecContext(ctx, `DELETE FROM layers_usage_cache WHERE repo = ?`, repo)
-	return err
-}
-
-func (s *SQLite) GetOldLayersUsageCaches(ctx context.Context, threshold time.Time) ([]string, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT repo FROM layers_usage_cache WHERE created_at < ?`, threshold)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var repos []string
-	for rows.Next() {
-		var r string
-		if err := rows.Scan(&r); err != nil {
-			return nil, err
-		}
-		repos = append(repos, r)
-	}
-	return repos, nil
-}
-
-func (s *SQLite) GetOldLayerStatsCaches(ctx context.Context, threshold time.Time) ([]string, error) {
-	rows, err := s.db.QueryContext(ctx, `
-		SELECT image FROM layer_stats_cache
 		WHERE created_at < ?
 	`, threshold)
 	if err != nil {

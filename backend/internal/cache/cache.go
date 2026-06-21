@@ -172,41 +172,6 @@ func (c *Cache) GetLayerBlobPath(digest string) string {
 	return BlobPath(c.config.BlobDir, digest)
 }
 
-func (c *Cache) GetCachedLayerStats(ctx context.Context, repo, tag, currentHash string) ([]byte, bool) {
-	image := EscapeRepo(repo) + ":" + tag
-	cached, err := c.sqlite.GetLayerStatsCache(ctx, image)
-	if err != nil || cached.LayerDigestHash != currentHash {
-		return nil, false
-	}
-	return []byte(cached.ResultJSON), true
-}
-
-func (c *Cache) SetCachedLayerStats(ctx context.Context, repo, tag, digestHash string, resultJSON []byte) error {
-	image := EscapeRepo(repo) + ":" + tag
-	return c.sqlite.SetLayerStatsCache(ctx, image, digestHash, string(resultJSON))
-}
-
-func (c *Cache) GetCachedLayersUsage(ctx context.Context, repo string) ([]byte, bool) {
-	data, err := c.sqlite.GetLayersUsageCache(ctx, repo)
-	if err != nil {
-		return nil, false
-	}
-	return data, true
-}
-
-func (c *Cache) SetCachedLayersUsage(ctx context.Context, repo string, data []byte) error {
-	return c.sqlite.SetLayersUsageCache(ctx, repo, data)
-}
-
-func (c *Cache) InvalidateLayerStatsCache(ctx context.Context, repo, tag string) error {
-	image := EscapeRepo(repo) + ":" + tag
-	return c.sqlite.DeleteLayerStatsCache(ctx, image)
-}
-
-func (c *Cache) InvalidateLayersUsageCache(ctx context.Context, repo string) error {
-	return c.sqlite.DeleteLayersUsageCache(ctx, repo)
-}
-
 func (c *Cache) Cleanup(ttl time.Duration) error {
 	ctx := context.Background()
 	threshold := time.Now().Add(-ttl)
@@ -243,26 +208,6 @@ func (c *Cache) Cleanup(ttl time.Duration) error {
 
 		if err := c.sqlite.DeleteFileEntriesByLayer(ctx, digest); err != nil {
 			c.logger.Warnf("Failed to delete file entries from DB: %v", err)
-		}
-	}
-
-	oldStatsImages, err := c.sqlite.GetOldLayerStatsCaches(ctx, threshold)
-	if err != nil {
-		return err
-	}
-	for _, img := range oldStatsImages {
-		if err := c.sqlite.DeleteLayerStatsCache(ctx, img); err != nil {
-			c.logger.Warnf("Failed to delete layer stats cache for %s: %v", img, err)
-		}
-	}
-
-	oldUsageRepos, err := c.sqlite.GetOldLayersUsageCaches(ctx, threshold)
-	if err != nil {
-		return err
-	}
-	for _, repo := range oldUsageRepos {
-		if err := c.sqlite.DeleteLayersUsageCache(ctx, repo); err != nil {
-			c.logger.Warnf("Failed to delete layers usage cache for %s: %v", repo, err)
 		}
 	}
 

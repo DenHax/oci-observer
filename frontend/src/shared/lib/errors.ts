@@ -13,8 +13,6 @@ export function getErrorMessage(
           return t("errors.invalidCredentials");
         case "artifact_not_found":
           return t("errors.artifactNotFound");
-        case "indexing_not_ready":
-          return t("errors.indexingNotReady");
         case "registry_unreachable":
           return t("errors.registryUnreachable");
         default:

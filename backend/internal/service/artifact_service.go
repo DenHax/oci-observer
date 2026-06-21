@@ -2,8 +2,6 @@ package service
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -261,13 +259,6 @@ func (s *ArtifactService) DownloadFile(ctx context.Context, repo, tag, filePath 
 }
 
 func (s *ArtifactService) GetLayersUsage(ctx context.Context, client registry.RegistryClient, repo string) (*tree.LayersUsageResult, error) {
-	if cached, ok := s.cache.GetCachedLayersUsage(ctx, repo); ok {
-		var result tree.LayersUsageResult
-		if err := json.Unmarshal(cached, &result); err == nil {
-			return &result, nil
-		}
-	}
-
 	tags, err := client.GetTags(ctx, repo)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get tags: %w", err)
@@ -339,17 +330,11 @@ func (s *ArtifactService) GetLayersUsage(ctx context.Context, client registry.Re
 		return layers[i].Index < layers[j].Index
 	})
 
-	result := &tree.LayersUsageResult{
+	return &tree.LayersUsageResult{
 		Repository: repo,
 		Tags:       tags,
 		Layers:     layers,
-	}
-
-	if data, err := json.Marshal(result); err == nil {
-		s.cache.SetCachedLayersUsage(ctx, repo, data)
-	}
-
-	return result, nil
+	}, nil
 }
 
 func isEmptyLayer(command string) bool {
@@ -385,48 +370,15 @@ func isEmptyLayer(command string) bool {
 	return false
 }
 
-func layerDigestHash(layers []registry.LayerInfo) string {
-	h := sha256.New()
-	for _, l := range layers {
-		if l.Digest != "" {
-			h.Write([]byte(l.Digest))
-		}
-	}
-	return hex.EncodeToString(h.Sum(nil))
-}
-
 func (s *ArtifactService) GetLayerStats(ctx context.Context, client registry.RegistryClient, repo, tag string) (*tree.LayerStatsResult, error) {
 	imageInfo, _, err := client.GetLayersByManifestDigest(ctx, repo, tag, "", true)
 	if err != nil {
 		return nil, err
 	}
 
-	digestHash := layerDigestHash(imageInfo.Layers)
+	cachedLayers, _ := s.cache.GetImageLayers(ctx, repo, tag)
 
-	if cached, ok := s.cache.GetCachedLayerStats(ctx, repo, tag, digestHash); ok {
-		var result tree.LayerStatsResult
-		if err := json.Unmarshal(cached, &result); err == nil {
-			return &result, nil
-		}
-	}
-
-	cachedLayers, err := s.cache.GetImageLayers(ctx, repo, tag)
-	if err != nil {
-		return nil, err
-	}
-
-	if len(cachedLayers) == 0 {
-		s.StartIndexing(ctx, client, repo, tag, "")
-		return nil, fmt.Errorf("%w: image is being indexed, try again later", ErrIndexingNotReady)
-	}
-
-	result := s.computeLayerStats(ctx, repo, tag, imageInfo, cachedLayers)
-
-	if data, err := json.Marshal(result); err == nil {
-		s.cache.SetCachedLayerStats(ctx, repo, tag, digestHash, data)
-	}
-
-	return result, nil
+	return s.computeLayerStats(ctx, repo, tag, imageInfo, cachedLayers), nil
 }
 
 func (s *ArtifactService) computeLayerStats(ctx context.Context, repo, tag string, imageInfo *registry.ImageInfo, cachedLayers []cache.ImageLayer) *tree.LayerStatsResult {
@@ -436,6 +388,8 @@ func (s *ArtifactService) computeLayerStats(ctx context.Context, repo, tag strin
 			nonEmptyCachedLayers = append(nonEmptyCachedLayers, l)
 		}
 	}
+
+	hasCachedLayers := len(nonEmptyCachedLayers) > 0
 
 	digestMap := make(map[int]string)
 	for _, l := range cachedLayers {
@@ -479,34 +433,34 @@ func (s *ArtifactService) computeLayerStats(ctx context.Context, repo, tag strin
 			}
 			size = layer.Size
 
-			stats, err := s.computeLayerFileStats(ctx, repo, tag, realLayerIndex)
-			if err == nil {
-				fileStats = stats
-			}
-
-			cumulativeFiles, cumErr := s.fsview.GetOrBuildCumulative(ctx, image, nonEmptyCachedLayers, realLayerIndex)
-			if cumErr == nil {
-				prevCumulative, prevErr := s.fsview.GetOrBuildCumulative(ctx, image, nonEmptyCachedLayers, realLayerIndex-1)
-				prevFiles := cumulativeFiles
-				if prevErr == nil {
-					prevFiles = prevCumulative
+			if hasCachedLayers {
+				stats, err := s.computeLayerFileStats(ctx, repo, tag, realLayerIndex)
+				if err == nil {
+					fileStats = stats
 				}
 
-				diff := fsview.ComputeDiff(prevFiles, cumulativeFiles)
-
-				totalFiles := 0
-				for _, f := range cumulativeFiles {
-					if f.Type != fsview.FileTypeDirectory {
-						totalFiles++
+				cumulativeFiles, cumErr := s.fsview.GetOrBuildCumulative(ctx, image, nonEmptyCachedLayers, realLayerIndex)
+				if cumErr == nil {
+					prevCumulative, prevErr := s.fsview.GetOrBuildCumulative(ctx, image, nonEmptyCachedLayers, realLayerIndex-1)
+					prevFiles := cumulativeFiles
+					if prevErr == nil {
+						prevFiles = prevCumulative
 					}
+
+					diff := fsview.ComputeDiff(prevFiles, cumulativeFiles)
+
+					totalFilesInLayer := 0
+					for _, f := range cumulativeFiles {
+						if f.Type != fsview.FileTypeDirectory {
+							totalFilesInLayer++
+						}
+					}
+					fsStats = diffResultToLayerFileStats(diff, totalFilesInLayer)
+
+					topFiles = getTopFilesFromFiles(cumulativeFiles, 10)
+
+					unarchivedFsSize = cumulativeFsSize(cumulativeFiles)
 				}
-				fsStats = diffResultToLayerFileStats(diff, totalFiles)
-
-				topFiles = getTopFilesFromFiles(cumulativeFiles, 10)
-
-				unarchivedFsSize = cumulativeFsSize(cumulativeFiles)
-			} else {
-				unarchivedFsSize, _ = s.computeUnarchivedFsSize(ctx, repo, tag, realLayerIndex)
 			}
 		}
 
@@ -531,29 +485,6 @@ func (s *ArtifactService) computeLayerStats(ctx context.Context, repo, tag strin
 		Layers:         items,
 		TotalSize:      totalSize,
 		TotalSizeHuman: formatSize(totalSize),
-	}
-}
-
-func (s *ArtifactService) precomputeAndCacheLayerStats(ctx context.Context, client registry.RegistryClient, repo, tag string) {
-	imageInfo, _, err := client.GetLayersByManifestDigest(ctx, repo, tag, "", true)
-	if err != nil {
-		s.logger.Warnf("Failed to get image info for precomputing stats: %v", err)
-		return
-	}
-
-	cachedLayers, err := s.cache.GetImageLayers(ctx, repo, tag)
-	if err != nil || len(cachedLayers) == 0 {
-		return
-	}
-
-	digestHash := layerDigestHash(imageInfo.Layers)
-
-	result := s.computeLayerStats(ctx, repo, tag, imageInfo, cachedLayers)
-
-	if data, err := json.Marshal(result); err == nil {
-		if err := s.cache.SetCachedLayerStats(ctx, repo, tag, digestHash, data); err != nil {
-			s.logger.Warnf("Failed to cache layer stats for %s/%s: %v", repo, tag, err)
-		}
 	}
 }
 
@@ -708,43 +639,6 @@ func cumulativeFsSize(files []fsview.FileInfo) int64 {
 	return totalSize
 }
 
-func (s *ArtifactService) computeUnarchivedFsSize(ctx context.Context, repo, tag string, layerIndex int) (int64, error) {
-	allLayers, err := s.cache.GetImageLayers(ctx, repo, tag)
-	if err != nil {
-		return 0, err
-	}
-
-	var layers []cache.ImageLayer
-	for _, l := range allLayers {
-		if l.LayerDigest != "" {
-			layers = append(layers, l)
-		}
-	}
-
-	if layerIndex < 1 || layerIndex > len(layers) {
-		layerIndex = len(layers)
-	}
-
-	var files []fsview.FileInfo
-	for i := 0; i < layerIndex; i++ {
-		layerFiles, err := s.fsview.GetLayerFiles(ctx, layers[i])
-		if err != nil {
-			return 0, fmt.Errorf("failed to extract files from layer %d: %w", i+1, err)
-		}
-		files = append(files, layerFiles...)
-	}
-	files = fsview.MergeFiles(files)
-
-	var totalSize int64
-	for _, f := range files {
-		if f.Type != fsview.FileTypeDirectory {
-			totalSize += f.Size
-		}
-	}
-
-	return totalSize, nil
-}
-
 func (s *ArtifactService) indexLayerFiles(ctx context.Context, layerDigest string) error {
 	blobPath := s.cache.GetLayerBlobPath(layerDigest)
 	if _, err := os.Stat(blobPath); err != nil {
@@ -820,14 +714,6 @@ func (s *ArtifactService) ensureAndIndexImage(ctx context.Context, client regist
 	if err := s.cache.IndexImage(ctx, repo, tag, layers); err != nil {
 		return err
 	}
-
-	if err := s.cache.InvalidateLayerStatsCache(ctx, repo, tag); err != nil {
-		s.logger.Warnf("failed to invalidate layer stats cache for %s/%s: %v", repo, tag, err)
-	}
-	if err := s.cache.InvalidateLayersUsageCache(ctx, repo); err != nil {
-		s.logger.Warnf("failed to invalidate layers usage cache for %s: %v", repo, err)
-	}
-	s.precomputeAndCacheLayerStats(ctx, client, repo, tag)
 
 	return nil
 }

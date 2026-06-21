@@ -16,7 +16,6 @@
     "invalidRegistry": "Invalid registry URL. Check the address and try again.",
     "invalidCredentials": "Invalid username or password.",
     "artifactNotFound": "Artifact not found.",
-    "indexingNotReady": "Data is still being processed. Try again later.",
     "registryUnreachable": "Registry is unreachable. Check your connection.",
     "loginFailed": "Login failed. Check your credentials.",
     "noMatchingFiles": "No matching files found.",

@@ -438,10 +438,6 @@ func (h *Handler) GetLayerStats(w http.ResponseWriter, r *http.Request) {
 	result, err := h.artifactService.GetLayerStats(ctx, client, repo, tag)
 	if err != nil {
 		h.logger.WithContext(ctx).Errorf("Failed to get layer stats: %v", err)
-		if errors.Is(err, service.ErrIndexingNotReady) {
-			writeIndexingNotReady(w)
-			return
-		}
 		switch {
 		case errors.Is(err, registry.ErrInvalidCredentials):
 			writeInvalidCredentials(w)
