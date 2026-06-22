@@ -18,16 +18,16 @@ func TestSQLiteInit(t *testing.T) {
 	defer db.Close()
 
 	ctx := context.Background()
-	layers, err := db.GetImageLayers(ctx, "test:latest")
+	layers, err := db.GetManifestLayers(ctx, "sha256:test")
 	if err != nil {
-		t.Fatalf("GetImageLayers() error = %v", err)
+		t.Fatalf("GetManifestLayers() error = %v", err)
 	}
 	if len(layers) != 0 {
 		t.Errorf("Expected 0 layers, got %d", len(layers))
 	}
 }
 
-func TestInsertAndGetImageLayers(t *testing.T) {
+func TestUpsertAndGetTagIndex(t *testing.T) {
 	tmpFile := t.TempDir() + "/test.db"
 	defer os.Remove(tmpFile)
 
@@ -38,21 +38,55 @@ func TestInsertAndGetImageLayers(t *testing.T) {
 	defer db.Close()
 
 	ctx := context.Background()
-	image := "library__nginx:latest"
 
-	err = db.InsertImageLayer(ctx, image, "sha256:abc123", 1, 1024)
+	err = db.UpsertTagIndex(ctx, "library/nginx", "latest", "sha256:abc123", "application/vnd.oci.image.manifest.v1+json")
 	if err != nil {
-		t.Fatalf("InsertImageLayer() error = %v", err)
+		t.Fatalf("UpsertTagIndex() error = %v", err)
 	}
 
-	err = db.InsertImageLayer(ctx, image, "sha256:def456", 2, 2048)
+	digest, err := db.GetManifestDigest(ctx, "library/nginx", "latest")
 	if err != nil {
-		t.Fatalf("InsertImageLayer() error = %v", err)
+		t.Fatalf("GetManifestDigest() error = %v", err)
+	}
+	if digest != "sha256:abc123" {
+		t.Errorf("Digest = %q, want sha256:abc123", digest)
 	}
 
-	layers, err := db.GetImageLayers(ctx, image)
+	digest, err = db.GetManifestDigest(ctx, "library/nginx", "nonexistent")
 	if err != nil {
-		t.Fatalf("GetImageLayers() error = %v", err)
+		t.Fatalf("GetManifestDigest() error = %v", err)
+	}
+	if digest != "" {
+		t.Errorf("Expected empty digest for nonexistent tag, got %q", digest)
+	}
+}
+
+func TestInsertAndGetManifestLayers(t *testing.T) {
+	tmpFile := t.TempDir() + "/test.db"
+	defer os.Remove(tmpFile)
+
+	db, err := NewSQLite(tmpFile)
+	if err != nil {
+		t.Fatalf("NewSQLite() error = %v", err)
+	}
+	defer db.Close()
+
+	ctx := context.Background()
+	manifestDigest := "sha256:manifest123"
+
+	err = db.InsertManifestLayer(ctx, manifestDigest, "sha256:abc123", 1, 1024)
+	if err != nil {
+		t.Fatalf("InsertManifestLayer() error = %v", err)
+	}
+
+	err = db.InsertManifestLayer(ctx, manifestDigest, "sha256:def456", 2, 2048)
+	if err != nil {
+		t.Fatalf("InsertManifestLayer() error = %v", err)
+	}
+
+	layers, err := db.GetManifestLayers(ctx, manifestDigest)
+	if err != nil {
+		t.Fatalf("GetManifestLayers() error = %v", err)
 	}
 
 	if len(layers) != 2 {
@@ -78,13 +112,13 @@ func TestGetLayerDigestByOrder(t *testing.T) {
 	defer db.Close()
 
 	ctx := context.Background()
-	image := "test__repo:v1"
+	manifestDigest := "sha256:manifest123"
 
-	db.InsertImageLayer(ctx, image, "sha256:layer1", 1, 1000)
-	db.InsertImageLayer(ctx, image, "sha256:layer2", 2, 2000)
-	db.InsertImageLayer(ctx, image, "sha256:layer3", 3, 3000)
+	db.InsertManifestLayer(ctx, manifestDigest, "sha256:layer1", 1, 1000)
+	db.InsertManifestLayer(ctx, manifestDigest, "sha256:layer2", 2, 2000)
+	db.InsertManifestLayer(ctx, manifestDigest, "sha256:layer3", 3, 3000)
 
-	digest, size, err := db.GetLayerDigestByOrder(ctx, image, 2)
+	digest, size, err := db.GetLayerDigestByOrder(ctx, manifestDigest, 2)
 	if err != nil {
 		t.Fatalf("GetLayerDigestByOrder() error = %v", err)
 	}
@@ -183,7 +217,7 @@ func TestGetFilesByPathPrefix(t *testing.T) {
 	}
 }
 
-func TestGetOldImages(t *testing.T) {
+func TestGetOldManifestLayers(t *testing.T) {
 	t.Skip("Skipping - timestamp precision issues in test")
 	tmpFile := t.TempDir() + "/test.db"
 	defer os.Remove(tmpFile)
@@ -196,22 +230,22 @@ func TestGetOldImages(t *testing.T) {
 
 	ctx := context.Background()
 
-	db.InsertImageLayer(ctx, "old__image:v1", "sha256:abc", 1, 1000)
+	db.InsertManifestLayer(ctx, "sha256:old", "sha256:abc", 1, 1000)
 
 	time.Sleep(10 * time.Millisecond)
 	threshold := time.Now()
 
-	db.InsertImageLayer(ctx, "new__image:v1", "sha256:def", 1, 1000)
+	db.InsertManifestLayer(ctx, "sha256:new", "sha256:def", 1, 1000)
 
-	oldImages, err := db.GetOldImages(ctx, threshold)
+	oldDigests, err := db.GetOldManifestLayers(ctx, threshold)
 	if err != nil {
-		t.Fatalf("GetOldImages() error = %v", err)
+		t.Fatalf("GetOldManifestLayers() error = %v", err)
 	}
 
-	if len(oldImages) != 1 {
-		t.Errorf("Expected 1 old image, got %d: %v", len(oldImages), oldImages)
+	if len(oldDigests) != 1 {
+		t.Errorf("Expected 1 old manifest, got %d: %v", len(oldDigests), oldDigests)
 	}
-	if oldImages[0] != "old__image:v1" {
-		t.Errorf("Got %q, want old__image:v1", oldImages[0])
+	if oldDigests[0] != "sha256:old" {
+		t.Errorf("Got %q, want sha256:old", oldDigests[0])
 	}
 }

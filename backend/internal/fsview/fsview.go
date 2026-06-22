@@ -22,12 +22,12 @@ func NewFSView(c *cache.Cache) *FSView {
 	}
 }
 
-func (f *FSView) GetOrBuildCumulative(ctx context.Context, image string, layers []cache.ImageLayer, layerIndex int) ([]FileInfo, error) {
-	if cached, ok := f.cumulativeCache.Get(image, layerIndex); ok {
+func (f *FSView) GetOrBuildCumulative(ctx context.Context, manifestDigest string, layers []cache.ManifestLayer, layerIndex int) ([]FileInfo, error) {
+	if cached, ok := f.cumulativeCache.Get(manifestDigest, layerIndex); ok {
 		return cached, nil
 	}
 
-	baseFiles, nearestIdx, found := f.cumulativeCache.GetNearest(image, layerIndex)
+	baseFiles, nearestIdx, found := f.cumulativeCache.GetNearest(manifestDigest, layerIndex)
 	if !found {
 		nearestIdx = 0
 		baseFiles = nil
@@ -44,13 +44,13 @@ func (f *FSView) GetOrBuildCumulative(ctx context.Context, image string, layers 
 		files = append(files, layerFiles...)
 		files = MergeFiles(files)
 
-		f.cumulativeCache.Set(image, i+1, files)
+		f.cumulativeCache.Set(manifestDigest, i+1, files)
 	}
 
 	return files, nil
 }
 
-func (f *FSView) GetLayerFiles(ctx context.Context, layer cache.ImageLayer) ([]FileInfo, error) {
+func (f *FSView) GetLayerFiles(ctx context.Context, layer cache.ManifestLayer) ([]FileInfo, error) {
 	entries, err := f.cache.SQLite().GetFilesByLayer(ctx, layer.LayerDigest)
 	if err == nil && len(entries) > 0 {
 		return convertFileEntries(entries), nil
@@ -76,15 +76,13 @@ func convertFileEntries(entries []cache.FileEntry) []FileInfo {
 	return files
 }
 
-func (f *FSView) getNonEmptyLayers(ctx context.Context, repo, tag string) ([]cache.ImageLayer, string, error) {
-	allLayers, err := f.cache.GetImageLayers(ctx, repo, tag)
+func (f *FSView) getNonEmptyLayers(ctx context.Context, manifestDigest string) ([]cache.ManifestLayer, error) {
+	allLayers, err := f.cache.GetManifestLayers(ctx, manifestDigest)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to get layers: %w", err)
+		return nil, fmt.Errorf("failed to get layers: %w", err)
 	}
 
-	image := cache.EscapeRepo(repo) + ":" + tag
-
-	var layers []cache.ImageLayer
+	var layers []cache.ManifestLayer
 	for _, l := range allLayers {
 		if l.LayerDigest != "" {
 			layers = append(layers, l)
@@ -92,14 +90,14 @@ func (f *FSView) getNonEmptyLayers(ctx context.Context, repo, tag string) ([]cac
 	}
 
 	if len(layers) == 0 {
-		return nil, "", fmt.Errorf("no layers found for image %s", image)
+		return nil, fmt.Errorf("no layers found for manifest %s", manifestDigest)
 	}
 
-	return layers, image, nil
+	return layers, nil
 }
 
-func (f *FSView) buildCumulativeFS(ctx context.Context, image string, layers []cache.ImageLayer, layerIndex int) ([]FileInfo, []*TreeNode, error) {
-	files, err := f.GetOrBuildCumulative(ctx, image, layers, layerIndex)
+func (f *FSView) buildCumulativeFS(ctx context.Context, manifestDigest string, layers []cache.ManifestLayer, layerIndex int) ([]FileInfo, []*TreeNode, error) {
+	files, err := f.GetOrBuildCumulative(ctx, manifestDigest, layers, layerIndex)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -107,7 +105,7 @@ func (f *FSView) buildCumulativeFS(ctx context.Context, image string, layers []c
 	nodes := BuildFileTree(files)
 
 	if layerIndex >= 1 {
-		prevFiles, err := f.GetOrBuildCumulative(ctx, image, layers, layerIndex-1)
+		prevFiles, err := f.GetOrBuildCumulative(ctx, manifestDigest, layers, layerIndex-1)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -148,8 +146,8 @@ func computeFSTotals(files []FileInfo) (int, int, int64) {
 	return totalFiles, totalDirs, totalSize
 }
 
-func (f *FSView) GetFilesystem(ctx context.Context, repo, tag string, layerIndex int, filter string, fileType string, page, pageSize int, mode string, changeTypeFilter string) (*FSResult, error) {
-	layers, image, err := f.getNonEmptyLayers(ctx, repo, tag)
+func (f *FSView) GetFilesystem(ctx context.Context, manifestDigest string, layerIndex int, filter string, fileType string, page, pageSize int, mode string, changeTypeFilter string) (*FSResult, error) {
+	layers, err := f.getNonEmptyLayers(ctx, manifestDigest)
 	if err != nil {
 		return nil, err
 	}
@@ -160,7 +158,7 @@ func (f *FSView) GetFilesystem(ctx context.Context, repo, tag string, layerIndex
 
 	currentLayer := layers[layerIndex-1]
 
-	files, nodes, err := f.buildCumulativeFS(ctx, image, layers, layerIndex)
+	files, nodes, err := f.buildCumulativeFS(ctx, manifestDigest, layers, layerIndex)
 	if err != nil {
 		return nil, err
 	}
@@ -179,7 +177,12 @@ func (f *FSView) GetFilesystem(ctx context.Context, repo, tag string, layerIndex
 }
 
 func (f *FSView) GetFileContent(ctx context.Context, repo, tag, filePath string, layerIndex int) (*FileContentResult, error) {
-	layers, err := f.cache.GetImageLayers(ctx, repo, tag)
+	manifestDigest, err := f.cache.GetManifestDigest(ctx, repo, tag)
+	if err != nil || manifestDigest == "" {
+		return nil, fmt.Errorf("no manifest digest found for %s:%s", repo, tag)
+	}
+
+	layers, err := f.cache.GetManifestLayers(ctx, manifestDigest)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get layers: %w", err)
 	}
@@ -257,7 +260,12 @@ func (f *FSView) GetFileContent(ctx context.Context, repo, tag, filePath string,
 }
 
 func (f *FSView) DownloadFile(ctx context.Context, repo, tag, filePath string, layerIndex int) ([]byte, int64, error) {
-	layers, err := f.cache.GetImageLayers(ctx, repo, tag)
+	manifestDigest, err := f.cache.GetManifestDigest(ctx, repo, tag)
+	if err != nil || manifestDigest == "" {
+		return nil, 0, fmt.Errorf("no manifest digest found for %s:%s", repo, tag)
+	}
+
+	layers, err := f.cache.GetManifestLayers(ctx, manifestDigest)
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to get layers: %w", err)
 	}
@@ -303,7 +311,12 @@ func (f *FSView) DownloadFile(ctx context.Context, repo, tag, filePath string, l
 }
 
 func (f *FSView) GetLayerStats(ctx context.Context, repo, tag string) ([]LayerStat, int64, error) {
-	layers, err := f.cache.GetImageLayers(ctx, repo, tag)
+	manifestDigest, err := f.cache.GetManifestDigest(ctx, repo, tag)
+	if err != nil || manifestDigest == "" {
+		return nil, 0, fmt.Errorf("no manifest digest found for %s:%s", repo, tag)
+	}
+
+	layers, err := f.cache.GetManifestLayers(ctx, manifestDigest)
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to get layers: %w", err)
 	}

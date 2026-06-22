@@ -47,6 +47,7 @@ type ImageConfig struct {
 type ManifestInfo struct {
 	Digest       string `json:"digest"`
 	Size         int64  `json:"size"`
+	MediaType    string `json:"media_type"`
 	Architecture string `json:"architecture"`
 	OS           string `json:"os"`
 	OSVersion    string `json:"os_version,omitempty"`
@@ -232,9 +233,15 @@ func (c *registryClient) GetManifestDigest(ctx context.Context, repo, tag, platf
 		totalSize += layerSize
 	}
 
+	m, err := img.Manifest()
+	if err != nil {
+		return nil, fmt.Errorf("failed to get manifest: %w", err)
+	}
+
 	manifest := &ManifestInfo{
 		Digest:       digest.String(),
 		Size:         totalSize,
+		MediaType:    string(m.MediaType),
 		Architecture: configFile.Architecture,
 		OS:           configFile.OS,
 		OSVersion:    configFile.OSVersion,
@@ -351,9 +358,15 @@ func (c *registryClient) GetLayersByManifestDigest(ctx context.Context, repo, ta
 		return nil, nil, fmt.Errorf("failed to get config: %w", err)
 	}
 
+	manifestMediaType, err := getManifestMediaType(img)
+	if err != nil {
+		return nil, nil, fmt.Errorf("failed to get manifest media type: %w", err)
+	}
+
 	manifestInfo := &ManifestInfo{
 		Digest:       digest.String(),
 		Size:         size,
+		MediaType:    manifestMediaType,
 		Architecture: configFile.Architecture,
 		OS:           configFile.OS,
 		OSVersion:    configFile.OSVersion,
@@ -441,9 +454,15 @@ func (c *registryClient) GetLayersByDigest(ctx context.Context, registry, repo, 
 		return nil, nil, fmt.Errorf("failed to get config: %w", err)
 	}
 
+	manifestMediaType, err := getManifestMediaType(img)
+	if err != nil {
+		return nil, nil, fmt.Errorf("failed to get manifest media type: %w", err)
+	}
+
 	manifestInfo := &ManifestInfo{
 		Digest:       manifestDigest.String(),
 		Size:         size,
+		MediaType:    manifestMediaType,
 		Architecture: configFile.Architecture,
 		OS:           configFile.OS,
 		OSVersion:    configFile.OSVersion,
@@ -495,4 +514,12 @@ func (c *registryClient) GetRegistry() string {
 
 func (c *registryClient) GetCredentials() Credentials {
 	return c.creds
+}
+
+func getManifestMediaType(img v1.Image) (string, error) {
+	m, err := img.Manifest()
+	if err != nil {
+		return "", err
+	}
+	return string(m.MediaType), nil
 }

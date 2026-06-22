@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/google/go-containerregistry/pkg/authn"
@@ -55,6 +54,13 @@ func (c *Cache) Config() *Config {
 	return c.config
 }
 
+func ManifestPath(manDir, digest string) string {
+	if len(digest) < 9 {
+		return ""
+	}
+	return filepath.Join(manDir, "sha256", digest[7:9], digest[9:]+".json")
+}
+
 func (c *Cache) EnsureBlob(ctx context.Context, registry string, creds Credentials, repo, digest string) (string, error) {
 	blobPath := BlobPath(c.config.BlobDir, digest)
 
@@ -99,16 +105,12 @@ func (c *Cache) EnsureBlob(ctx context.Context, registry string, creds Credentia
 }
 
 func (c *Cache) EnsureManifest(ctx context.Context, registry string, creds Credentials, repo, tag string) (string, error) {
-	escapedRepo := EscapeRepo(repo)
-	manPath := filepath.Join(c.config.ManDir, escapedRepo, tag+".json")
-
-	if _, err := os.Stat(manPath); err == nil {
-		return manPath, nil
-	}
-
-	dir := filepath.Dir(manPath)
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		return "", err
+	digest, err := c.sqlite.GetManifestDigest(ctx, repo, tag)
+	if err == nil && digest != "" {
+		manPath := ManifestPath(c.config.ManDir, digest)
+		if _, err := os.Stat(manPath); err == nil {
+			return manPath, nil
+		}
 	}
 
 	ref, err := name.NewTag(registry + "/" + repo + ":" + tag)
@@ -133,17 +135,35 @@ func (c *Cache) EnsureManifest(ctx context.Context, registry string, creds Crede
 		return "", err
 	}
 
+	hash, err := img.Digest()
+	if err != nil {
+		return "", err
+	}
+	digestStr := hash.String()
+
+	manPath := ManifestPath(c.config.ManDir, digestStr)
+	if err := os.MkdirAll(filepath.Dir(manPath), 0755); err != nil {
+		return "", err
+	}
+
 	if err := os.WriteFile(manPath, data, 0644); err != nil {
 		return "", err
+	}
+
+	mediaType := string(manifest.MediaType)
+	if err := c.sqlite.UpsertTagIndex(ctx, repo, tag, digestStr, mediaType); err != nil {
+		c.logger.Warnf("Failed to index tag: %v", err)
 	}
 
 	return manPath, nil
 }
 
-func (c *Cache) IndexImage(ctx context.Context, repo, tag string, layers []v1.Layer) error {
-	image := EscapeRepo(repo) + ":" + tag
+func (c *Cache) IndexManifest(ctx context.Context, repo, tag, manifestDigest, mediaType string) error {
+	return c.sqlite.UpsertTagIndex(ctx, repo, tag, manifestDigest, mediaType)
+}
 
-	if err := c.sqlite.DeleteImageLayers(ctx, image); err != nil {
+func (c *Cache) IndexManifestLayers(ctx context.Context, manifestDigest string, layers []v1.Layer) error {
+	if err := c.sqlite.DeleteManifestLayers(ctx, manifestDigest); err != nil {
 		return err
 	}
 
@@ -151,7 +171,7 @@ func (c *Cache) IndexImage(ctx context.Context, repo, tag string, layers []v1.La
 		digest, _ := layer.Digest()
 		size, _ := layer.Size()
 
-		if err := c.sqlite.InsertImageLayer(ctx, image, digest.String(), i+1, size); err != nil {
+		if err := c.sqlite.InsertManifestLayer(ctx, manifestDigest, digest.String(), i+1, size); err != nil {
 			return err
 		}
 	}
@@ -159,9 +179,12 @@ func (c *Cache) IndexImage(ctx context.Context, repo, tag string, layers []v1.La
 	return nil
 }
 
-func (c *Cache) GetImageLayers(ctx context.Context, repo, tag string) ([]ImageLayer, error) {
-	image := EscapeRepo(repo) + ":" + tag
-	return c.sqlite.GetImageLayers(ctx, image)
+func (c *Cache) GetManifestLayers(ctx context.Context, manifestDigest string) ([]ManifestLayer, error) {
+	return c.sqlite.GetManifestLayers(ctx, manifestDigest)
+}
+
+func (c *Cache) GetManifestDigest(ctx context.Context, repo, tag string) (string, error) {
+	return c.sqlite.GetManifestDigest(ctx, repo, tag)
 }
 
 func (c *Cache) CountFilesByLayer(ctx context.Context, digest string) (int, error) {
@@ -176,33 +199,29 @@ func (c *Cache) Cleanup(ttl time.Duration) error {
 	ctx := context.Background()
 	threshold := time.Now().Add(-ttl)
 
-	oldImages, err := c.sqlite.GetOldImages(ctx, threshold)
+	oldManifests, err := c.sqlite.GetOldManifestLayers(ctx, threshold)
 	if err != nil {
 		return err
 	}
 
-	for _, image := range oldImages {
-		parts := strings.Split(image, ":")
-		if len(parts) != 2 {
-			continue
-		}
-		repo := UnescapeRepo(parts[0])
-		tag := parts[1]
-
-		manPath := filepath.Join(c.config.ManDir, EscapeRepo(repo), tag+".json")
+	for _, manDigest := range oldManifests {
+		manPath := ManifestPath(c.config.ManDir, manDigest)
 		os.Remove(manPath)
 
-		if err := c.sqlite.DeleteImageLayers(ctx, image); err != nil {
-			c.logger.Warnf("Failed to delete image layers from DB: %v", err)
+		if err := c.sqlite.DeleteManifestLayers(ctx, manDigest); err != nil {
+			c.logger.Warnf("Failed to delete manifest layers from DB: %v", err)
+		}
+		if err := c.sqlite.DeleteTagIndex(ctx, manDigest); err != nil {
+			c.logger.Warnf("Failed to delete tag index from DB: %v", err)
 		}
 	}
 
-	oldDigests, err := c.sqlite.GetOldFileEntries(ctx, threshold)
+	oldLayerDigests, err := c.sqlite.GetOldFileEntries(ctx, threshold)
 	if err != nil {
 		return err
 	}
 
-	for _, digest := range oldDigests {
+	for _, digest := range oldLayerDigests {
 		blobPath := BlobPath(c.config.BlobDir, digest)
 		os.Remove(blobPath)
 

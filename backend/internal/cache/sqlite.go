@@ -38,16 +38,27 @@ func NewSQLite(dbPath string) (*SQLite, error) {
 
 func (s *SQLite) initSchema() error {
 	schema := `
-	CREATE TABLE IF NOT EXISTS image_layers (
+	CREATE TABLE IF NOT EXISTS tag_index (
 		id INTEGER PRIMARY KEY,
-		image TEXT NOT NULL,
+		repo TEXT NOT NULL,
+		tag TEXT NOT NULL,
+		manifest_digest TEXT NOT NULL,
+		media_type TEXT,
+		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+	);
+	CREATE UNIQUE INDEX IF NOT EXISTS idx_ti_repo_tag ON tag_index(repo, tag);
+	CREATE INDEX IF NOT EXISTS idx_ti_digest ON tag_index(manifest_digest);
+
+	CREATE TABLE IF NOT EXISTS manifest_layers (
+		id INTEGER PRIMARY KEY,
+		manifest_digest TEXT NOT NULL,
 		layer_digest TEXT NOT NULL,
 		layer_order INTEGER NOT NULL,
 		size INTEGER,
 		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	);
-	CREATE INDEX IF NOT EXISTS idx_image_layers_image ON image_layers(image);
-	CREATE INDEX IF NOT EXISTS idx_image_layers_digest ON image_layers(layer_digest);
+	CREATE INDEX IF NOT EXISTS idx_ml_manifest ON manifest_layers(manifest_digest);
+	CREATE INDEX IF NOT EXISTS idx_ml_layer ON manifest_layers(layer_digest);
 
 	CREATE TABLE IF NOT EXISTS file_index (
 		id INTEGER PRIMARY KEY,
@@ -61,8 +72,8 @@ func (s *SQLite) initSchema() error {
 		gid INTEGER DEFAULT 0,
 		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	);
-	CREATE INDEX IF NOT EXISTS idx_file_index_layer ON file_index(layer_digest);
-	CREATE INDEX IF NOT EXISTS idx_file_index_path ON file_index(path);
+	CREATE INDEX IF NOT EXISTS idx_fi_layer ON file_index(layer_digest);
+	CREATE INDEX IF NOT EXISTS idx_fi_path ON file_index(path);
 	`
 
 	_, err := s.db.Exec(schema)
@@ -73,39 +84,103 @@ func (s *SQLite) Close() error {
 	return s.db.Close()
 }
 
-type ImageLayer struct {
-	ID          int64
-	Image       string
-	LayerDigest string
-	LayerOrder  int
-	Size        int64
-	CreatedAt   time.Time
+type TagEntry struct {
+	ID             int64
+	Repo           string
+	Tag            string
+	ManifestDigest string
+	MediaType      string
+	CreatedAt      time.Time
 }
 
-func (s *SQLite) InsertImageLayer(ctx context.Context, img, digest string, order int, size int64) error {
+func (s *SQLite) UpsertTagIndex(ctx context.Context, repo, tag, manifestDigest, mediaType string) error {
 	_, err := s.db.ExecContext(ctx, `
-		INSERT INTO image_layers (image, layer_digest, layer_order, size)
+		INSERT INTO tag_index (repo, tag, manifest_digest, media_type)
 		VALUES (?, ?, ?, ?)
-	`, img, digest, order, size)
+		ON CONFLICT(repo, tag) DO UPDATE SET
+			manifest_digest = excluded.manifest_digest,
+			media_type = excluded.media_type,
+			created_at = CURRENT_TIMESTAMP
+	`, repo, tag, manifestDigest, mediaType)
 	return err
 }
 
-func (s *SQLite) GetImageLayers(ctx context.Context, image string) ([]ImageLayer, error) {
+func (s *SQLite) GetManifestDigest(ctx context.Context, repo, tag string) (string, error) {
+	var digest string
+	err := s.db.QueryRowContext(ctx, `
+		SELECT manifest_digest FROM tag_index WHERE repo = ? AND tag = ?
+	`, repo, tag).Scan(&digest)
+	if err == sql.ErrNoRows {
+		return "", nil
+	}
+	return digest, err
+}
+
+func (s *SQLite) GetOldTags(ctx context.Context, threshold time.Time) ([]TagEntry, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, image, layer_digest, layer_order, size, created_at
-		FROM image_layers
-		WHERE image = ?
-		ORDER BY layer_order
-	`, image)
+		SELECT id, repo, tag, manifest_digest, media_type, created_at
+		FROM tag_index
+		WHERE created_at < ?
+	`, threshold)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	var layers []ImageLayer
+	var tags []TagEntry
 	for rows.Next() {
-		var l ImageLayer
-		if err := rows.Scan(&l.ID, &l.Image, &l.LayerDigest, &l.LayerOrder, &l.Size, &l.CreatedAt); err != nil {
+		var t TagEntry
+		if err := rows.Scan(&t.ID, &t.Repo, &t.Tag, &t.ManifestDigest, &t.MediaType, &t.CreatedAt); err != nil {
+			return nil, err
+		}
+		tags = append(tags, t)
+	}
+	return tags, nil
+}
+
+func (s *SQLite) DeleteTagIndex(ctx context.Context, manifestDigest string) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM tag_index WHERE manifest_digest = ?`, manifestDigest)
+	return err
+}
+
+func (s *SQLite) DeleteTagIndexByRepoTag(ctx context.Context, repo, tag string) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM tag_index WHERE repo = ? AND tag = ?`, repo, tag)
+	return err
+}
+
+type ManifestLayer struct {
+	ID              int64
+	ManifestDigest  string
+	LayerDigest     string
+	LayerOrder      int
+	Size            int64
+	CreatedAt       time.Time
+}
+
+func (s *SQLite) InsertManifestLayer(ctx context.Context, manifestDigest, layerDigest string, order int, size int64) error {
+	_, err := s.db.ExecContext(ctx, `
+		INSERT INTO manifest_layers (manifest_digest, layer_digest, layer_order, size)
+		VALUES (?, ?, ?, ?)
+	`, manifestDigest, layerDigest, order, size)
+	return err
+}
+
+func (s *SQLite) GetManifestLayers(ctx context.Context, manifestDigest string) ([]ManifestLayer, error) {
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT id, manifest_digest, layer_digest, layer_order, size, created_at
+		FROM manifest_layers
+		WHERE manifest_digest = ?
+		ORDER BY layer_order
+	`, manifestDigest)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var layers []ManifestLayer
+	for rows.Next() {
+		var l ManifestLayer
+		if err := rows.Scan(&l.ID, &l.ManifestDigest, &l.LayerDigest, &l.LayerOrder, &l.Size, &l.CreatedAt); err != nil {
 			return nil, err
 		}
 		layers = append(layers, l)
@@ -113,18 +188,18 @@ func (s *SQLite) GetImageLayers(ctx context.Context, image string) ([]ImageLayer
 	return layers, nil
 }
 
-func (s *SQLite) GetLayerDigestByOrder(ctx context.Context, image string, order int) (string, int64, error) {
+func (s *SQLite) GetLayerDigestByOrder(ctx context.Context, manifestDigest string, order int) (string, int64, error) {
 	var digest string
 	var size int64
 	err := s.db.QueryRowContext(ctx, `
-		SELECT layer_digest, size FROM image_layers
-		WHERE image = ? AND layer_order = ?
-	`, image, order).Scan(&digest, &size)
+		SELECT layer_digest, size FROM manifest_layers
+		WHERE manifest_digest = ? AND layer_order = ?
+	`, manifestDigest, order).Scan(&digest, &size)
 	return digest, size, err
 }
 
 func (s *SQLite) GetAllLayerDigests(ctx context.Context) ([]string, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT layer_digest FROM image_layers`)
+	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT layer_digest FROM manifest_layers`)
 	if err != nil {
 		return nil, err
 	}
@@ -141,22 +216,48 @@ func (s *SQLite) GetAllLayerDigests(ctx context.Context) ([]string, error) {
 	return digests, nil
 }
 
-func (s *SQLite) GetAllImages(ctx context.Context) ([]string, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT image FROM image_layers`)
+func (s *SQLite) DeleteManifestLayers(ctx context.Context, manifestDigest string) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM manifest_layers WHERE manifest_digest = ?`, manifestDigest)
+	return err
+}
+
+func (s *SQLite) GetOldManifestLayers(ctx context.Context, threshold time.Time) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT DISTINCT manifest_digest FROM manifest_layers
+		WHERE created_at < ?
+	`, threshold)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	var images []string
+	var digests []string
 	for rows.Next() {
-		var i string
-		if err := rows.Scan(&i); err != nil {
+		var d string
+		if err := rows.Scan(&d); err != nil {
 			return nil, err
 		}
-		images = append(images, i)
+		digests = append(digests, d)
 	}
-	return images, nil
+	return digests, nil
+}
+
+func (s *SQLite) GetAllManifestDigests(ctx context.Context) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT manifest_digest FROM manifest_layers`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var digests []string
+	for rows.Next() {
+		var d string
+		if err := rows.Scan(&d); err != nil {
+			return nil, err
+		}
+		digests = append(digests, d)
+	}
+	return digests, nil
 }
 
 type FileEntry struct {
@@ -281,32 +382,6 @@ func (s *SQLite) GetFilesByPathPrefix(ctx context.Context, digest, prefix string
 		files = append(files, f)
 	}
 	return files, nil
-}
-
-func (s *SQLite) GetOldImages(ctx context.Context, threshold time.Time) ([]string, error) {
-	rows, err := s.db.QueryContext(ctx, `
-		SELECT DISTINCT image FROM image_layers
-		WHERE created_at < ?
-	`, threshold)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var images []string
-	for rows.Next() {
-		var i string
-		if err := rows.Scan(&i); err != nil {
-			return nil, err
-		}
-		images = append(images, i)
-	}
-	return images, nil
-}
-
-func (s *SQLite) DeleteImageLayers(ctx context.Context, image string) error {
-	_, err := s.db.ExecContext(ctx, `DELETE FROM image_layers WHERE image = ?`, image)
-	return err
 }
 
 func (s *SQLite) GetOldFileEntries(ctx context.Context, threshold time.Time) ([]string, error) {
