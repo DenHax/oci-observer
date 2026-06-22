@@ -233,6 +233,7 @@ def main():
     files = [
         ('conceptual-spec.md', 'conceptual-spec.docx'),
         ('physical-spec.md', 'physical-spec.docx'),
+        ('math-model.md', 'math-model.docx'),
     ]
 
     for md_name, docx_name in files:
