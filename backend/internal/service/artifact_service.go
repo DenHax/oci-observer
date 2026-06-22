@@ -288,7 +288,7 @@ func (s *ArtifactService) GetLayersUsage(ctx context.Context, client registry.Re
 			sem <- struct{}{}
 			defer func() { <-sem }()
 
-			imageInfo, _, err := client.GetLayersByManifestDigest(gCtx, repo, tag, "", true)
+			imageInfo, _, err := client.GetLayersByManifestDigest(gCtx, repo, tag, "", false)
 			if err != nil {
 				return nil
 			}
