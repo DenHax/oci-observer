@@ -86,7 +86,8 @@
     "filterModified": "Изменённые",
     "filterRemoved": "Удалённые",
     "filterByChangeType": "Тип изменения",
-    "noMatchingFiles": "Файлы не найдены"
+    "noMatchingFiles": "Файлы не найдены",
+    "usedBy": "используется в {{count}} тегах"
   },
   "common": {
     "loading": "Загрузка...",

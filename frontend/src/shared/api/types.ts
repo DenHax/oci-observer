@@ -12,6 +12,8 @@ export interface TreeNode {
   tags?: Tag[];
   size: number;
   size_human: string;
+  reuse_coefficient?: number;
+  storage_savings_bytes?: number;
 }
 
 export interface TreeResponse {
@@ -184,16 +186,21 @@ export interface LayerStatsResponse {
   total_size_human: string;
 }
 
+export interface LayerUsageItem {
+  index: number;
+  digest: string;
+  size: number;
+  command: string;
+  used_by: string[];
+  coverage: number;
+}
+
 export interface LayersUsageResponse {
   repository: string;
+  reuse_coefficient: number;
+  storage_savings_bytes: number;
   tags: string[];
-  layers: {
-    index: number;
-    digest: string;
-    size: number;
-    command: string;
-    used_by: string[];
-  }[];
+  layers: LayerUsageItem[];
 }
 
 export interface TagInfo {

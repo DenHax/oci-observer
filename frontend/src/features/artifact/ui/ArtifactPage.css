@@ -1159,6 +1159,153 @@
   white-space: nowrap;
 }
 
+/* LRC Card */
+.lrc-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.lrc-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+
+.lrc-stat-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.lrc-stat-label {
+  font-size: 0.75rem;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.lrc-stat-value {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.lrc-main-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lrc-badge {
+  font-size: 0.875rem;
+  font-weight: 700;
+  padding: 0.125rem 0.5rem;
+  border-radius: 4px;
+  color: white;
+  white-space: nowrap;
+}
+
+.lrc-badge.lrc-high { background: #16a34a; }
+.lrc-badge.lrc-moderate { background: #ca8a04; }
+.lrc-badge.lrc-low { background: #dc2626; }
+
+.lrc-progress-bar {
+  flex: 1;
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 4px;
+  overflow: hidden;
+  max-width: 120px;
+}
+
+.lrc-progress-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.lrc-progress-fill.lrc-high { background: #16a34a; }
+.lrc-progress-fill.lrc-moderate { background: #ca8a04; }
+.lrc-progress-fill.lrc-low { background: #dc2626; }
+
+.lrc-label-text {
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.lrc-label-text.lrc-high { color: #16a34a; }
+.lrc-label-text.lrc-moderate { color: #ca8a04; }
+.lrc-label-text.lrc-low { color: #dc2626; }
+
+.lrc-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 0.25rem;
+}
+
+.lrc-dot.lrc-high { background: #16a34a; }
+.lrc-dot.lrc-moderate { background: #ca8a04; }
+.lrc-dot.lrc-low { background: #dc2626; }
+
+.lrc-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.lrc-meta-loading {
+  color: #94a3b8;
+}
+
+.lrc-savings {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: #64748b;
+}
+
+/* Coverage badge in layers usage table */
+.coverage-cell {
+  text-align: center;
+  vertical-align: middle;
+  padding: 0.5rem 0.75rem;
+}
+
+.coverage-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  cursor: default;
+}
+
+.coverage-bar-wrap {
+  width: 48px;
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.coverage-bar {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.coverage-bar.lrc-high { background: #16a34a; }
+.coverage-bar.lrc-moderate { background: #ca8a04; }
+.coverage-bar.lrc-low { background: #dc2626; }
+
+.coverage-value {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #374151;
+  min-width: 2.5rem;
+}
+
 .artifact-content ::-webkit-scrollbar {
   width: 8px;
   height: 8px;

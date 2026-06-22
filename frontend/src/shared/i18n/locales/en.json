@@ -86,7 +86,8 @@
     "filterModified": "Modified",
     "filterRemoved": "Removed",
     "filterByChangeType": "Change type",
-    "noMatchingFiles": "No matching files"
+    "noMatchingFiles": "No matching files",
+    "usedBy": "used by {{count}} tags"
   },
   "common": {
     "loading": "Loading...",

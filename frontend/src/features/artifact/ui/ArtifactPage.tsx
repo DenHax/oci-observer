@@ -192,6 +192,7 @@ export function ArtifactPage() {
         decodedRepo={decodedRepo}
         decodedTag={decodedTag}
         tags={tagsData}
+        layersUsage={layersUsage}
       />
 
       <div className="artifact-tabs">
