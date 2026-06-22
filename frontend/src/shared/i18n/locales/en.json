@@ -51,6 +51,7 @@
     "totalSize": "Total Size",
     "overwrittenBytes": "Overwritten",
     "layerDistribution": "Layer Size Distribution",
+    "layerDistributionFor": "Layer Size Distribution for {{repo}}:{{tag}}",
     "layersUsage": "Layers × Tags Usage",
     "architecture": "Architecture",
     "os": "OS",
@@ -88,6 +89,21 @@
     "filterByChangeType": "Change type",
     "noMatchingFiles": "No matching files",
     "usedBy": "used by {{count}} tags"
+  },
+  "lrc": {
+    "layerReuseAnalysis": "Layer Reuse Analysis",
+    "reuseCoefficient": "Reuse Coefficient",
+    "storageSavings": "Storage Savings",
+    "layers": "Layers",
+    "topSharedLayer": "Top Shared Layer",
+    "highReuse": "High reuse",
+    "moderateReuse": "Moderate reuse",
+    "lowReuse": "Low reuse",
+    "saved": "Saved",
+    "total": "total",
+    "coverage": "Coverage",
+    "unique": "unique",
+    "usedByOf": "Used by {{count}} of {{total}} tags ({{percent}}%)"
   },
   "common": {
     "loading": "Loading...",

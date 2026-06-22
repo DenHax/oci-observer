@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import type { LayerStatsResponse, LayersUsageResponse, LayerUsageItem } from "../../../shared/api/types";
 import { formatBytes } from "../../../shared/lib/format";
-import { computeLrc, getLrcColorClass, getLrcLabel } from "../../../shared/lib/lrc";
+import { computeLrc, getLrcColorClass } from "../../../shared/lib/lrc";
 import { AccordionSection } from "./AccordionSection";
 import { ApiError } from "../../../shared/api/client";
 import { getErrorMessage } from "../../../shared/lib/errors";
@@ -21,6 +21,8 @@ interface AnalyticsViewProps {
   layersUsage: LayersUsageResponse | null;
   layersUsageLoading: boolean;
   layersUsageError: string | null;
+  decodedRepo: string;
+  decodedTag: string;
   onRetryLayerStats: () => void;
   onRetryLayersUsage: () => void;
 }
@@ -32,6 +34,8 @@ export function AnalyticsView({
   layersUsage,
   layersUsageLoading,
   layersUsageError,
+  decodedRepo,
+  decodedTag,
   onRetryLayerStats,
   onRetryLayersUsage,
 }: AnalyticsViewProps) {
@@ -111,14 +115,8 @@ export function AnalyticsView({
 
   return (
     <div className="analytics-view">
-      {layersUsage && computedLrc && (
-        <div className="analytics-section">
-          <LrcCard layersUsage={layersUsage} lrc={computedLrc} />
-        </div>
-      )}
-
       <div className="analytics-section">
-        <h3>{t("artifact.layerDistribution")}</h3>
+        <h3>{t("artifact.layerDistributionFor", { repo: decodedRepo, tag: decodedTag })}</h3>
         {layerStats ? (
           <div className="pie-chart-container">
             <ResponsiveContainer width="100%" height={350}>
@@ -211,6 +209,12 @@ export function AnalyticsView({
         )}
       </div>
 
+      {layersUsage && computedLrc && (
+        <div className="analytics-section">
+          <LrcCard layersUsage={layersUsage} lrc={computedLrc} />
+        </div>
+      )}
+
       <div className="analytics-section">
         <h3>{t("artifact.layersUsage")}</h3>
         {layersUsage ? (
@@ -235,7 +239,7 @@ export function AnalyticsView({
                     className={`sortable-th ${sortColumn === "coverage" ? "active" : ""}`}
                     onClick={() => handleSort("coverage")}
                   >
-                    Coverage
+                    {t("lrc.coverage")}
                     {sortColumn === "coverage" && <span className="sort-arrow">{sortDirection === "asc" ? "▲" : "▼"}</span>}
                   </th>
                   {layersUsage.tags.map((tag) => (
@@ -290,45 +294,33 @@ export function AnalyticsView({
   );
 }
 
-function LrcCard({ layersUsage, lrc }: { layersUsage: LayersUsageResponse; lrc: { reuseCoefficient: number; storageSavingsBytes: number; uniqueLayerCount: number; topSharedLayer: LayerUsageItem | null } }) {
+function LrcCard({ layersUsage, lrc }: { layersUsage: LayersUsageResponse; lrc: { reuseCoefficient: number; storageSavingsBytes: number; uniqueLayerCount: number } }) {
   const { t } = useTranslation();
   const pct = Math.round(lrc.reuseCoefficient * 100);
   const colorClass = getLrcColorClass(lrc.reuseCoefficient);
-  const label = getLrcLabel(lrc.reuseCoefficient);
+  const reuseLabel = lrc.reuseCoefficient >= 0.5 ? t("lrc.highReuse") : lrc.reuseCoefficient >= 0.2 ? t("lrc.moderateReuse") : t("lrc.lowReuse");
 
   return (
     <div className="lrc-card">
-      <h3 className="analytics-section-title">Layer Reuse Analysis</h3>
+      <h3 className="analytics-section-title">{t("lrc.layerReuseAnalysis")}</h3>
       <div className="lrc-stats-grid">
         <div className="lrc-stat-block">
-          <div className="lrc-stat-label">Reuse Coefficient</div>
+          <div className="lrc-stat-label">{t("lrc.reuseCoefficient")}</div>
           <div className="lrc-main-row">
             <span className={`lrc-badge ${colorClass}`}>{lrc.reuseCoefficient.toFixed(2)}</span>
             <div className="lrc-progress-bar">
               <div className={`lrc-progress-fill ${colorClass}`} style={{ width: `${pct}%` }} />
             </div>
           </div>
-          <div className={`lrc-label-text ${colorClass}`}>{label}</div>
+          <div className={`lrc-label-text ${colorClass}`}>{reuseLabel}</div>
         </div>
         <div className="lrc-stat-block">
-          <div className="lrc-stat-label">Storage Savings</div>
+          <div className="lrc-stat-label">{t("lrc.storageSavings")}</div>
           <div className="lrc-stat-value">{formatBytes(lrc.storageSavingsBytes)}</div>
         </div>
         <div className="lrc-stat-block">
-          <div className="lrc-stat-label">Layers</div>
-          <div className="lrc-stat-value">{layersUsage.layers.length} total / {lrc.uniqueLayerCount} unique</div>
-        </div>
-        <div className="lrc-stat-block">
-          <div className="lrc-stat-label">Top Shared Layer</div>
-          <div className="lrc-stat-value">
-            {lrc.topSharedLayer ? (
-              <span title={lrc.topSharedLayer.digest}>
-                {lrc.topSharedLayer.digest.substring(0, 12)}… ({t("artifact.usedBy", { count: lrc.topSharedLayer.used_by.length })})
-              </span>
-            ) : (
-              <span className="no-tags">-</span>
-            )}
-          </div>
+          <div className="lrc-stat-label">{t("lrc.layers")}</div>
+          <div className="lrc-stat-value">{layersUsage.layers.length} {t("lrc.total")} / {lrc.uniqueLayerCount} {t("lrc.unique")}</div>
         </div>
       </div>
     </div>
@@ -336,10 +328,11 @@ function LrcCard({ layersUsage, lrc }: { layersUsage: LayersUsageResponse; lrc: 
 }
 
 function CoverageBadge({ layer, totalTags }: { layer: LayerUsageItem; totalTags: number }) {
+  const { t } = useTranslation();
   const pct = Math.round(layer.coverage * 100);
   const colorClass = getLrcColorClass(layer.coverage);
   return (
-    <div className="coverage-badge" title={`Used by ${layer.used_by.length} of ${totalTags} tags (${pct}%)`}>
+    <div className="coverage-badge" title={t("lrc.usedByOf", { count: layer.used_by.length, total: totalTags, percent: pct })}>
       <div className="coverage-bar-wrap">
         <div className={`coverage-bar ${colorClass}`} style={{ width: `${pct}%` }} />
       </div>

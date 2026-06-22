@@ -51,6 +51,7 @@
     "totalSize": "Общий размер",
     "overwrittenBytes": "Перезаписано",
     "layerDistribution": "Распределение размеров слоёв",
+    "layerDistributionFor": "Распределение размеров слоёв образа {{repo}}:{{tag}}",
     "layersUsage": "Использование слоёв по тегам",
     "architecture": "Архитектура",
     "os": "ОС",
@@ -88,6 +89,21 @@
     "filterByChangeType": "Тип изменения",
     "noMatchingFiles": "Файлы не найдены",
     "usedBy": "используется в {{count}} тегах"
+  },
+  "lrc": {
+    "layerReuseAnalysis": "Анализ переиспользования слоёв",
+    "reuseCoefficient": "Коэффициент переиспользования",
+    "storageSavings": "Сохранено места",
+    "layers": "Слои",
+    "topSharedLayer": "Самый используемый слой",
+    "highReuse": "Высокое переиспользование",
+    "moderateReuse": "Умеренное переиспользование",
+    "lowReuse": "Низкое переиспользование",
+    "saved": "Сохранено",
+    "total": "всего",
+    "coverage": "Покрытие",
+    "unique": "уникальных",
+    "usedByOf": "Используется в {{count}} из {{total}} тегов ({{percent}}%)"
   },
   "common": {
     "loading": "Загрузка...",

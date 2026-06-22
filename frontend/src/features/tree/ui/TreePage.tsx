@@ -10,7 +10,7 @@ interface ExpandedPaths {
   [path: string]: boolean;
 }
 
-type SortField = 'name' | 'repo_count' | 'size' | 'reuse';
+type SortField = 'name' | 'repo_count' | 'size';
 type SortDirection = 'asc' | 'desc';
 
 export function TreePage() {
@@ -97,10 +97,6 @@ export function TreePage() {
       comparison = aCount - bCount;
     } else if (sortField === 'size') {
       comparison = a.size - b.size;
-    } else if (sortField === 'reuse') {
-      const aVal = a.reuse_coefficient ?? -1;
-      const bVal = b.reuse_coefficient ?? -1;
-      comparison = aVal - bVal;
     }
     
     return sortDirection === 'asc' ? comparison : -comparison;
@@ -190,14 +186,6 @@ export function TreePage() {
           </div>
           
           <div className="node-size">{node.size_human}</div>
-          
-          <div className="node-reuse">
-            {!isDirectory && node.reuse_coefficient != null ? (
-              <ReuseBar coefficient={node.reuse_coefficient} savings={node.storage_savings_bytes} />
-            ) : (
-              <span className="no-tags">-</span>
-            )}
-          </div>
         </div>
 
         {isDirectory && isExpanded && (
@@ -252,10 +240,6 @@ export function TreePage() {
           <div className="tree-cell sortable" onClick={() => handleSort('size')}>
             {t('tree.size')}
             {renderSortIcon('size')}
-          </div>
-          <div className="tree-cell sortable" onClick={() => handleSort('reuse')}>
-            Reuse
-            {renderSortIcon('reuse')}
           </div>
         </div>
         
@@ -372,14 +356,6 @@ function ChildrenLoader({
               </div>
               
               <div className="node-size">{node.size_human}</div>
-              
-              <div className="node-reuse">
-                {!isDirectory && node.reuse_coefficient != null ? (
-                  <ReuseBar coefficient={node.reuse_coefficient} savings={node.storage_savings_bytes} />
-                ) : (
-                  <span className="no-tags">-</span>
-                )}
-              </div>
             </div>
 
             {isDirectory && isExpanded && (
@@ -457,24 +433,4 @@ to={`/artifact/${encodeURIComponent(repoPath || '')}/${encodeURIComponent(tag.na
   );
 }
 
-function ReuseBar({ coefficient, savings }: { coefficient: number; savings?: number }) {
-  const pct = Math.round(coefficient * 100);
-  const colorClass =
-    coefficient >= 0.5 ? 'lrc-high' :
-    coefficient >= 0.2 ? 'lrc-moderate' :
-    'lrc-low';
 
-  const label =
-    coefficient >= 0.5 ? 'High reuse' :
-    coefficient >= 0.2 ? 'Moderate reuse' :
-    'Low reuse';
-
-  return (
-    <div className="reuse-bar-cell" title={`${label}${savings != null ? ` — Saved: ~${(savings / (1024 * 1024)).toFixed(1)} MB` : ''}`}>
-      <span className="reuse-value">{coefficient.toFixed(2)}</span>
-      <div className="reuse-bar-wrap">
-        <div className={`reuse-bar ${colorClass}`} style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  );
-}

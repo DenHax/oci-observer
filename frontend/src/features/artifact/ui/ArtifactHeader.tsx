@@ -58,7 +58,7 @@ export function ArtifactHeader({ artifact, decodedRepo, decodedTag, tags, layers
             <span className="meta-value lrc-meta">
               <span className={`lrc-dot ${getLrcColorClass(lrcResult.reuseCoefficient)}`} />
               {lrcResult.reuseCoefficient.toFixed(2)}
-              <span className="lrc-savings"> · Saved: {formatBytes(lrcResult.storageSavingsBytes)}</span>
+              <span className="lrc-savings"> · {t("lrc.saved")}: {formatBytes(lrcResult.storageSavingsBytes)}</span>
             </span>
           </div>
         ) : (

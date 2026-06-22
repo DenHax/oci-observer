@@ -254,6 +254,8 @@ export function ArtifactPage() {
             layersUsage={layersUsage}
             layersUsageLoading={layersUsageLoading}
             layersUsageError={layersUsageError}
+            decodedRepo={decodedRepo}
+            decodedTag={decodedTag}
             onRetryLayerStats={loadLayerStats}
             onRetryLayersUsage={loadLayersUsage}
           />

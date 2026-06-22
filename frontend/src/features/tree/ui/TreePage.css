@@ -104,10 +104,6 @@
   width: 120px; 
   justify-content: flex-end;
 }
-.tree-row.header .tree-cell:nth-child(5) { 
-  width: 160px; 
-  justify-content: flex-end;
-}
 
 .tree-node {
   display: flex;
@@ -187,46 +183,6 @@
   color: #64748b;
   font-size: 0.875rem;
 }
-
-.node-reuse {
-  width: 160px;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-}
-
-.reuse-bar-cell {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  cursor: default;
-}
-
-.reuse-value {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: #374151;
-  min-width: 2.5rem;
-  text-align: right;
-}
-
-.reuse-bar-wrap {
-  width: 60px;
-  height: 6px;
-  background: #e2e8f0;
-  border-radius: 3px;
-  overflow: hidden;
-}
-
-.reuse-bar {
-  height: 100%;
-  border-radius: 3px;
-  transition: width 0.3s ease;
-}
-
-.reuse-bar.lrc-high { background: #16a34a; }
-.reuse-bar.lrc-moderate { background: #ca8a04; }
-.reuse-bar.lrc-low { background: #dc2626; }
 
 .tags-container {
   display: flex;
