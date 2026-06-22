@@ -14,14 +14,16 @@ const (
 )
 
 type Node struct {
-	Name      string    `json:"name"`
-	Type      NodeType  `json:"type"`
-	Path      string    `json:"path"`
-	Level     int       `json:"level"`
-	RepoCount int64     `json:"repo_count,omitempty"`
-	Tags      []TagInfo `json:"tags,omitempty"`
-	Size      int64     `json:"size"`
-	SizeHuman string    `json:"size_human"`
+	Name                string    `json:"name"`
+	Type                NodeType  `json:"type"`
+	Path                string    `json:"path"`
+	Level               int       `json:"level"`
+	RepoCount           int64     `json:"repo_count,omitempty"`
+	Tags                []TagInfo `json:"tags,omitempty"`
+	Size                int64     `json:"size"`
+	SizeHuman           string    `json:"size_human"`
+	ReuseCoefficient    *float64  `json:"reuse_coefficient,omitempty"`
+	StorageSavingsBytes *int64    `json:"storage_savings_bytes,omitempty"`
 }
 
 type TagInfo struct {
@@ -152,17 +154,20 @@ type FileContentResult struct {
 }
 
 type LayersUsageResult struct {
-	Repository string           `json:"repository"`
-	Tags       []string         `json:"tags"`
-	Layers     []LayerUsageItem `json:"layers"`
+	Repository          string           `json:"repository"`
+	Tags                []string         `json:"tags"`
+	Layers              []LayerUsageItem `json:"layers"`
+	ReuseCoefficient    float64          `json:"reuse_coefficient"`
+	StorageSavingsBytes int64            `json:"storage_savings_bytes"`
 }
 
 type LayerUsageItem struct {
-	Index   int      `json:"index"`
-	Digest  string   `json:"digest"`
-	Size    int64    `json:"size"`
-	Command string   `json:"command,omitempty"`
-	UsedBy  []string `json:"used_by"`
+	Index    int      `json:"index"`
+	Digest   string   `json:"digest"`
+	Size     int64    `json:"size"`
+	Command  string   `json:"command,omitempty"`
+	UsedBy   []string `json:"used_by"`
+	Coverage float64  `json:"coverage"`
 }
 
 type TagsListItem struct {

@@ -274,8 +274,9 @@ func (s *ArtifactService) GetLayersUsage(ctx context.Context, client registry.Re
 	}
 
 	var (
-		mu       sync.Mutex
-		layerMap = make(map[string]*layerInfo)
+		mu              sync.Mutex
+		layerMap        = make(map[string]*layerInfo)
+		totalLayerCount int
 	)
 
 	g, gCtx := errgroup.WithContext(ctx)
@@ -293,9 +294,12 @@ func (s *ArtifactService) GetLayersUsage(ctx context.Context, client registry.Re
 			}
 
 			mu.Lock()
+			totalLayerCount += len(imageInfo.Layers)
 			for _, layer := range imageInfo.Layers {
 				if info, exists := layerMap[layer.Digest]; exists {
-					info.usedBy = append(info.usedBy, tag)
+					if !contains(info.usedBy, tag) {
+						info.usedBy = append(info.usedBy, tag)
+					}
 				} else {
 					layerMap[layer.Digest] = &layerInfo{
 						digest:  layer.Digest,
@@ -313,15 +317,29 @@ func (s *ArtifactService) GetLayersUsage(ctx context.Context, client registry.Re
 
 	_ = g.Wait()
 
+	var reuseCoefficient float64
+	var storageSavingsBytes int64
+	totalTags := len(tags)
+	if totalLayerCount > 0 {
+		uniqueCount := len(layerMap)
+		reuseCoefficient = 1.0 - float64(uniqueCount)/float64(totalLayerCount)
+	}
+	for _, info := range layerMap {
+		if users := len(info.usedBy); users > 1 {
+			storageSavingsBytes += info.size * int64(users-1)
+		}
+	}
+
 	var layers []tree.LayerUsageItem
 	index := 1
 	for _, info := range layerMap {
 		layers = append(layers, tree.LayerUsageItem{
-			Index:   index,
-			Digest:  info.digest,
-			Size:    info.size,
-			Command: info.command,
-			UsedBy:  info.usedBy,
+			Index:    index,
+			Digest:   info.digest,
+			Size:     info.size,
+			Command:  info.command,
+			UsedBy:   info.usedBy,
+			Coverage: float64(len(info.usedBy)) / float64(totalTags),
 		})
 		index++
 	}
@@ -331,10 +349,21 @@ func (s *ArtifactService) GetLayersUsage(ctx context.Context, client registry.Re
 	})
 
 	return &tree.LayersUsageResult{
-		Repository: repo,
-		Tags:       tags,
-		Layers:     layers,
+		Repository:          repo,
+		Tags:                tags,
+		Layers:              layers,
+		ReuseCoefficient:    reuseCoefficient,
+		StorageSavingsBytes: storageSavingsBytes,
 	}, nil
+}
+
+func contains(slice []string, val string) bool {
+	for _, s := range slice {
+		if s == val {
+			return true
+		}
+	}
+	return false
 }
 
 func isEmptyLayer(command string) bool {

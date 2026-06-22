@@ -241,6 +241,8 @@ func extractRepositories(repos []string, treePath string, client registry.Regist
 
 		tagInfos := make([]tree.TagInfo, 0, len(tags))
 		var totalSize int64
+		var totalLayerSize int64
+		var totalLayers int
 		layerSeen := make(map[string]bool)
 		for _, tag := range tags {
 			manifestInfo, err := client.GetManifestDigest(ctx, repo, tag, "")
@@ -258,9 +260,13 @@ func extractRepositories(repos []string, treePath string, client registry.Regist
 				continue
 			}
 			for _, layer := range imageInfo.Layers {
-				if layer.Digest != "" && !layerSeen[layer.Digest] {
-					layerSeen[layer.Digest] = true
-					totalSize += layer.Size
+				if layer.Digest != "" {
+					totalLayers++
+					totalLayerSize += layer.Size
+					if !layerSeen[layer.Digest] {
+						layerSeen[layer.Digest] = true
+						totalSize += layer.Size
+					}
 				}
 			}
 		}
@@ -269,13 +275,25 @@ func extractRepositories(repos []string, treePath string, client registry.Regist
 			continue
 		}
 
+		var reuseCoefficient *float64
+		var storageSavingsBytes *int64
+		if totalLayers > 0 {
+			uniqueCount := len(layerSeen)
+			rc := 1.0 - float64(uniqueCount)/float64(totalLayers)
+			reuseCoefficient = &rc
+			ss := totalLayerSize - totalSize
+			storageSavingsBytes = &ss
+		}
+
 		result = append(result, tree.Node{
-			Name:      path.Base(repo),
-			Type:      tree.NodeTypeRepository,
-			Path:      repo,
-			Tags:      tagInfos,
-			Size:      totalSize,
-			SizeHuman: formatSize(totalSize),
+			Name:                path.Base(repo),
+			Type:                tree.NodeTypeRepository,
+			Path:                repo,
+			Tags:                tagInfos,
+			Size:                totalSize,
+			SizeHuman:           formatSize(totalSize),
+			ReuseCoefficient:    reuseCoefficient,
+			StorageSavingsBytes: storageSavingsBytes,
 		})
 	}
 

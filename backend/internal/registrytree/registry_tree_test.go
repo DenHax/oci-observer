@@ -278,6 +278,12 @@ func TestExtractRepositories(t *testing.T) {
 		if node.SizeHuman == "" {
 			t.Errorf("expected size_human for %s", node.Name)
 		}
+		if node.ReuseCoefficient == nil {
+			t.Errorf("expected reuse_coefficient for repository %s", node.Name)
+		}
+		if node.StorageSavingsBytes == nil {
+			t.Errorf("expected storage_savings_bytes for repository %s", node.Name)
+		}
 	}
 }
 

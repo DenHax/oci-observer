@@ -328,6 +328,17 @@ func TestGetTreeWithAuth(t *testing.T) {
 			if level != 0 {
 				t.Errorf("Expected level 0 for root, got %d", level)
 			}
+
+			if rc, ok := node["reuse_coefficient"]; ok && rc != nil {
+				rcVal := rc.(float64)
+				if rcVal < 0 || rcVal > 1 {
+					t.Errorf("Expected reuse_coefficient in [0,1], got %f", rcVal)
+				}
+			}
+
+			if _, ok := node["storage_savings_bytes"]; !ok {
+				t.Error("Expected storage_savings_bytes for repository node")
+			}
 		}
 	}
 }
@@ -574,6 +585,66 @@ func TestSessionStore(t *testing.T) {
 	_, err = store.Get(ctx, sess.ID)
 	if err == nil {
 		t.Error("Expected error when getting deleted session")
+	}
+}
+
+func TestLayersUsageEndpoint(t *testing.T) {
+	server := setupTestServer(t)
+	defer server.Close()
+
+	sessionID := login(t, server)
+
+	req, _ := http.NewRequest(http.MethodGet, server.URL+"/api/v1/artifact/traefik/layers-usage", nil)
+	req.Header.Set("X-Session-ID", sessionID)
+
+	httpClient := &http.Client{Timeout: 30 * time.Second}
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		t.Fatalf("Failed to call layers-usage endpoint: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Skipf("Registry may be unavailable, status: %d", resp.StatusCode)
+	}
+
+	var result map[string]interface{}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatalf("Failed to decode layers-usage response: %v", err)
+	}
+
+	if result["reuse_coefficient"] == nil {
+		t.Error("Expected reuse_coefficient in layers-usage response")
+	}
+	rc := result["reuse_coefficient"].(float64)
+	if rc < 0 || rc > 1 {
+		t.Errorf("Expected reuse_coefficient in [0,1], got %f", rc)
+	}
+	t.Logf("reuse_coefficient: %f", rc)
+
+	if result["storage_savings_bytes"] == nil {
+		t.Error("Expected storage_savings_bytes in layers-usage response")
+	}
+
+	layers, ok := result["layers"].([]interface{})
+	if !ok {
+		t.Fatal("Expected layers array in response")
+	}
+	if len(layers) == 0 {
+		t.Fatal("Expected at least one layer")
+	}
+
+	for i, l := range layers {
+		layer := l.(map[string]interface{})
+		coverage, ok := layer["coverage"].(float64)
+		if !ok {
+			t.Errorf("Layer %d: expected coverage field", i)
+		}
+		if coverage <= 0 || coverage > 1 {
+			usedBy := layer["used_by"]
+			t.Logf("Layer %d: coverage=%f used_by=%v total_tags=%d", i, coverage, usedBy, len(result["tags"].([]interface{})))
+			t.Errorf("Layer %d: expected coverage in (0,1], got %f", i, coverage)
+		}
 	}
 }
 
