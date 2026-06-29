@@ -1,0 +1,14 @@
+services:
+  oci-viewer:
+    image: docker.io/denhax/oci-viewer:latest
+    container_name: oci-viewer
+    environment:
+      SERVER_PORT: "8080"
+      STATIC_PATH: /app/frontend/dist
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_FORMAT: ${LOG_FORMAT:-stdout}
+    volumes:
+      - ./oci-cache:/root/.cache/
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
