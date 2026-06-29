@@ -1,3 +1,9 @@
+// @title           OCI Registry Viewer API
+// @version         1.0
+// @description     HTTP API for viewing and analyzing OCI registries
+// @host            localhost:8080
+// @BasePath        /api/v1
+// @schemes         http https
 package main
 
 import (
@@ -19,6 +25,10 @@ import (
 	"oci-backend/internal/service"
 	"oci-backend/internal/session"
 	"oci-backend/internal/transport"
+
+	httpSwagger "github.com/swaggo/http-swagger"
+
+	_ "oci-backend/docs/swagger"
 )
 
 func main() {
@@ -69,6 +79,10 @@ func main() {
 	apiRouter := router.PathPrefix("/api/v1").Subrouter()
 	apiRouter.Use(auth.AuthMiddleware(sessionStore, log))
 	handler.RegisterRoutes(apiRouter)
+
+	router.PathPrefix("/api/v1/docs/").Handler(httpSwagger.Handler(
+		httpSwagger.URL("/api/v1/docs/doc.json"),
+	))
 
 	router.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)

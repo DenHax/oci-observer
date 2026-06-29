@@ -53,6 +53,22 @@ func (h *Handler) createClient(ctx context.Context, sess *session.Session) (regi
 	}, h.logger.Logger)
 }
 
+// GetTree returns the registry tree at the specified path
+// @Summary      Get registry tree
+// @Description  Returns the registry tree at the specified path, root level when path is empty
+// @Tags         tree
+// @Produce      json
+// @Param        path      path    string  false  "Directory path"
+// @Param        page      query   int     false  "Page number"  default(1)
+// @Param        page_size query   int     false  "Page size (max 100)"  default(20)
+// @Param        search    query   string  false  "Search filter"
+// @Success      200  {object}  tree.TreeResult
+// @Failure      401  {object}  APIError
+// @Failure      422  {object}  APIError
+// @Failure      500  {object}  APIError
+// @Failure      503  {object}  APIError
+// @Router       /tree [get]
+// @Router       /tree/{path} [get]
 func (h *Handler) GetTree(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	vars := mux.Vars(r)
@@ -106,6 +122,20 @@ func (h *Handler) GetTree(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(result)
 }
 
+// GetLayers returns layers for a given manifest digest
+// @Summary      Get layers by digest
+// @Description  Returns layers for a given manifest digest with optional platform filter
+// @Tags         layers
+// @Produce      json
+// @Param        repo      path    string  true   "Repository name"
+// @Param        digest    path    string  true   "Manifest digest (sha256:...)"
+// @Param        platform  query   string  false  "Platform filter (e.g. linux/amd64)"
+// @Success      200  {object}  tree.LayersResult
+// @Failure      401  {object}  APIError
+// @Failure      404  {object}  APIError
+// @Failure      500  {object}  APIError
+// @Failure      503  {object}  APIError
+// @Router       /layers/{repo}/{digest} [get]
 func (h *Handler) GetLayers(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	vars := mux.Vars(r)
@@ -152,6 +182,19 @@ func (h *Handler) GetLayers(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(result)
 }
 
+// GetManifest returns manifest information for a repository tag
+// @Summary      Get manifest info
+// @Description  Returns manifest information for a repository tag
+// @Tags         manifest
+// @Produce      json
+// @Param        repo  path  string  true  "Repository name"
+// @Param        tag   path  string  true  "Tag name"
+// @Success      200  {object}  tree.ManifestResult
+// @Failure      401  {object}  APIError
+// @Failure      404  {object}  APIError
+// @Failure      500  {object}  APIError
+// @Failure      503  {object}  APIError
+// @Router       /manifest/{repo}/{tag} [get]
 func (h *Handler) GetManifest(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	vars := mux.Vars(r)
@@ -196,6 +239,20 @@ func (h *Handler) GetManifest(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(result)
 }
 
+// GetArtifact returns detailed information about an artifact
+// @Summary      Get artifact details
+// @Description  Returns detailed information about an artifact including config, annotations, and tags
+// @Tags         artifact
+// @Produce      json
+// @Param        repo      path   string  true   "Repository name"
+// @Param        tag       path   string  true   "Tag name"
+// @Param        platform  query  string  false  "Platform filter (e.g. linux/amd64)"
+// @Success      200  {object}  tree.ArtifactResult
+// @Failure      401  {object}  APIError
+// @Failure      404  {object}  APIError
+// @Failure      500  {object}  APIError
+// @Failure      503  {object}  APIError
+// @Router       /artifact/{repo}/{tag} [get]
 func (h *Handler) GetArtifact(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	vars := mux.Vars(r)
@@ -243,6 +300,27 @@ func (h *Handler) GetArtifact(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(result)
 }
 
+// GetFilesystem returns the filesystem view of an artifact at a given layer
+// @Summary      Get artifact filesystem
+// @Description  Returns the filesystem view of an artifact at a given layer with filtering and pagination
+// @Tags         artifact
+// @Produce      json
+// @Param        repo        path   string  true   "Repository name"
+// @Param        tag         path   string  true   "Tag name"
+// @Param        layer       query  int     false  "Layer index (1-based)"
+// @Param        filter      query  string  false  "Filter by name (substring)"
+// @Param        type        query  string  false  "Filter by type"  Enums(file, directory, all)
+// @Param        page        query  int     false  "Page number"  default(1)
+// @Param        page_size   query  int     false  "Page size"  default(50)
+// @Param        mode        query  string  false  "Mode: full or diff"  Enums(full, diff)
+// @Param        change_type query  string  false  "Filter by change type"  Enums(added, modified, removed)
+// @Success      200  {object}  tree.FSResult
+// @Failure      400  {object}  APIError
+// @Failure      401  {object}  APIError
+// @Failure      409  {object}  APIError
+// @Failure      500  {object}  APIError
+// @Failure      503  {object}  APIError
+// @Router       /artifact/{repo}/{tag}/fs [get]
 func (h *Handler) GetFilesystem(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	vars := mux.Vars(r)
@@ -370,6 +448,18 @@ func (h *Handler) DownloadFile(w http.ResponseWriter, r *http.Request) {
 	w.Write(data)
 }
 
+// GetLayersUsage returns layer usage across all tags in a repository
+// @Summary      Get layers usage
+// @Description  Returns layer usage across all tags in a repository, showing which layers are shared between tags
+// @Tags         artifact
+// @Produce      json
+// @Param        repo  path  string  true  "Repository name"
+// @Success      200  {object}  tree.LayersUsageResult
+// @Failure      400  {object}  APIError
+// @Failure      401  {object}  APIError
+// @Failure      500  {object}  APIError
+// @Failure      503  {object}  APIError
+// @Router       /artifact/{repo}/layers-usage [get]
 func (h *Handler) GetLayersUsage(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	vars := mux.Vars(r)
@@ -411,6 +501,19 @@ func (h *Handler) GetLayersUsage(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(result)
 }
 
+// GetLayerStats returns detailed statistics for each layer of an artifact
+// @Summary      Get layer statistics
+// @Description  Returns detailed statistics for each layer of an artifact, including file stats, fs stats, and top files
+// @Tags         artifact
+// @Produce      json
+// @Param        repo  path  string  true  "Repository name"
+// @Param        tag   path  string  true  "Tag name"
+// @Success      200  {object}  tree.LayerStatsResult
+// @Failure      400  {object}  APIError
+// @Failure      401  {object}  APIError
+// @Failure      500  {object}  APIError
+// @Failure      503  {object}  APIError
+// @Router       /artifact/{repo}/{tag}/layer-stats [get]
 func (h *Handler) GetLayerStats(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	vars := mux.Vars(r)
@@ -453,6 +556,18 @@ func (h *Handler) GetLayerStats(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(result)
 }
 
+// GetTags returns all tags for a repository
+// @Summary      Get repository tags
+// @Description  Returns all tags for a repository with digest and size information
+// @Tags         artifact
+// @Produce      json
+// @Param        repo  path  string  true  "Repository name"
+// @Success      200  {object}  tree.TagsListResult
+// @Failure      400  {object}  APIError
+// @Failure      401  {object}  APIError
+// @Failure      500  {object}  APIError
+// @Failure      503  {object}  APIError
+// @Router       /artifact/{repo}/tags [get]
 func (h *Handler) GetTags(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	vars := mux.Vars(r)

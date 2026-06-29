@@ -62,6 +62,18 @@ func NewAuthHandler(sessionStore session.SessionStore, registryURL, defaultUser,
 	}
 }
 
+// Login authenticates against a registry and creates a session
+// @Summary      Login to registry
+// @Description  Authenticates against a registry and creates a session
+// @Tags         auth
+// @Accept       json
+// @Produce      json
+// @Param        request  body  LoginRequest  true  "Login credentials"
+// @Success      200  {object}  LoginResponse
+// @Failure      400  {object}  map[string]string
+// @Failure      401  {object}  map[string]string
+// @Failure      503  {object}  map[string]string
+// @Router       /auth/login [post]
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
@@ -124,6 +136,16 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(resp)
 }
 
+// Logout terminates a session
+// @Summary      Logout
+// @Description  Terminates a session by session ID
+// @Tags         auth
+// @Produce      json
+// @Param        X-Session-ID  header  string  true  "Session ID"
+// @Success      200  {object}  map[string]string
+// @Failure      400  {object}  map[string]string
+// @Failure      500  {object}  map[string]string
+// @Router       /auth/logout [post]
 func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
@@ -144,6 +166,14 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	writeJSONError(w, "OK", "logged out", http.StatusOK)
 }
 
+// Status returns the current authentication status
+// @Summary      Auth status
+// @Description  Returns the authentication status of the current session
+// @Tags         auth
+// @Produce      json
+// @Param        X-Session-ID  header  string  false  "Session ID"
+// @Success      200  {object}  StatusResponse
+// @Router       /auth/status [get]
 func (h *AuthHandler) Status(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
